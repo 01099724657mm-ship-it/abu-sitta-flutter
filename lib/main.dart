@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -130,6 +132,61 @@ class CartLine {
   CartLine(this.product, this.qty);
 }
 
+class OrderItem {
+  final String name;
+  final String category;
+  final int qty;
+  final int price;
+  const OrderItem(this.name, this.category, this.qty, this.price);
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'category': category,
+        'qty': qty,
+        'price': price,
+      };
+
+  factory OrderItem.fromJson(Map<String, dynamic> json) => OrderItem(
+        json['name'] as String,
+        json['category'] as String,
+        json['qty'] as int,
+        json['price'] as int,
+      );
+}
+
+class OrderRecord {
+  final String id;
+  final String date;
+  final List<OrderItem> items;
+  final int total;
+  final String status;
+  const OrderRecord(this.id, this.date, this.items, this.total, this.status);
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'date': date,
+        'items': items.map((i) => i.toJson()).toList(),
+        'total': total,
+        'status': status,
+      };
+
+  factory OrderRecord.fromJson(Map<String, dynamic> json) => OrderRecord(
+        json['id'] as String,
+        json['date'] as String,
+        (json['items'] as List<dynamic>)
+            .map((i) => OrderItem.fromJson(i as Map<String, dynamic>))
+            .toList(),
+        json['total'] as int,
+        json['status'] as String,
+      );
+}
+
+String _nowLabel() {
+  final d = DateTime.now();
+  return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')} '
+      '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+}
+
 /* ------------------------------------------------------------------ */
 /* App                                                                 */
 /* ------------------------------------------------------------------ */
@@ -148,6 +205,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
   late String _phone;
   late String _address;
   late Set<String> _favorites;
+  List<OrderRecord> _orders = [];
 
   @override
   void initState() {
@@ -160,6 +218,36 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     _phone = widget.prefs.getString('phone') ?? '';
     _address = widget.prefs.getString('address') ?? '';
     _favorites = (widget.prefs.getStringList('favorites') ?? []).toSet();
+    final stored = widget.prefs.getString('orders');
+    if (stored != null && stored.isNotEmpty) {
+      try {
+        _orders = (jsonDecode(stored) as List<dynamic>)
+            .map((o) => OrderRecord.fromJson(o as Map<String, dynamic>))
+            .toList();
+      } catch (_) {
+        _orders = [];
+      }
+    }
+  }
+
+  void addOrder(List<CartLine> lines, int total) {
+    final now = DateTime.now();
+    final record = OrderRecord(
+      '#${now.millisecondsSinceEpoch.toString().substring(6)}',
+      _nowLabel(),
+      lines
+          .map((l) => OrderItem(l.product.name, l.product.category, l.qty, l.product.price))
+          .toList(),
+      total,
+      'أُرسل عبر واتساب',
+    );
+    setState(() => _orders.insert(0, record));
+    widget.prefs.setString('orders', jsonEncode(_orders.map((o) => o.toJson()).toList()));
+  }
+
+  void clearOrders() {
+    setState(() => _orders.clear());
+    widget.prefs.remove('orders');
   }
 
   void setTheme(ThemeMode mode) {
@@ -206,9 +294,12 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
           address: _address,
           theme: _theme,
           favorites: _favorites,
+          orders: _orders,
           onThemeChanged: setTheme,
           onShopChanged: saveShop,
           onToggleFavorite: toggleFavorite,
+          onOrdered: addOrder,
+          onClearOrders: clearOrders,
         ),
       ),
     );
@@ -223,9 +314,12 @@ class ShopHome extends StatefulWidget {
   final String name, phone, address;
   final ThemeMode theme;
   final Set<String> favorites;
+  final List<OrderRecord> orders;
   final ValueChanged<ThemeMode> onThemeChanged;
   final Function({required String name, required String phone, required String address}) onShopChanged;
   final ValueChanged<String> onToggleFavorite;
+  final Function(List<CartLine>, int) onOrdered;
+  final VoidCallback onClearOrders;
 
   const ShopHome({
     super.key,
@@ -234,9 +328,12 @@ class ShopHome extends StatefulWidget {
     required this.address,
     required this.theme,
     required this.favorites,
+    required this.orders,
     required this.onThemeChanged,
     required this.onShopChanged,
     required this.onToggleFavorite,
+    required this.onOrdered,
+    required this.onClearOrders,
   });
 
   @override
@@ -247,6 +344,7 @@ class _ShopHomeState extends State<ShopHome> {
   int _index = 0;
   final List<CartLine> _cart = [];
   final ValueNotifier<int> _cartRevision = ValueNotifier<int>(0);
+  final ValueNotifier<String> _categoryFilter = ValueNotifier<String>('الكل');
 
   void _changed() => _cartRevision.value++;
 
@@ -302,6 +400,38 @@ class _ShopHomeState extends State<ShopHome> {
     addToCart(Product(o.name, o.desc, 'عروض', o.price, Icons.local_offer_outlined));
   }
 
+  void reorder(OrderRecord order) {
+    for (final item in order.items) {
+      Product? found;
+      for (final p in products) {
+        if (p.name == item.name) {
+          found = p;
+          break;
+        }
+      }
+      if (found == null) {
+        for (final o in offers) {
+          if (o.name == item.name) {
+            found = Product(o.name, o.desc, 'عروض', o.price, Icons.local_offer_outlined);
+            break;
+          }
+        }
+      }
+      final product = found ?? Product(item.name, 'من طلب سابق', item.category, item.price, Icons.shopping_bag_outlined);
+      setState(() {
+        final i = _cart.indexWhere((l) => l.product.name == product.name);
+        if (i >= 0) {
+          _cart[i].qty += item.qty;
+        } else {
+          _cart.add(CartLine(product, item.qty));
+        }
+      });
+    }
+    _changed();
+    setState(() => _index = 1);
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت إضافة الطلب للسلة')));
+  }
+
   int get _count => _cart.fold(0, (s, l) => s + l.qty);
   int get _total => _cart.fold(0, (s, l) => s + l.qty * l.product.price);
 
@@ -320,9 +450,11 @@ class _ShopHomeState extends State<ShopHome> {
           lines: List<CartLine>.from(_cart),
           total: _total,
           phone: widget.phone,
+          address: widget.address,
           shopName: widget.name,
           onQty: changeQty,
           onClear: clearCart,
+          onOrdered: widget.onOrdered,
         ),
       ),
     );
@@ -362,24 +494,36 @@ class _ShopHomeState extends State<ShopHome> {
         children: [
           HomePage(
             name: widget.name,
+            address: widget.address,
             onAdd: addToCart,
             onOpen: openProduct,
             onAddOffer: addOfferToCart,
-            goProducts: () => setState(() => _index = 1),
+            goProducts: (category) {
+              _categoryFilter.value = category;
+              setState(() => _index = 1);
+            },
             goOffers: () => setState(() => _index = 2),
+            goAddress: () => setState(() => _index = 4),
           ),
           ProductsPage(
             onAdd: addToCart,
             onOpen: openProduct,
             favorites: widget.favorites,
             onToggleFavorite: widget.onToggleFavorite,
+            categoryFilter: _categoryFilter,
           ),
           OffersPage(onAdd: addOfferToCart),
+          OrdersPage(
+            orders: widget.orders,
+            onReorder: reorder,
+            onClear: widget.onClearOrders,
+          ),
           SettingsPage(
             name: widget.name,
             phone: widget.phone,
             address: widget.address,
             theme: widget.theme,
+            orders: widget.orders,
             onThemeChanged: widget.onThemeChanged,
             onSave: widget.onShopChanged,
           ),
@@ -401,7 +545,8 @@ class _ShopHomeState extends State<ShopHome> {
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
           NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: 'المنتجات'),
           NavigationDestination(icon: Icon(Icons.local_offer_outlined), selectedIcon: Icon(Icons.local_offer), label: 'العروض'),
-          NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'الإعدادات'),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'الطلبات'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
         ],
       ),
     );
@@ -422,20 +567,24 @@ String _themeLabel(ThemeMode m) => m == ThemeMode.light ? 'فاتح' : m == Them
 
 class HomePage extends StatelessWidget {
   final String name;
+  final String address;
   final Function(Product, {int qty}) onAdd;
   final Function(Product) onOpen;
   final Function(Offer) onAddOffer;
-  final VoidCallback goProducts;
+  final Function(String) goProducts;
   final VoidCallback goOffers;
+  final VoidCallback goAddress;
 
   const HomePage({
     super.key,
     required this.name,
+    required this.address,
     required this.onAdd,
     required this.onOpen,
     required this.onAddOffer,
     required this.goProducts,
     required this.goOffers,
+    required this.goAddress,
   });
 
   @override
@@ -445,6 +594,33 @@ class HomePage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
       children: [
+        InkWell(
+          onTap: goAddress,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: cs.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: cs.outlineVariant.withValues(alpha: .4)),
+            ),
+            child: Row(children: [
+              Icon(Icons.delivery_dining_outlined, color: cs.primary, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('التوصيل إلى', style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
+                  Text(address.isEmpty ? 'ضيف عنوان التوصيل' : address,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: cs.onSurface)),
+                ]),
+              ),
+              Icon(Icons.edit_outlined, size: 18, color: cs.primary),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 16),
         Container(
           decoration: BoxDecoration(
             color: isDark ? const Color(0xFF2A171A) : wine,
@@ -466,7 +642,7 @@ class HomePage extends StatelessWidget {
                   style: TextStyle(color: Colors.white.withValues(alpha: .78), fontSize: 13, height: 1.7)),
               const SizedBox(height: 20),
               FilledButton.icon(
-                onPressed: goProducts,
+                onPressed: () => goProducts('الكل'),
                 icon: const Icon(Icons.arrow_back_rounded, size: 18),
                 label: const Text('تصفح المنتجات'),
                 style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: wine),
@@ -484,8 +660,18 @@ class HomePage extends StatelessWidget {
             _Stat(icon: Icons.inventory_2_outlined, title: 'منتجات', value: '${products.length}+'),
           ],
         ),
+        const SizedBox(height: 22),
+        Row(children: [
+          _CategoryTile(icon: Icons.local_dining_outlined, label: 'دواجن', onTap: () => goProducts('دواجن')),
+          const SizedBox(width: 10),
+          _CategoryTile(icon: Icons.restaurant_outlined, label: 'لحوم', onTap: () => goProducts('لحوم')),
+          const SizedBox(width: 10),
+          _CategoryTile(icon: Icons.lunch_dining_outlined, label: 'مصنعات', onTap: () => goProducts('مصنعات')),
+          const SizedBox(width: 10),
+          _CategoryTile(icon: Icons.local_offer_outlined, label: 'عروض', onTap: goOffers),
+        ]),
         const SizedBox(height: 26),
-        _SectionTitle(title: 'الأكثر طلباً', action: 'كل المنتجات', onAction: goProducts),
+        _SectionTitle(title: 'الأكثر طلباً', action: 'كل المنتجات', onAction: () => goProducts('الكل')),
         const SizedBox(height: 12),
         SizedBox(
           height: 190,
@@ -528,6 +714,37 @@ class HomePage extends StatelessWidget {
           ]),
         ),
       ],
+    );
+  }
+}
+
+class _CategoryTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _CategoryTile({required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            color: cs.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: cs.outlineVariant.withValues(alpha: .4)),
+          ),
+          child: Column(children: [
+            Icon(icon, color: cs.primary, size: 22),
+            const SizedBox(height: 8),
+            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: cs.onSurface)),
+          ]),
+        ),
+      ),
     );
   }
 }
@@ -679,12 +896,14 @@ class ProductsPage extends StatefulWidget {
   final Function(Product) onOpen;
   final Set<String> favorites;
   final ValueChanged<String> onToggleFavorite;
+  final ValueNotifier<String> categoryFilter;
   const ProductsPage({
     super.key,
     required this.onAdd,
     required this.onOpen,
     required this.favorites,
     required this.onToggleFavorite,
+    required this.categoryFilter,
   });
 
   @override
@@ -692,9 +911,28 @@ class ProductsPage extends StatefulWidget {
 }
 
 class _ProductsPageState extends State<ProductsPage> {
-  String _category = 'الكل';
+  late String _category;
   String _query = '';
   int _sort = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _category = widget.categoryFilter.value;
+    widget.categoryFilter.addListener(_syncCategory);
+  }
+
+  @override
+  void dispose() {
+    widget.categoryFilter.removeListener(_syncCategory);
+    super.dispose();
+  }
+
+  void _syncCategory() {
+    if (_category != widget.categoryFilter.value) {
+      setState(() => _category = widget.categoryFilter.value);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1012,12 +1250,127 @@ class OffersPage extends StatelessWidget {
 }
 
 /* ------------------------------------------------------------------ */
+/* Orders                                                              */
+/* ------------------------------------------------------------------ */
+
+class OrdersPage extends StatelessWidget {
+  final List<OrderRecord> orders;
+  final Function(OrderRecord) onReorder;
+  final VoidCallback onClear;
+  const OrdersPage({super.key, required this.orders, required this.onReorder, required this.onClear});
+
+  Future<void> _confirmClear(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('تفريغ سجل الطلبات؟'),
+          content: const Text('هيتم حذف كل الطلبات المحفوظة على جهازك.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('تفريغ')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) onClear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(22)),
+          child: Row(children: [
+            Icon(Icons.receipt_long_outlined, color: cs.onPrimaryContainer, size: 26),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('طلباتك', style: TextStyle(color: cs.onPrimaryContainer, fontSize: 20, fontWeight: FontWeight.w900)),
+                Text('${orders.length} طلب محفوظ على جهازك',
+                    style: TextStyle(color: cs.onPrimaryContainer.withValues(alpha: .8), fontSize: 12)),
+              ]),
+            ),
+            if (orders.isNotEmpty)
+              IconButton(
+                onPressed: () => _confirmClear(context),
+                icon: Icon(Icons.delete_outline, color: cs.onPrimaryContainer),
+                tooltip: 'تفريغ السجل',
+              ),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        if (orders.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 70),
+            child: Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.receipt_long_outlined, size: 52, color: cs.outlineVariant),
+                const SizedBox(height: 14),
+                Text('لسه مفيش طلبات', style: TextStyle(fontWeight: FontWeight.w800, color: cs.onSurface)),
+                const SizedBox(height: 6),
+                Text('أول طلبك هيظهر هنا، وتقدر تعيده بضغطة واحدة.',
+                    style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
+              ]),
+            ),
+          )
+        else
+          ...orders.map((o) => Card(
+                elevation: 0,
+                color: cs.surface,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: cs.outlineVariant.withValues(alpha: .35))),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Text(o.id, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: cs.onSurface)),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(color: cs.secondaryContainer, borderRadius: BorderRadius.circular(8)),
+                        child: Text(o.status, style: TextStyle(fontSize: 9, color: cs.onSecondaryContainer, fontWeight: FontWeight.w800)),
+                      ),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text(o.date, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                    const SizedBox(height: 10),
+                    Text(
+                      o.items.map((i) => '${i.name} × ${i.qty}').join(' · '),
+                      style: TextStyle(fontSize: 12, color: cs.onSurface),
+                      maxLines: 2,
+                    ),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Text('${o.total} ج.م', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: cs.primary)),
+                      const Spacer(),
+                      OutlinedButton.icon(
+                        onPressed: () => onReorder(o),
+                        icon: const Icon(Icons.replay, size: 16),
+                        label: const Text('إعادة الطلب'),
+                        style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                      ),
+                    ]),
+                  ]),
+                ),
+              )),
+      ],
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Settings                                                            */
 /* ------------------------------------------------------------------ */
 
 class SettingsPage extends StatefulWidget {
   final String name, phone, address;
   final ThemeMode theme;
+  final List<OrderRecord> orders;
   final ValueChanged<ThemeMode> onThemeChanged;
   final Function({required String name, required String phone, required String address}) onSave;
   const SettingsPage({
@@ -1026,6 +1379,7 @@ class SettingsPage extends StatefulWidget {
     required this.phone,
     required this.address,
     required this.theme,
+    required this.orders,
     required this.onThemeChanged,
     required this.onSave,
   });
@@ -1053,6 +1407,25 @@ class _SettingsPageState extends State<SettingsPage> {
     _phone.dispose();
     _address.dispose();
     super.dispose();
+  }
+
+  Future<void> _share() async {
+    final text = 'جرّب تطبيق ابو سته للدواجن واللحوم والمصنعات · لحوم طازجة وطلب سريع عبر واتساب.';
+    final url = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}');
+    try {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح المشاركة')));
+      }
+    }
+  }
+
+  Future<void> _copyCode(String code) async {
+    await Clipboard.setData(ClipboardData(text: code));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم نسخ الكود $code')));
+    }
   }
 
   Future<void> _contact(bool whatsapp) async {
@@ -1132,6 +1505,69 @@ class _SettingsPageState extends State<SettingsPage> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: cs.outlineVariant.withValues(alpha: .3))),
           child: Padding(
             padding: const EdgeInsets.all(18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.stars_outlined, color: cs.primary, size: 20),
+                const SizedBox(width: 10),
+                Text('نقاطك', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: cs.onSurface)),
+                const Spacer(),
+                Text('${widget.orders.length * 10} نقطة', style: TextStyle(fontWeight: FontWeight.w900, color: cs.primary)),
+              ]),
+              const SizedBox(height: 12),
+              LinearProgressIndicator(
+                value: ((widget.orders.length * 10) % 50) / 50,
+                backgroundColor: cs.surfaceContainerHighest,
+                color: cs.primary,
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              const SizedBox(height: 8),
+              Text('كل طلب يكسبك 10 نقاط · ${50 - ((widget.orders.length * 10) % 50)} نقطة للهدية الجاية',
+                  style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          elevation: 0,
+          color: cs.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: cs.outlineVariant.withValues(alpha: .3))),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.confirmation_number_outlined, color: cs.primary, size: 20),
+                const SizedBox(width: 10),
+                Text('كوبونات متاحة', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: cs.onSurface)),
+              ]),
+              const SizedBox(height: 10),
+              ...offers.map((o) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: InkWell(
+                      onTap: () => _copyCode(o.code),
+                      child: Row(children: [
+                        Expanded(child: Text('${o.name} · ${o.code}', style: TextStyle(fontSize: 12, color: cs.onSurface))),
+                        Icon(Icons.copy_outlined, size: 16, color: cs.primary),
+                      ]),
+                    ),
+                  )),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _share,
+          icon: const Icon(Icons.share_outlined, size: 18),
+          label: const Text('مشاركة التطبيق'),
+          style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+        ),
+        const SizedBox(height: 24),
+        Card(
+          elevation: 0,
+          color: cs.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: cs.outlineVariant.withValues(alpha: .3))),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
             child: Row(children: [
               Image.asset('assets/icon/app_icon.png', width: 52, height: 52),
               const SizedBox(width: 14),
@@ -1159,17 +1595,21 @@ class CartSheet extends StatefulWidget {
   final List<CartLine> lines;
   final int total;
   final String phone;
+  final String address;
   final String shopName;
   final Function(Product, int) onQty;
   final VoidCallback onClear;
+  final Function(List<CartLine>, int) onOrdered;
   const CartSheet({
     super.key,
     required this.lines,
     required this.total,
     required this.phone,
+    required this.address,
     required this.shopName,
     required this.onQty,
     required this.onClear,
+    required this.onOrdered,
   });
 
   @override
@@ -1198,6 +1638,9 @@ class _CartSheetState extends State<CartSheet> {
       buffer.writeln('• ${l.product.name} × ${l.qty} = ${l.qty * l.product.price} ج.م');
     }
     buffer.write('الإجمالي: ${widget.total} ج.م');
+    if (widget.address.trim().isNotEmpty) {
+      buffer.write('\nالعنوان: ${widget.address.trim()}');
+    }
     if (_note.text.trim().isNotEmpty) {
       buffer.write('\nملاحظة: ${_note.text.trim()}');
     }
@@ -1205,6 +1648,7 @@ class _CartSheetState extends State<CartSheet> {
     try {
       final ok = await launchUrl(url, mode: LaunchMode.externalApplication);
       if (ok && context.mounted) {
+        widget.onOrdered(List<CartLine>.from(widget.lines), widget.total);
         widget.onClear();
         Navigator.pop(context);
       }
