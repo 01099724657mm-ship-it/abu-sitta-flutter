@@ -30,9 +30,9 @@ jobs:
       - name: Gradle wrapper
         working-directory: android
         run: |
-          curl -fsSL https://services.gradle.org/distributions/gradle-8.12-bin.zip -o /tmp/gradle.zip
+          curl -fsSL https://services.gradle.org/distributions/gradle-9.5.0-bin.zip -o /tmp/gradle.zip
           unzip -q /tmp/gradle.zip -d /tmp/gradle
-          /tmp/gradle/gradle-8.12/bin/gradle wrapper --gradle-version 8.12 --distribution-type bin
+          /tmp/gradle/gradle-9.5.0/bin/gradle wrapper --gradle-version 9.5.0 --distribution-type bin
 
       - run: flutter pub get
       - run: flutter build apk --release
