@@ -10,4 +10,3 @@ android/gradlew
 android/gradlew.bat
 *.iml
 
-.github/workflows/build-apk.yml
