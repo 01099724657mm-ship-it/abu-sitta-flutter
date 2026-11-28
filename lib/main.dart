@@ -1354,7 +1354,7 @@ class _ProductCard extends StatelessWidget {
               Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: cs.onSurface)),
               const SizedBox(height: 5),
-              Text(product.desc, maxLines: 2, minLines: 2,
+              Text(product.desc, maxLines: 2,
                   style: TextStyle(fontSize: 10, height: 1.55, color: cs.onSurfaceVariant)),
               const SizedBox(height: 9),
               Row(children: [
