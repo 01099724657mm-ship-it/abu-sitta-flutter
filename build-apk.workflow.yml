@@ -16,11 +16,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Android SDK packages
-        run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
