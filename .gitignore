@@ -1,0 +1,13 @@
+.dart_tool/
+.buildlog/
+.packages
+.pub-cache/
+build/
+android/.gradle/
+android/local.properties
+android/gradle/wrapper/gradle-wrapper.jar
+android/gradlew
+android/gradlew.bat
+*.iml
+
+.github/workflows/build-apk.yml
