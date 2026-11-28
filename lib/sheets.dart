@@ -1,0 +1,914 @@
+import 'package:flutter/material.dart';
+
+import 'models.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+class ProductSheet extends StatefulWidget {
+  final Product product;
+  final bool isFavorite;
+  final VoidCallback onFavorite;
+  final Function(Product, {int qty}) onAdd;
+
+  const ProductSheet({
+    super.key,
+    required this.product,
+    required this.isFavorite,
+    required this.onFavorite,
+    required this.onAdd,
+  });
+
+  @override
+  State<ProductSheet> createState() => _ProductSheetState();
+}
+
+class _ProductSheetState extends State<ProductSheet> {
+  int _qty = 1;
+  late bool _fav;
+
+  @override
+  void initState() {
+    super.initState();
+    _fav = widget.isFavorite;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final p = widget.product;
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(color: cs.outlineVariant, borderRadius: BorderRadius.circular(4)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Stack(
+              children: [
+                ProductImage(
+                  image: p.image,
+                  height: 225,
+                  width: double.infinity,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                Positioned(
+                  top: 10,
+                  left: 10,
+                  child: CircleAvatar(
+                    backgroundColor: cs.surface.withValues(alpha: .92),
+                    child: IconButton(
+                      icon: Icon(
+                        _fav ? Icons.favorite : Icons.favorite_border,
+                        color: _fav ? const Color(0xFFD05252) : cs.onSurfaceVariant,
+                      ),
+                      onPressed: () {
+                        setState(() => _fav = !_fav);
+                        widget.onFavorite();
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 22,
+                  decoration: BoxDecoration(color: gold, borderRadius: BorderRadius.circular(4)),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(p.name, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: cs.onSurface)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: gold.withValues(alpha: .16), borderRadius: BorderRadius.circular(8)),
+                  child: Text(p.category, style: TextStyle(fontSize: 11, color: cs.primary, fontWeight: FontWeight.w900)),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: cs.surfaceContainerHighest, borderRadius: BorderRadius.circular(8)),
+                  child: Text('الوحدة: ${p.unit}', style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant, fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text('تفاصيل المنتج', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: cs.onSurface)),
+            const SizedBox(height: 6),
+            Text(p.desc, style: TextStyle(fontSize: 13.5, color: cs.onSurfaceVariant, height: 1.8)),
+            const SizedBox(height: 18),
+            const Divider(),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('الإجمالي', style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                    Text(
+                      '${p.price * _qty} ج.م',
+                      style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: cs.primary),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                Container(
+                  decoration: BoxDecoration(color: cs.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.remove, size: 18),
+                        onPressed: () => setState(() => _qty = (_qty - 1).clamp(1, 99)),
+                      ),
+                      Text('$_qty', style: TextStyle(fontWeight: FontWeight.w900, color: cs.onSurface)),
+                      IconButton(
+                        icon: const Icon(Icons.add, size: 18),
+                        onPressed: () => setState(() => _qty = (_qty + 1).clamp(1, 99)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: () {
+                widget.onAdd(p, qty: _qty);
+                Navigator.pop(context);
+              },
+              icon: const Icon(Icons.shopping_bag_outlined),
+              label: Text('إضافة للسلة · ${p.price * _qty} ج.م'),
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class DeliverySetupSheet extends StatefulWidget {
+  final String customerName;
+  final String customerPhone;
+  final String address;
+  final String selectedSlot;
+  final List<String> slots;
+  final Function({
+    required String customerName,
+    required String customerPhone,
+    required String address,
+    required String selectedSlot,
+  }) onSave;
+
+  const DeliverySetupSheet({
+    super.key,
+    required this.customerName,
+    required this.customerPhone,
+    required this.address,
+    required this.selectedSlot,
+    required this.slots,
+    required this.onSave,
+  });
+
+  @override
+  State<DeliverySetupSheet> createState() => _DeliverySetupSheetState();
+}
+
+class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
+  late final TextEditingController _name;
+  late final TextEditingController _phone;
+  late final TextEditingController _address;
+  late final TextEditingController _customSlot;
+  late String _slot;
+  bool _isCustom = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: widget.customerName);
+    _phone = TextEditingController(text: widget.customerPhone);
+    _address = TextEditingController(text: widget.address);
+    _isCustom = widget.selectedSlot.isNotEmpty && !widget.slots.contains(widget.selectedSlot);
+    _slot = _isCustom
+        ? 'custom'
+        : (widget.slots.contains(widget.selectedSlot)
+            ? widget.selectedSlot
+            : (widget.slots.isNotEmpty ? widget.slots.first : 'أقرب وقت'));
+    _customSlot = TextEditingController(text: _isCustom ? widget.selectedSlot : '');
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _address.dispose();
+    _customSlot.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 22 + bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(color: cs.outlineVariant, borderRadius: BorderRadius.circular(4)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text('عنوان التوصيل وميعاد المندوب',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: cs.onSurface)),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'الاسم', prefixIcon: Icon(Icons.person_outline)),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              textDirection: TextDirection.ltr,
+              decoration: const InputDecoration(labelText: 'رقم الموبايل', prefixIcon: Icon(Icons.phone_outlined)),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _address,
+              decoration: const InputDecoration(
+                labelText: 'العنوان بالتفصيل في أسيوط',
+                prefixIcon: Icon(Icons.place_outlined),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text('اختار ميعاد وصول المندوب',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: cs.onSurface)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ...widget.slots.map((s) {
+                  final selected = !_isCustom && _slot == s;
+                  return ChoiceChip(
+                    label: Text(s),
+                    selected: selected,
+                    onSelected: (_) => setState(() {
+                      _isCustom = false;
+                      _slot = s;
+                    }),
+                    selectedColor: cs.primary,
+                    labelStyle: TextStyle(
+                      color: selected ? cs.onPrimary : cs.onSurface,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 11.5,
+                    ),
+                  );
+                }),
+                ChoiceChip(
+                  label: const Text('تحديد ميعاد آخر'),
+                  selected: _isCustom,
+                  onSelected: (_) => setState(() => _isCustom = true),
+                  selectedColor: cs.primary,
+                  labelStyle: TextStyle(
+                    color: _isCustom ? cs.onPrimary : cs.onSurface,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+            if (_isCustom) ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: _customSlot,
+                decoration: const InputDecoration(
+                  hintText: 'مثال: الساعة ٥ مساءً',
+                  prefixIcon: Icon(Icons.schedule_outlined),
+                ),
+              ),
+            ],
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: () {
+                final chosen = _isCustom
+                    ? (_customSlot.text.trim().isEmpty ? 'أقرب وقت' : _customSlot.text.trim())
+                    : _slot;
+                widget.onSave(
+                  customerName: _name.text.trim(),
+                  customerPhone: _phone.text.trim(),
+                  address: _address.text.trim(),
+                  selectedSlot: chosen,
+                );
+                Navigator.pop(context);
+              },
+              icon: const Icon(Icons.check_circle_outline),
+              label: const Text('حفظ بيانات التوصيل'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class CartSheet extends StatefulWidget {
+  final List<CartLine> lines;
+  final int subtotal;
+  final ShopCatalog catalog;
+  final String customerName;
+  final String customerPhone;
+  final String address;
+  final String selectedSlot;
+  final Function(Product, int) onQty;
+  final VoidCallback onClear;
+  final Function({
+    required String customerName,
+    required String customerPhone,
+    required String address,
+    required String selectedSlot,
+  }) onSaveDelivery;
+  final OrderRecord Function({
+    required List<CartLine> lines,
+    required int subtotal,
+    required int deliveryFee,
+    required int discount,
+    required int total,
+    required String customerName,
+    required String customerPhone,
+    required String address,
+    required String deliverySlot,
+    required String note,
+  }) onCreateOrder;
+
+  const CartSheet({
+    super.key,
+    required this.lines,
+    required this.subtotal,
+    required this.catalog,
+    required this.customerName,
+    required this.customerPhone,
+    required this.address,
+    required this.selectedSlot,
+    required this.onQty,
+    required this.onClear,
+    required this.onSaveDelivery,
+    required this.onCreateOrder,
+  });
+
+  @override
+  State<CartSheet> createState() => _CartSheetState();
+}
+
+class _CartSheetState extends State<CartSheet> {
+  late final TextEditingController _name;
+  late final TextEditingController _phone;
+  late final TextEditingController _address;
+  late final TextEditingController _customSlot;
+  final TextEditingController _couponCtrl = TextEditingController();
+  final TextEditingController _note = TextEditingController();
+  late String _slot;
+  bool _isCustomSlot = false;
+  Coupon? _appliedCoupon;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: widget.customerName);
+    _phone = TextEditingController(text: widget.customerPhone);
+    _address = TextEditingController(text: widget.address);
+    _isCustomSlot =
+        widget.selectedSlot.isNotEmpty && !widget.catalog.deliverySlots.contains(widget.selectedSlot);
+    _slot = _isCustomSlot
+        ? 'custom'
+        : (widget.catalog.deliverySlots.contains(widget.selectedSlot)
+            ? widget.selectedSlot
+            : (widget.catalog.deliverySlots.isNotEmpty
+                ? widget.catalog.deliverySlots.first
+                : 'أقرب وقت'));
+    _customSlot = TextEditingController(text: _isCustomSlot ? widget.selectedSlot : '');
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _address.dispose();
+    _customSlot.dispose();
+    _couponCtrl.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  int get _deliveryFee {
+    if (widget.lines.isEmpty) return 0;
+    if (widget.catalog.freeDeliveryAbove > 0 &&
+        widget.subtotal >= widget.catalog.freeDeliveryAbove) {
+      return 0;
+    }
+    return widget.catalog.deliveryFee;
+  }
+
+  int get _discount {
+    if (_appliedCoupon == null) return 0;
+    return (widget.subtotal * _appliedCoupon!.discountPercent / 100).round();
+  }
+
+  int get _finalTotal => (widget.subtotal - _discount + _deliveryFee).clamp(0, 999999);
+
+  void _applyCoupon() {
+    final code = _couponCtrl.text.trim().toUpperCase();
+    if (code.isEmpty) return;
+    Coupon? found;
+    for (final c in widget.catalog.coupons) {
+      if (c.code.toUpperCase() == code) {
+        found = c;
+        break;
+      }
+    }
+    if (found == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('الكود غير صالح أو منتهي')),
+      );
+      return;
+    }
+    setState(() => _appliedCoupon = found);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('تم تطبيق خصم ${found.discountPercent}%')),
+    );
+  }
+
+  String _chosenSlot() {
+    if (_isCustomSlot) {
+      final t = _customSlot.text.trim();
+      return t.isEmpty ? 'أقرب وقت' : t;
+    }
+    return _slot;
+  }
+
+  void _confirmInApp() {
+    if (_address.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('اكتب عنوان التوصيل أولاً')),
+      );
+      return;
+    }
+    final slot = _chosenSlot();
+    widget.onSaveDelivery(
+      customerName: _name.text.trim(),
+      customerPhone: _phone.text.trim(),
+      address: _address.text.trim(),
+      selectedSlot: slot,
+    );
+    final order = widget.onCreateOrder(
+      lines: List<CartLine>.from(widget.lines),
+      subtotal: widget.subtotal,
+      deliveryFee: _deliveryFee,
+      discount: _discount,
+      total: _finalTotal,
+      customerName: _name.text.trim(),
+      customerPhone: _phone.text.trim(),
+      address: _address.text.trim(),
+      deliverySlot: slot,
+      note: _note.text.trim(),
+    );
+    final navContext = Navigator.of(context).context;
+    widget.onClear();
+    Navigator.pop(context);
+    showModalBottomSheet(
+      context: navContext,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (_) => OrderSuccessSheet(
+        order: order,
+        shopName: widget.catalog.appName,
+        shopPhone: widget.catalog.phone,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    final freeAbove = widget.catalog.freeDeliveryAbove;
+    final remainingForFree = (freeAbove - widget.subtotal).clamp(0, freeAbove);
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(18, 10, 18, 20 + bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(color: cs.outlineVariant, borderRadius: BorderRadius.circular(4)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Text('سلة الطلب والتوصيل',
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: cs.onSurface)),
+                const Spacer(),
+                if (widget.lines.isNotEmpty)
+                  TextButton(onPressed: widget.onClear, child: const Text('تفريغ')),
+                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+              ],
+            ),
+            if (widget.lines.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  children: [
+                    Icon(Icons.shopping_bag_outlined, size: 46, color: cs.outlineVariant),
+                    const SizedBox(height: 10),
+                    Text('السلة فارغة حالياً', style: TextStyle(color: cs.onSurfaceVariant)),
+                  ],
+                ),
+              )
+            else ...[
+              if (freeAbove > 0) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: remainingForFree == 0
+                        ? successGreen.withValues(alpha: .14)
+                        : gold.withValues(alpha: .14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        remainingForFree == 0
+                            ? Icons.check_circle_outline
+                            : Icons.local_shipping_outlined,
+                        size: 18,
+                        color: remainingForFree == 0 ? successGreen : gold,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          remainingForFree == 0
+                              ? 'حصلت على توصيل مجاني داخل أسيوط!'
+                              : 'أضف منتجات بـ $remainingForFree ج.م للحصول على توصيل مجاني',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: remainingForFree == 0 ? successGreen : cs.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              ...widget.lines.map((l) => Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: cs.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: cs.outlineVariant.withValues(alpha: .6)),
+                    ),
+                    child: Row(
+                      children: [
+                        ProductImage(
+                          image: l.product.image,
+                          width: 48,
+                          height: 48,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(l.product.name,
+                                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: cs.onSurface)),
+                              Text('${l.product.price} ج.م · ${l.product.unit}',
+                                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                            ],
+                          ),
+                        ),
+                        QtyPill(
+                          qty: l.qty,
+                          onMinus: () => widget.onQty(l.product, -1),
+                          onPlus: () => widget.onQty(l.product, 1),
+                          compact: true,
+                        ),
+                      ],
+                    ),
+                  )),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _couponCtrl,
+                      decoration: const InputDecoration(
+                        hintText: 'كود الخصم (مثل ABO10)',
+                        prefixIcon: Icon(Icons.confirmation_number_outlined),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(onPressed: _applyCoupon, child: const Text('تطبيق')),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text('بيانات التوصيل وميعاد المندوب',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: cs.onSurface)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _name,
+                      decoration: const InputDecoration(hintText: 'الاسم'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _phone,
+                      keyboardType: TextInputType.phone,
+                      textDirection: TextDirection.ltr,
+                      decoration: const InputDecoration(hintText: 'رقم الموبايل'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _address,
+                decoration: const InputDecoration(
+                  hintText: 'العنوان بالتفصيل في أسيوط (مثال: الميدوب، شارع ...)',
+                  prefixIcon: Icon(Icons.place_outlined),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text('ميعاد وصول المندوب المناسب لك',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: cs.onSurfaceVariant)),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 7,
+                runSpacing: 7,
+                children: [
+                  ...widget.catalog.deliverySlots.map((s) {
+                    final selected = !_isCustomSlot && _slot == s;
+                    return ChoiceChip(
+                      label: Text(s),
+                      selected: selected,
+                      onSelected: (_) => setState(() {
+                        _isCustomSlot = false;
+                        _slot = s;
+                      }),
+                      selectedColor: cs.primary,
+                      labelStyle: TextStyle(
+                        color: selected ? cs.onPrimary : cs.onSurface,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                      ),
+                    );
+                  }),
+                  ChoiceChip(
+                    label: const Text('ميعاد آخر'),
+                    selected: _isCustomSlot,
+                    onSelected: (_) => setState(() => _isCustomSlot = true),
+                    selectedColor: cs.primary,
+                    labelStyle: TextStyle(
+                      color: _isCustomSlot ? cs.onPrimary : cs.onSurface,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+              if (_isCustomSlot) ...[
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _customSlot,
+                  decoration: const InputDecoration(
+                    hintText: 'اكتب الميعاد المناسب لوصول المندوب',
+                    prefixIcon: Icon(Icons.schedule_outlined),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              TextField(
+                controller: _note,
+                decoration: const InputDecoration(
+                  hintText: 'ملاحظة للتقطيع أو التوصيل (اختياري)',
+                  prefixIcon: Icon(Icons.edit_note_outlined),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: cs.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: cs.outlineVariant.withValues(alpha: .7)),
+                ),
+                child: Column(
+                  children: [
+                    _PriceRow(label: 'المجموع الفرعي', value: '${widget.subtotal} ج.م'),
+                    const SizedBox(height: 6),
+                    _PriceRow(
+                      label: 'رسوم التوصيل',
+                      value: _deliveryFee == 0 ? 'مجاني' : '$_deliveryFee ج.م',
+                      highlight: _deliveryFee == 0,
+                    ),
+                    if (_discount > 0) ...[
+                      const SizedBox(height: 6),
+                      _PriceRow(
+                        label: 'خصم (${_appliedCoupon!.code})',
+                        value: '-$_discount ج.م',
+                        highlight: true,
+                      ),
+                    ],
+                    const Divider(height: 18),
+                    Row(
+                      children: [
+                        const Text('الإجمالي النهائي',
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                        const Spacer(),
+                        Text('$_finalTotal ج.م',
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: cs.primary)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: _confirmInApp,
+                icon: const Icon(Icons.check_circle_outline),
+                label: Text('تأكيد الطلب داخل التطبيق · $_finalTotal ج.م'),
+                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 15)),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PriceRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final bool highlight;
+
+  const _PriceRow({required this.label, required this.value, this.highlight = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Text(label, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+        const Spacer(),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: highlight ? successGreen : cs.onSurface,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class OrderSuccessSheet extends StatelessWidget {
+  final OrderRecord order;
+  final String shopName;
+  final String shopPhone;
+
+  const OrderSuccessSheet({
+    super.key,
+    required this.order,
+    required this.shopName,
+    required this.shopPhone,
+  });
+
+  String _whatsappBody() {
+    final b = StringBuffer('السلام عليكم، طلب جديد من تطبيق $shopName (${order.id}):\n');
+    for (final i in order.items) {
+      b.writeln('• ${i.name} (${i.unit}) × ${i.qty} = ${i.qty * i.price} ج.م');
+    }
+    if (order.discount > 0) b.writeln('الخصم: -${order.discount} ج.م');
+    b.writeln('التوصيل: ${order.deliveryFee == 0 ? "مجاني" : "${order.deliveryFee} ج.م"}');
+    b.writeln('الإجمالي النهائي: ${order.total} ج.م');
+    if (order.customerName.isNotEmpty) b.writeln('الاسم: ${order.customerName}');
+    if (order.customerPhone.isNotEmpty) b.writeln('الموبايل: ${order.customerPhone}');
+    b.writeln('العنوان: ${order.address}');
+    b.writeln('ميعاد وصول المندوب: ${order.deliverySlot}');
+    if (order.note.isNotEmpty) b.writeln('ملاحظة: ${order.note}');
+    return b.toString();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final digits = shopPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 26),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: CircleAvatar(
+              radius: 32,
+              backgroundColor: successGreen.withValues(alpha: .15),
+              child: const Icon(Icons.check_circle, color: successGreen, size: 40),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'تم تسجيل طلبك بنجاح!',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: cs.onSurface),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'رقم الطلب ${order.id} · ميعاد المندوب: ${order.deliverySlot}',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: cs.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: cs.outlineVariant.withValues(alpha: .7)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('حالة التوصيل داخل التطبيق: ${order.statusLabel}',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: cs.primary)),
+                const SizedBox(height: 6),
+                Text('العنوان: ${order.address}',
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                Text('الإجمالي: ${order.total} ج.م (الدفع عند الاستلام)',
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (digits.isNotEmpty)
+            FilledButton.icon(
+              onPressed: () {
+                final url = 'https://wa.me/$digits?text=${Uri.encodeComponent(_whatsappBody())}';
+                openExternalLink(url, context, 'تعذر فتح واتساب');
+              },
+              icon: const Icon(Icons.chat_bubble_outline),
+              label: const Text('إرسال تفاصيل الطلب على واتساب المحل'),
+            ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('متابعة حالة الطلب في الطلبات'),
+          ),
+        ],
+      ),
+    );
+  }
+}

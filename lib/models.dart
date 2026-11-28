@@ -1,0 +1,367 @@
+import 'dart:convert';
+
+const String remoteCatalogUrl =
+    'https://raw.githubusercontent.com/01099724657mm-ship-it/abu-sitta-data/main/app-data.json';
+
+class Product {
+  final String id;
+  final String name;
+  final String desc;
+  final String category;
+  final String unit;
+  final int price;
+  final String image;
+  final bool popular;
+  final bool available;
+
+  const Product({
+    required this.id,
+    required this.name,
+    required this.desc,
+    required this.category,
+    required this.unit,
+    required this.price,
+    required this.image,
+    this.popular = false,
+    this.available = true,
+  });
+
+  factory Product.fromJson(Map<String, dynamic> j) => Product(
+        id: (j['id'] ?? j['name'] ?? '').toString(),
+        name: (j['name'] ?? '').toString(),
+        desc: (j['desc'] ?? '').toString(),
+        category: (j['category'] ?? 'أخرى').toString(),
+        unit: (j['unit'] ?? 'كيلو').toString(),
+        price: (j['price'] as num?)?.toInt() ?? 0,
+        image: (j['image'] ?? 'assets/products/chicken_whole.jpeg').toString(),
+        popular: j['popular'] == true,
+        available: j['available'] != false,
+      );
+}
+
+class Offer {
+  final String id;
+  final String name;
+  final String desc;
+  final String code;
+  final int price;
+  final int oldPrice;
+  final String image;
+
+  const Offer({
+    required this.id,
+    required this.name,
+    required this.desc,
+    required this.code,
+    required this.price,
+    required this.oldPrice,
+    required this.image,
+  });
+
+  factory Offer.fromJson(Map<String, dynamic> j) => Offer(
+        id: (j['id'] ?? j['name'] ?? '').toString(),
+        name: (j['name'] ?? '').toString(),
+        desc: (j['desc'] ?? '').toString(),
+        code: (j['code'] ?? '').toString(),
+        price: (j['price'] as num?)?.toInt() ?? 0,
+        oldPrice: (j['oldPrice'] as num?)?.toInt() ?? 0,
+        image: (j['image'] ?? 'assets/products/chicken_whole.jpeg').toString(),
+      );
+}
+
+class Coupon {
+  final String code;
+  final int discountPercent;
+  final String label;
+
+  const Coupon({
+    required this.code,
+    required this.discountPercent,
+    required this.label,
+  });
+
+  factory Coupon.fromJson(Map<String, dynamic> j) => Coupon(
+        code: (j['code'] ?? '').toString().trim().toUpperCase(),
+        discountPercent: (j['discountPercent'] as num?)?.toInt() ?? 0,
+        label: (j['label'] ?? '').toString(),
+      );
+}
+
+class ShopCatalog {
+  final int version;
+  final String updatedAt;
+  final String appName;
+  final String tagline;
+  final String heroTitle;
+  final String heroBody;
+  final String about;
+  final String phone;
+  final String location;
+  final String facebookUrl;
+  final String deliveryTime;
+  final int deliveryFee;
+  final int freeDeliveryAbove;
+  final List<String> deliverySlots;
+  final List<String> categories;
+  final List<Product> products;
+  final List<Offer> offers;
+  final List<Coupon> coupons;
+
+  const ShopCatalog({
+    required this.version,
+    required this.updatedAt,
+    required this.appName,
+    required this.tagline,
+    required this.heroTitle,
+    required this.heroBody,
+    required this.about,
+    required this.phone,
+    required this.location,
+    required this.facebookUrl,
+    required this.deliveryTime,
+    required this.deliveryFee,
+    required this.freeDeliveryAbove,
+    required this.deliverySlots,
+    required this.categories,
+    required this.products,
+    required this.offers,
+    required this.coupons,
+  });
+
+  factory ShopCatalog.fromJson(Map<String, dynamic> j) {
+    final slots = (j['deliverySlots'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .where((e) => e.trim().isNotEmpty)
+            .toList() ??
+        const [
+          'أقرب وقت (خلال ساعة)',
+          'اليوم ٢:٠٠ م - ٤:٠٠ م',
+          'اليوم ٤:٠٠ م - ٦:٠٠ م',
+          'اليوم ٦:٠٠ م - ٩:٠٠ م',
+          'غداً ١٠:٠٠ ص - ١:٠٠ م',
+        ];
+    final cats = (j['categories'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .where((e) => e.trim().isNotEmpty)
+            .toList() ??
+        const ['الكل', 'دواجن', 'لحوم', 'مصنعات'];
+
+    return ShopCatalog(
+      version: (j['version'] as num?)?.toInt() ?? 1,
+      updatedAt: (j['updatedAt'] ?? '').toString(),
+      appName: (j['appName'] ?? 'ابو سته').toString(),
+      tagline: (j['tagline'] ?? 'دواجن · لحوم · مصنعات').toString(),
+      heroTitle: (j['heroTitle'] ?? 'لحوم ودواجن\nطازجة كل يوم').toString(),
+      heroBody: (j['heroBody'] ??
+              'ذبح يومي ومصنعات بلدية بوزن صادق. اطلب من التطبيق وحدد ميعاد وصول المندوب اللي يناسبك في أسيوط.')
+          .toString(),
+      about: (j['about'] ?? '').toString(),
+      phone: (j['phone'] ?? '201120893349').toString(),
+      location: (j['location'] ?? 'الميدوب، خلف مستشفى الشاملة، أسيوط').toString(),
+      facebookUrl:
+          (j['facebookUrl'] ?? 'https://www.facebook.com/share/1HUZuyeeVz/').toString(),
+      deliveryTime: (j['deliveryTime'] ?? 'يومياً من ٢ ظهراً إلى ١٠ مساءً').toString(),
+      deliveryFee: (j['deliveryFee'] as num?)?.toInt() ?? 15,
+      freeDeliveryAbove: (j['freeDeliveryAbove'] as num?)?.toInt() ?? 350,
+      deliverySlots: slots,
+      categories: cats,
+      products: ((j['products'] as List<dynamic>?) ?? [])
+          .map((e) => Product.fromJson(e as Map<String, dynamic>))
+          .where((p) => p.available)
+          .toList(),
+      offers: ((j['offers'] as List<dynamic>?) ?? [])
+          .map((e) => Offer.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      coupons: ((j['coupons'] as List<dynamic>?) ?? [])
+          .map((e) => Coupon.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  static ShopCatalog fallback() =>
+      ShopCatalog.fromJson(jsonDecode(defaultShopJson) as Map<String, dynamic>);
+}
+
+class CartLine {
+  final Product product;
+  int qty;
+  CartLine(this.product, this.qty);
+}
+
+class OrderItem {
+  final String name;
+  final String category;
+  final int qty;
+  final int price;
+  final String unit;
+  const OrderItem(this.name, this.category, this.qty, this.price, {this.unit = 'كيلو'});
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'category': category,
+        'qty': qty,
+        'price': price,
+        'unit': unit,
+      };
+
+  factory OrderItem.fromJson(Map<String, dynamic> json) => OrderItem(
+        (json['name'] ?? '').toString(),
+        (json['category'] ?? '').toString(),
+        (json['qty'] as num?)?.toInt() ?? 1,
+        (json['price'] as num?)?.toInt() ?? 0,
+        unit: (json['unit'] ?? 'كيلو').toString(),
+      );
+}
+
+class OrderRecord {
+  final String id;
+  final String date;
+  final List<OrderItem> items;
+  final int subtotal;
+  final int deliveryFee;
+  final int discount;
+  final int total;
+  final String customerName;
+  final String customerPhone;
+  final String address;
+  final String deliverySlot;
+  final String note;
+  final int step; // 0: تم الاستلام, 1: جاري التجهيز, 2: المندوب في الطريق, 3: تم التسليم
+
+  const OrderRecord({
+    required this.id,
+    required this.date,
+    required this.items,
+    required this.subtotal,
+    required this.deliveryFee,
+    required this.discount,
+    required this.total,
+    required this.customerName,
+    required this.customerPhone,
+    required this.address,
+    required this.deliverySlot,
+    required this.note,
+    this.step = 0,
+  });
+
+  OrderRecord copyWith({int? step}) => OrderRecord(
+        id: id,
+        date: date,
+        items: items,
+        subtotal: subtotal,
+        deliveryFee: deliveryFee,
+        discount: discount,
+        total: total,
+        customerName: customerName,
+        customerPhone: customerPhone,
+        address: address,
+        deliverySlot: deliverySlot,
+        note: note,
+        step: step ?? this.step,
+      );
+
+  static const List<String> stageLabels = [
+    'تم استلام الطلب',
+    'جاري التجهيز',
+    'المندوب في الطريق',
+    'تم التسليم',
+  ];
+
+  String get statusLabel => stageLabels[step.clamp(0, stageLabels.length - 1)];
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'date': date,
+        'items': items.map((i) => i.toJson()).toList(),
+        'subtotal': subtotal,
+        'deliveryFee': deliveryFee,
+        'discount': discount,
+        'total': total,
+        'customerName': customerName,
+        'customerPhone': customerPhone,
+        'address': address,
+        'deliverySlot': deliverySlot,
+        'note': note,
+        'step': step,
+      };
+
+  factory OrderRecord.fromJson(Map<String, dynamic> json) => OrderRecord(
+        id: (json['id'] ?? '').toString(),
+        date: (json['date'] ?? '').toString(),
+        items: ((json['items'] as List<dynamic>?) ?? [])
+            .map((i) => OrderItem.fromJson(i as Map<String, dynamic>))
+            .toList(),
+        subtotal: (json['subtotal'] as num?)?.toInt() ?? (json['total'] as num?)?.toInt() ?? 0,
+        deliveryFee: (json['deliveryFee'] as num?)?.toInt() ?? 0,
+        discount: (json['discount'] as num?)?.toInt() ?? 0,
+        total: (json['total'] as num?)?.toInt() ?? 0,
+        customerName: (json['customerName'] ?? '').toString(),
+        customerPhone: (json['customerPhone'] ?? '').toString(),
+        address: (json['address'] ?? '').toString(),
+        deliverySlot: (json['deliverySlot'] ?? 'أقرب وقت').toString(),
+        note: (json['note'] ?? '').toString(),
+        step: (json['step'] as num?)?.toInt() ?? 0,
+      );
+}
+
+String nowLabel() {
+  final d = DateTime.now();
+  return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')} '
+      '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+}
+
+const String defaultShopJson = '''
+{
+  "version": 2,
+  "updatedAt": "2026-11-28T12:26:00Z",
+  "appName": "ابو سته",
+  "tagline": "دواجن · لحوم · مصنعات",
+  "heroTitle": "لحوم ودواجن\\nطازجة كل يوم",
+  "heroBody": "ذبح يومي ومصنعات بلدية بوزن صادق. اطلب من التطبيق وحدد ميعاد وصول المندوب اللي يناسبك في أسيوط.",
+  "about": "محل أبو سته في الميدوب - أسيوط: نختار اللحوم بعناية، نذبح الدواجن يومياً، ونجهّز المصنعات في نفس اليوم لتصلك طازجة.",
+  "phone": "201120893349",
+  "location": "الميدوب، خلف مستشفى الشاملة، أسيوط",
+  "facebookUrl": "https://www.facebook.com/share/1HUZuyeeVz/",
+  "deliveryTime": "يومياً من ٢ ظهراً إلى ١٠ مساءً",
+  "deliveryFee": 15,
+  "freeDeliveryAbove": 350,
+  "deliverySlots": [
+    "أقرب وقت (خلال ساعة)",
+    "اليوم ٢:٠٠ م - ٤:٠٠ م",
+    "اليوم ٤:٠٠ م - ٦:٠٠ م",
+    "اليوم ٦:٠٠ م - ٩:٠٠ م",
+    "غداً ١٠:٠٠ ص - ١:٠٠ م"
+  ],
+  "categories": ["الكل", "دواجن", "لحوم", "مصنعات"],
+  "products": [
+    {"id":"p1","name":"دجاج كامل طازج","desc":"مذبوح يومياً، منظّف ومغلّف بعناية فائقة","category":"دواجن","unit":"كيلو","price":98,"image":"assets/products/chicken_whole.jpeg","popular":true,"available":true},
+    {"id":"p2","name":"صدور دجاج بانيه","desc":"فيليه صدور صافي خالي من العظم وجاهز للتحضير","category":"دواجن","unit":"كيلو","price":195,"image":"assets/products/chicken_breast.jpg","popular":true,"available":true},
+    {"id":"p3","name":"أفخاذ دجاج طازجة","desc":"لحم غني بالعصارة مناسب للفرن والشوي والصواني","category":"دواجن","unit":"كيلو","price":115,"image":"assets/products/chicken_thighs.jpg","popular":true,"available":true},
+    {"id":"p4","name":"أجنحة دجاج","desc":"مناسبة للشوي والقلي المقرمش مع التتبيلة","category":"دواجن","unit":"كيلو","price":85,"image":"assets/products/chicken_wings.jpg","popular":false,"available":true},
+    {"id":"p5","name":"كبد وقوانص طازجة","desc":"طازجة ومنظّفة يومياً لوجبة سريعة ومغذية","category":"دواجن","unit":"كيلو","price":105,"image":"assets/products/chicken_liver.jpg","popular":false,"available":true},
+    {"id":"p6","name":"دجاج متبّل للشوي","desc":"تتبيلة أبو سته الخاصة جاهزة على الشواية أو الفرن","category":"دواجن","unit":"كيلو","price":145,"image":"assets/products/chicken_marinated.jpg","popular":true,"available":true},
+    {"id":"p7","name":"لحم عجل بلدي","desc":"قطع بلدي طازجة ومشفّاة بوزن صادق حسب طلبك","category":"لحوم","unit":"كيلو","price":390,"image":"assets/products/beef.jpg","popular":true,"available":true},
+    {"id":"p8","name":"لحم ضاني بلدي","desc":"طري ومميز للعزائم والفتة والمشويات","category":"لحوم","unit":"كيلو","price":430,"image":"assets/products/lamb.jpg","popular":false,"available":true},
+    {"id":"p9","name":"كفتة بلدية متبّلة","desc":"مفرومة ومصبّعة بخلطة الحاتي، جاهزة للشوي","category":"لحوم","unit":"كيلو","price":310,"image":"assets/products/kofta.jpg","popular":true,"available":true},
+    {"id":"p10","name":"شيش طاووق متبّل","desc":"قطع أوراك متبّلة طرية جاهزة للأسياخ","category":"لحوم","unit":"كيلو","price":195,"image":"assets/products/shish_tawouk.jpg","popular":false,"available":true},
+    {"id":"p11","name":"استيك بقري طازج","desc":"شرائح إنتركوت وفلتو طرية سريعة التسوية","category":"لحوم","unit":"كيلو","price":420,"image":"assets/products/steak.jpg","popular":false,"available":true},
+    {"id":"p12","name":"لحم مفروم بلدي","desc":"مفروم طازج يومياً بنسبة دهون متوازنة","category":"لحوم","unit":"كيلو","price":360,"image":"assets/products/minced_meat.jpg","popular":false,"available":true},
+    {"id":"p13","name":"سجق بلدي","desc":"مصنوع في المحل يومياً بلحم بلدي وبهارات أصلية","category":"مصنعات","unit":"كيلو","price":295,"image":"assets/products/sausage.jpg","popular":true,"available":true},
+    {"id":"p14","name":"بسطرمة بلدية","desc":"مملّحة ومعتّقة بعناية وشرائح رفيعة جاهزة","category":"مصنعات","unit":"نصف كيلو","price":240,"image":"assets/products/basturma.jpg","popular":false,"available":true},
+    {"id":"p15","name":"لحم مدخّن شرائح","desc":"شرائح رقيقة متوازنة النكهة للفطار والسندوتشات","category":"مصنعات","unit":"نصف كيلو","price":185,"image":"assets/products/bacon.jpg","popular":false,"available":true},
+    {"id":"p16","name":"ناجتس دجاج مقرمش","desc":"خلطة دجاج صافي بتغطية ذهبية جاهز للقلي","category":"مصنعات","unit":"كيلو","price":165,"image":"assets/products/nuggets.jpg","popular":false,"available":true},
+    {"id":"p17","name":"مرتديلا دجاج","desc":"شرائح ناعمة طازجة بطعم خفيف ومميز","category":"مصنعات","unit":"نصف كيلو","price":110,"image":"assets/products/mortadella.jpg","popular":false,"available":true},
+    {"id":"p18","name":"هوت دوج بقري","desc":"جاهز للتحمير والسندوتشات السريعة","category":"مصنعات","unit":"كيلو","price":175,"image":"assets/products/hotdog.jpg","popular":false,"available":true}
+  ],
+  "offers": [
+    {"id":"o1","name":"بوكس عزومة العائلة","desc":"٢ دجاجة كاملة + ١ كجم لحم عجل + ١ كجم سجق بلدي","code":"ABO10","price":790,"oldPrice":880,"image":"assets/products/chicken_whole.jpeg"},
+    {"id":"o2","name":"بوكس المشويات","desc":"١ كجم كفتة بلدية + ١ كجم شيش طاووق + نصف كجم سجق","code":"GRILL15","price":595,"oldPrice":655,"image":"assets/products/kofta.jpg"},
+    {"id":"o3","name":"بوكس توفير البيت","desc":"١ كجم بانيه + ١ كجم مفروم بلدي + نصف كجم ناجتس","code":"HOME20","price":580,"oldPrice":635,"image":"assets/products/chicken_breast.jpg"}
+  ],
+  "coupons": [
+    {"code":"ABO10","discountPercent":10,"label":"خصم 10% على إجمالي الطلب"},
+    {"code":"GRILL15","discountPercent":15,"label":"خصم 15% على طلبات المشويات"},
+    {"code":"HOME20","discountPercent":12,"label":"خصم 12% لطلبات البيت"}
+  ]
+}
+''';
