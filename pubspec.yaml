@@ -1,7 +1,7 @@
 name: abu_sitta
 description: "محل ابو سته للدواجن واللحوم والمصنعات"
 publish_to: "none"
-version: 1.0.0+4
+version: 1.0.0+5
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -21,6 +21,7 @@ flutter:
   assets:
     - assets/fonts/
     - assets/icon/
+    - assets/products/
   fonts:
     - family: Cairo
       fonts:
