@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'auth.dart';
 import 'models.dart';
@@ -37,11 +40,17 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
   late String _lastSynced;
   late Set<String> _favorites;
   List<OrderRecord> _orders = [];
+  List<Announcement> _announcements = [];
   bool _syncing = false;
+  int _unreadAnnouncements = 0;
+  Timer? _announcementTimer;
+  final FlutterLocalNotificationsPlugin _notifications =
+      FlutterLocalNotificationsPlugin();
 
   @override
   void initState() {
     super.initState();
+    _initNotifications();
     _theme = ThemeMode.values.firstWhere(
       (m) => m.name == widget.prefs.getString('theme'),
       orElse: () => ThemeMode.system,
@@ -68,7 +77,46 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
         _orders = [];
       }
     }
+    final storedAnnouncements =
+        widget.prefs.getString('announcements');
+    if (storedAnnouncements != null && storedAnnouncements.isNotEmpty) {
+      try {
+        _announcements = (jsonDecode(storedAnnouncements) as List<dynamic>)
+            .map((a) => Announcement.fromJson(a as Map<String, dynamic>))
+            .toList();
+      } catch (_) {
+        _announcements = [];
+      }
+    }
+    _unreadAnnouncements =
+        widget.prefs.getInt('unreadAnnouncements') ?? 0;
     _syncCatalog(silent: true);
+    _announcementTimer =
+        Timer.periodic(const Duration(minutes: 5), (_) => _syncCatalog(silent: true));
+  }
+
+  @override
+  void dispose() {
+    _announcementTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _initNotifications() async {
+    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    await _notifications.initialize(
+      const InitializationSettings(android: android),
+      onDidReceiveNotificationResponse: (response) async {
+        final url = response.payload;
+        if (url != null && url.isNotEmpty) {
+          final uri = Uri.tryParse(url);
+          if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      },
+    );
+    await _notifications
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.requestNotificationsPermission();
   }
 
   ShopCatalog _loadCachedCatalog() {
@@ -79,6 +127,62 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       } catch (_) {}
     }
     return ShopCatalog.fallback();
+  }
+
+  Future<void> _syncAnnouncements(Map<String, dynamic> decoded) async {
+    final items = (decoded['announcements'] as List<dynamic>? ?? [])
+        .map((e) => Announcement.fromJson(e as Map<String, dynamic>))
+        .where((a) => a.id.isNotEmpty)
+        .toList();
+    if (items.isEmpty) return;
+
+    final encoded = jsonEncode(items.map((a) => {
+          'id': a.id,
+          'title': a.title,
+          'body': a.body,
+          'createdAt': a.createdAt,
+          'postUrl': a.postUrl,
+          'image': a.image,
+        }).toList());
+    await widget.prefs.setString('announcements', encoded);
+
+    final previousSeen = widget.prefs.getString('lastSeenAnnouncement');
+    final newest = items.first;
+    final unreadBefore = widget.prefs.getInt('unreadAnnouncements') ?? 0;
+    var unread = unreadBefore;
+
+    if (previousSeen != null && previousSeen != newest.id) {
+      unread = unreadBefore + 1;
+      await _notifications.show(
+        newest.id.hashCode,
+        newest.title,
+        newest.body.isEmpty ? 'عرض أو تحديث جديد من صفحة أبو سته' : newest.body,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'abu_sitta_news',
+            'إشعارات أبو سته',
+            channelDescription: 'العروض والفيديوهات والمنشورات الجديدة',
+            importance: Importance.max,
+            priority: Priority.high,
+          ),
+        ),
+        payload: newest.postUrl,
+      );
+    }
+
+    await widget.prefs.setString('lastSeenAnnouncement', newest.id);
+    await widget.prefs.setInt('unreadAnnouncements', unread);
+    if (mounted) {
+      setState(() {
+        _announcements = items;
+        _unreadAnnouncements = unread;
+      });
+    }
+  }
+
+  Future<void> markAnnouncementsRead() async {
+    await widget.prefs.setInt('unreadAnnouncements', 0);
+    if (mounted) setState(() => _unreadAnnouncements = 0);
   }
 
   Future<void> _syncCatalog({bool silent = false}) async {
@@ -104,6 +208,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
             });
           }
         }
+        await _syncAnnouncements(decoded);
       }
       client.close(force: true);
     } catch (_) {
@@ -255,6 +360,9 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
                 syncing: _syncing,
                 favorites: _favorites,
                 orders: _orders,
+                announcements: _announcements,
+                unreadAnnouncements: _unreadAnnouncements,
+                onMarkAnnouncementsRead: markAnnouncementsRead,
                 onThemeChanged: setTheme,
                 onSaveDelivery: saveDelivery,
                 onToggleFavorite: toggleFavorite,
@@ -282,6 +390,9 @@ class ShopHome extends StatefulWidget {
   final bool syncing;
   final Set<String> favorites;
   final List<OrderRecord> orders;
+  final List<Announcement> announcements;
+  final int unreadAnnouncements;
+  final Future<void> Function() onMarkAnnouncementsRead;
   final ValueChanged<ThemeMode> onThemeChanged;
   final Function({
     required String customerName,
@@ -321,6 +432,9 @@ class ShopHome extends StatefulWidget {
     required this.syncing,
     required this.favorites,
     required this.orders,
+      required this.announcements,
+      required this.unreadAnnouncements,
+      required this.onMarkAnnouncementsRead,
     required this.onThemeChanged,
     required this.onSaveDelivery,
     required this.onToggleFavorite,
@@ -502,6 +616,77 @@ class _ShopHomeState extends State<ShopHome> {
     );
   }
 
+  Future<void> _openAnnouncements() async {
+    await widget.onMarkAnnouncementsRead();
+    if (!mounted) return;
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (_) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const Text(
+                'الإشعارات والعروض',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 10),
+              if (widget.announcements.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: Center(child: Text('لا توجد إشعارات جديدة حالياً')),
+                )
+              else
+                ...widget.announcements.take(20).map((a) => Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.campaign_outlined),
+                        ),
+                        title: Text(a.title,
+                            style: const TextStyle(fontWeight: FontWeight.w900)),
+                        subtitle: Text(
+                          [a.body, a.createdAt]
+                              .where((v) => v.isNotEmpty)
+                              .join('\n'),
+                        ),
+                        trailing: const Icon(Icons.open_in_new_rounded),
+                        onTap: () async {
+                          final uri = Uri.tryParse(a.postUrl);
+                          if (uri != null) {
+                            await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          }
+                        },
+                      ),
+                    )),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -533,6 +718,15 @@ class _ShopHomeState extends State<ShopHome> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'الإشعارات',
+            onPressed: _openAnnouncements,
+            icon: Badge(
+              isLabelVisible: widget.unreadAnnouncements > 0,
+              label: Text('${widget.unreadAnnouncements}'),
+              child: const Icon(Icons.notifications_none_rounded),
+            ),
+          ),
           IconButton(
             tooltip: 'المظهر: ${themeLabel(widget.theme)}',
             icon: Icon(themeIcon(widget.theme)),

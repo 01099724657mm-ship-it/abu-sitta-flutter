@@ -3,6 +3,33 @@ import 'dart:convert';
 const String remoteCatalogUrl =
     'https://raw.githubusercontent.com/01099724657mm-ship-it/abu-sitta-data/main/app-data.json';
 
+class Announcement {
+  final String id;
+  final String title;
+  final String body;
+  final String createdAt;
+  final String postUrl;
+  final String image;
+
+  const Announcement({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.createdAt,
+    required this.postUrl,
+    required this.image,
+  });
+
+  factory Announcement.fromJson(Map<String, dynamic> j) => Announcement(
+        id: (j['id'] ?? '').toString(),
+        title: (j['title'] ?? 'جديد من أبو سته').toString(),
+        body: (j['body'] ?? '').toString(),
+        createdAt: (j['createdAt'] ?? '').toString(),
+        postUrl: (j['postUrl'] ?? j['facebookUrl'] ?? 'https://www.facebook.com/share/1EuhjjjeBj/').toString(),
+        image: (j['image'] ?? '').toString(),
+      );
+}
+
 class Product {
   final String id;
   final String name;
@@ -159,7 +186,7 @@ class ShopCatalog {
       phone: (j['phone'] ?? '201120893349').toString(),
       location: (j['location'] ?? 'الميدوب، خلف مستشفى الشاملة، أسيوط').toString(),
       facebookUrl:
-          (j['facebookUrl'] ?? 'https://www.facebook.com/share/1HUZuyeeVz/').toString(),
+          (j['facebookUrl'] ?? 'https://www.facebook.com/share/1EuhjjjeBj/').toString(),
       deliveryTime: (j['deliveryTime'] ?? 'يومياً من ٢ ظهراً إلى ١٠ مساءً').toString(),
       deliveryFee: (j['deliveryFee'] as num?)?.toInt() ?? 15,
       freeDeliveryAbove: (j['freeDeliveryAbove'] as num?)?.toInt() ?? 350,
