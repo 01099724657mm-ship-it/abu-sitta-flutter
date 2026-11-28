@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'auth.dart';
 import 'models.dart';
 import 'pages.dart';
 import 'sheets.dart';
@@ -26,8 +27,11 @@ class AbuSittaApp extends StatefulWidget {
 class _AbuSittaAppState extends State<AbuSittaApp> {
   late ThemeMode _theme;
   late ShopCatalog _catalog;
+  late bool _signedIn;
+  late String _authMethod;
   late String _customerName;
   late String _customerPhone;
+  late String _customerEmail;
   late String _address;
   late String _selectedSlot;
   late String _lastSynced;
@@ -43,8 +47,11 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       orElse: () => ThemeMode.system,
     );
     _catalog = _loadCachedCatalog();
+    _signedIn = widget.prefs.getBool('signedIn') ?? false;
+    _authMethod = widget.prefs.getString('authMethod') ?? 'guest';
     _customerName = widget.prefs.getString('customerName') ?? '';
     _customerPhone = widget.prefs.getString('customerPhone') ?? '';
+    _customerEmail = widget.prefs.getString('customerEmail') ?? '';
     _address = widget.prefs.getString('address') ?? '';
     _selectedSlot = widget.prefs.getString('selectedSlot') ??
         (_catalog.deliverySlots.isNotEmpty ? _catalog.deliverySlots.first : 'أقرب وقت');
@@ -100,7 +107,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       }
       client.close(force: true);
     } catch (_) {
-      // Silently keep cached or fallback catalog when offline.
+      // Keep cached or bundled fallback catalog when offline.
     } finally {
       if (mounted) {
         setState(() => _syncing = false);
@@ -111,6 +118,26 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
   void setTheme(ThemeMode mode) {
     setState(() => _theme = mode);
     widget.prefs.setString('theme', mode.name);
+  }
+
+  void completeAuth(AuthResult res) {
+    setState(() {
+      _signedIn = true;
+      _authMethod = res.method;
+      if (res.name.isNotEmpty && res.name != 'زائر') _customerName = res.name;
+      if (res.phone.isNotEmpty) _customerPhone = res.phone;
+      if (res.email.isNotEmpty) _customerEmail = res.email;
+    });
+    widget.prefs
+      ..setBool('signedIn', true)
+      ..setString('authMethod', res.method)
+      ..setString('customerName', _customerName)
+      ..setString('customerPhone', _customerPhone)
+      ..setString('customerEmail', _customerEmail);
+  }
+
+  void reopenAuth() {
+    setState(() => _signedIn = false);
   }
 
   void toggleFavorite(String name) {
@@ -160,7 +187,13 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       id: '#${now.millisecondsSinceEpoch.toString().substring(6)}',
       date: nowLabel(),
       items: lines
-          .map((l) => OrderItem(l.product.name, l.product.category, l.qty, l.product.price, unit: l.product.unit))
+          .map((l) => OrderItem(
+                l.option.isEmpty ? l.product.name : '${l.product.name} (${l.option})',
+                l.product.category,
+                l.qty,
+                l.unitPrice,
+                unit: l.product.unit,
+              ))
           .toList(),
       subtotal: subtotal,
       deliveryFee: deliveryFee,
@@ -203,25 +236,34 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       themeMode: _theme,
       home: Directionality(
         textDirection: TextDirection.rtl,
-        child: ShopHome(
-          catalog: _catalog,
-          theme: _theme,
-          customerName: _customerName,
-          customerPhone: _customerPhone,
-          address: _address,
-          selectedSlot: _selectedSlot,
-          lastSynced: _lastSynced,
-          syncing: _syncing,
-          favorites: _favorites,
-          orders: _orders,
-          onThemeChanged: setTheme,
-          onSaveDelivery: saveDelivery,
-          onToggleFavorite: toggleFavorite,
-          onCreateOrder: addOrder,
-          onAdvanceOrder: advanceOrderStep,
-          onClearOrders: clearOrders,
-          onSyncCatalog: () => _syncCatalog(silent: false),
-        ),
+        child: !_signedIn
+            ? AuthScreen(
+                theme: _theme,
+                onThemeChanged: setTheme,
+                onAuthenticated: completeAuth,
+              )
+            : ShopHome(
+                catalog: _catalog,
+                theme: _theme,
+                authMethod: _authMethod,
+                customerName: _customerName,
+                customerPhone: _customerPhone,
+                customerEmail: _customerEmail,
+                address: _address,
+                selectedSlot: _selectedSlot,
+                lastSynced: _lastSynced,
+                syncing: _syncing,
+                favorites: _favorites,
+                orders: _orders,
+                onThemeChanged: setTheme,
+                onSaveDelivery: saveDelivery,
+                onToggleFavorite: toggleFavorite,
+                onCreateOrder: addOrder,
+                onAdvanceOrder: advanceOrderStep,
+                onClearOrders: clearOrders,
+                onSyncCatalog: () => _syncCatalog(silent: false),
+                onOpenAuth: reopenAuth,
+              ),
       ),
     );
   }
@@ -230,8 +272,10 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
 class ShopHome extends StatefulWidget {
   final ShopCatalog catalog;
   final ThemeMode theme;
+  final String authMethod;
   final String customerName;
   final String customerPhone;
+  final String customerEmail;
   final String address;
   final String selectedSlot;
   final String lastSynced;
@@ -261,13 +305,16 @@ class ShopHome extends StatefulWidget {
   final Function(OrderRecord, int) onAdvanceOrder;
   final VoidCallback onClearOrders;
   final Future<void> Function() onSyncCatalog;
+  final VoidCallback onOpenAuth;
 
   const ShopHome({
     super.key,
     required this.catalog,
     required this.theme,
+    required this.authMethod,
     required this.customerName,
     required this.customerPhone,
+    required this.customerEmail,
     required this.address,
     required this.selectedSlot,
     required this.lastSynced,
@@ -281,6 +328,7 @@ class ShopHome extends StatefulWidget {
     required this.onAdvanceOrder,
     required this.onClearOrders,
     required this.onSyncCatalog,
+    required this.onOpenAuth,
   });
 
   @override
@@ -295,25 +343,40 @@ class _ShopHomeState extends State<ShopHome> {
 
   void _changed() => _cartRevision.value++;
 
-  Map<String, int> get _cartQtyByName => {
-        for (final l in _cart) l.product.name: l.qty,
-      };
+  Map<String, int> get _cartQtyByName {
+    final map = <String, int>{};
+    for (final l in _cart) {
+      map[l.product.name] = (map[l.product.name] ?? 0) + l.qty;
+    }
+    return map;
+  }
 
-  void addToCart(Product p, {int qty = 1}) {
+  void addToCart(Product p, {int qty = 1, String option = '', int? unitPrice}) {
+    final key = option.isEmpty ? p.name : '${p.name} ($option)';
     setState(() {
-      final i = _cart.indexWhere((l) => l.product.name == p.name);
+      final i = _cart.indexWhere((l) => l.key == key);
       if (i >= 0) {
         _cart[i].qty += qty;
       } else {
-        _cart.add(CartLine(p, qty));
+        _cart.add(CartLine(p, qty, option: option, unitPrice: unitPrice));
       }
     });
     _changed();
   }
 
-  void changeQty(Product p, int delta) {
+  void changeProductQty(Product p, int delta) {
     setState(() {
-      final i = _cart.indexWhere((l) => l.product.name == p.name);
+      final i = _cart.lastIndexWhere((l) => l.product.name == p.name);
+      if (i < 0) return;
+      _cart[i].qty += delta;
+      if (_cart[i].qty <= 0) _cart.removeAt(i);
+    });
+    _changed();
+  }
+
+  void changeCartLineQty(CartLine line, int delta) {
+    setState(() {
+      final i = _cart.indexOf(line);
       if (i < 0) return;
       _cart[i].qty += delta;
       if (_cart[i].qty <= 0) _cart.removeAt(i);
@@ -339,8 +402,8 @@ class _ShopHomeState extends State<ShopHome> {
         product: p,
         isFavorite: widget.favorites.contains(p.name),
         onFavorite: () => widget.onToggleFavorite(p.name),
-        onAdd: (prod, {int qty = 1}) {
-          addToCart(prod, qty: qty);
+        onAdd: (prod, {int qty = 1, String option = '', int? unitPrice}) {
+          addToCart(prod, qty: qty, option: option, unitPrice: unitPrice);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('أُضيف ${prod.name} إلى السلة')),
           );
@@ -368,7 +431,7 @@ class _ShopHomeState extends State<ShopHome> {
     for (final item in order.items) {
       Product? found;
       for (final p in widget.catalog.products) {
-        if (p.name == item.name) {
+        if (item.name.startsWith(p.name)) {
           found = p;
           break;
         }
@@ -409,7 +472,7 @@ class _ShopHomeState extends State<ShopHome> {
   }
 
   int get _count => _cart.fold(0, (s, l) => s + l.qty);
-  int get _subtotal => _cart.fold(0, (s, l) => s + l.qty * l.product.price);
+  int get _subtotal => _cart.fold(0, (s, l) => s + l.qty * l.unitPrice);
 
   void _openCart() {
     showModalBottomSheet(
@@ -430,7 +493,7 @@ class _ShopHomeState extends State<ShopHome> {
           customerPhone: widget.customerPhone,
           address: widget.address,
           selectedSlot: widget.selectedSlot,
-          onQty: changeQty,
+          onQty: changeCartLineQty,
           onClear: clearCart,
           onSaveDelivery: widget.onSaveDelivery,
           onCreateOrder: widget.onCreateOrder,
@@ -443,26 +506,33 @@ class _ShopHomeState extends State<ShopHome> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final qtyMap = _cartQtyByName;
+
     return Scaffold(
       appBar: AppBar(
+        centerTitle: false,
         title: Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset('assets/icon/app_icon.png', width: 30, height: 30),
-            const SizedBox(width: 8),
-            Text(widget.catalog.appName),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(9),
+              child: Image.asset('assets/icon/app_icon.png', width: 32, height: 32),
+            ),
+            const SizedBox(width: 9),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(widget.catalog.appName,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: cs.onSurface)),
+                Text(
+                  widget.customerName.isEmpty
+                      ? 'الميدوب، أسيوط'
+                      : 'أهلاً ${widget.customerName}',
+                  style: TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant),
+                ),
+              ],
+            ),
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'السلة',
-            onPressed: _openCart,
-            icon: Badge(
-              isLabelVisible: _count > 0,
-              label: Text('$_count'),
-              child: const Icon(Icons.shopping_bag_outlined),
-            ),
-          ),
           IconButton(
             tooltip: 'المظهر: ${themeLabel(widget.theme)}',
             icon: Icon(themeIcon(widget.theme)),
@@ -475,83 +545,132 @@ class _ShopHomeState extends State<ShopHome> {
               widget.onThemeChanged(next);
             },
           ),
-        ],
-      ),
-      body: IndexedStack(
-        index: _index,
-        children: [
-          HomePage(
-            catalog: widget.catalog,
-            address: widget.address,
-            selectedSlot: widget.selectedSlot,
-            cartQtyByName: qtyMap,
-            favorites: widget.favorites,
-            syncing: widget.syncing,
-            onRefresh: widget.onSyncCatalog,
-            onAdd: (p) => addToCart(p),
-            onRemove: (p) => changeQty(p, -1),
-            onOpen: openProduct,
-            onToggleFavorite: widget.onToggleFavorite,
-            onAddOffer: addOfferToCart,
-            goProducts: (cat) {
-              _categoryFilter.value = cat;
-              setState(() => _index = 1);
-            },
-            goOffers: () => setState(() => _index = 2),
-            onEditDelivery: _openDeliverySetup,
-          ),
-          ProductsPage(
-            catalog: widget.catalog,
-            cartQtyByName: qtyMap,
-            onAdd: (p) => addToCart(p),
-            onRemove: (p) => changeQty(p, -1),
-            onOpen: openProduct,
-            favorites: widget.favorites,
-            onToggleFavorite: widget.onToggleFavorite,
-            categoryFilter: _categoryFilter,
-          ),
-          OffersPage(catalog: widget.catalog, onAdd: addOfferToCart),
-          OrdersPage(
-            orders: widget.orders,
-            shopName: widget.catalog.appName,
-            shopPhone: widget.catalog.phone,
-            onReorder: reorder,
-            onAdvanceStep: widget.onAdvanceOrder,
-            onClear: widget.onClearOrders,
-          ),
-          SettingsPage(
-            catalog: widget.catalog,
-            theme: widget.theme,
-            customerName: widget.customerName,
-            customerPhone: widget.customerPhone,
-            address: widget.address,
-            selectedSlot: widget.selectedSlot,
-            lastSynced: widget.lastSynced,
-            syncing: widget.syncing,
-            orders: widget.orders,
-            onThemeChanged: widget.onThemeChanged,
-            onEditDelivery: _openDeliverySetup,
-            onSyncCatalog: widget.onSyncCatalog,
-          ),
-        ],
-      ),
-      floatingActionButton: _cart.isEmpty
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: _openCart,
-              backgroundColor: cs.primary,
-              foregroundColor: cs.onPrimary,
-              icon: Badge(label: Text('$_count'), child: const Icon(Icons.shopping_bag_outlined)),
-              label: Text('إتمام الطلب · $_subtotal ج.م'),
+          IconButton(
+            tooltip: 'السلة',
+            onPressed: _openCart,
+            icon: Badge(
+              isLabelVisible: _count > 0,
+              label: Text('$_count'),
+              child: const Icon(Icons.shopping_bag_outlined),
             ),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: Stack(
+        children: [
+          IndexedStack(
+            index: _index,
+            children: [
+              HomePage(
+                catalog: widget.catalog,
+                address: widget.address,
+                selectedSlot: widget.selectedSlot,
+                userName: widget.customerName,
+                cartQtyByName: qtyMap,
+                favorites: widget.favorites,
+                syncing: widget.syncing,
+                onRefresh: widget.onSyncCatalog,
+                onAdd: (p) => addToCart(p),
+                onRemove: (p) => changeProductQty(p, -1),
+                onOpen: openProduct,
+                onToggleFavorite: widget.onToggleFavorite,
+                onAddOffer: addOfferToCart,
+                goMenu: (cat) {
+                  _categoryFilter.value = cat;
+                  setState(() => _index = 1);
+                },
+                onEditDelivery: _openDeliverySetup,
+              ),
+              ProductsPage(
+                catalog: widget.catalog,
+                cartQtyByName: qtyMap,
+                onAdd: (p) => addToCart(p),
+                onRemove: (p) => changeProductQty(p, -1),
+                onOpen: openProduct,
+                favorites: widget.favorites,
+                onToggleFavorite: widget.onToggleFavorite,
+                categoryFilter: _categoryFilter,
+              ),
+              OrdersPage(
+                orders: widget.orders,
+                shopName: widget.catalog.appName,
+                shopPhone: widget.catalog.phone,
+                onReorder: reorder,
+                onAdvanceStep: widget.onAdvanceOrder,
+                onClear: widget.onClearOrders,
+              ),
+              SettingsPage(
+                catalog: widget.catalog,
+                theme: widget.theme,
+                authMethod: widget.authMethod,
+                customerName: widget.customerName,
+                customerPhone: widget.customerPhone,
+                customerEmail: widget.customerEmail,
+                address: widget.address,
+                selectedSlot: widget.selectedSlot,
+                lastSynced: widget.lastSynced,
+                syncing: widget.syncing,
+                orders: widget.orders,
+                onThemeChanged: widget.onThemeChanged,
+                onEditDelivery: _openDeliverySetup,
+                onSyncCatalog: widget.onSyncCatalog,
+                onOpenAuth: widget.onOpenAuth,
+              ),
+            ],
+          ),
+          if (_cart.isNotEmpty)
+            Positioned(
+              left: 14,
+              right: 14,
+              bottom: 12,
+              child: Material(
+                color: cs.primary,
+                elevation: 8,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  onTap: _openCart,
+                  borderRadius: BorderRadius.circular(18),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: .2),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            '$_count',
+                            style: TextStyle(color: cs.onPrimary, fontWeight: FontWeight.w900, fontSize: 13),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          'عرض السلة وتأكيد الطلب',
+                          style: TextStyle(color: cs.onPrimary, fontWeight: FontWeight.w900, fontSize: 14),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '$_subtotal ج.م',
+                          style: TextStyle(color: cs.onPrimary, fontWeight: FontWeight.w900, fontSize: 16),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
-          NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: 'المنتجات'),
-          NavigationDestination(icon: Icon(Icons.local_offer_outlined), selectedIcon: Icon(Icons.local_offer), label: 'العروض'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'الطلبات'),
+          NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: 'المنيو'),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'طلباتي'),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
         ],
       ),

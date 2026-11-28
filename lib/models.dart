@@ -185,7 +185,12 @@ class ShopCatalog {
 class CartLine {
   final Product product;
   int qty;
-  CartLine(this.product, this.qty);
+  final String option;
+  final int unitPrice;
+  CartLine(this.product, this.qty, {this.option = '', int? unitPrice})
+      : unitPrice = unitPrice ?? product.price;
+
+  String get key => option.isEmpty ? product.name : '${product.name} ($option)';
 }
 
 class OrderItem {
