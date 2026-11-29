@@ -604,6 +604,42 @@ class _ShopHomeState extends State<ShopHome> {
     );
   }
 
+  void _openMenu() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(
+            title: const Text('المنيو'),
+            actions: [
+              IconButton(
+                tooltip: 'السلة',
+                onPressed: _openCart,
+                icon: Badge(
+                  isLabelVisible: _count > 0,
+                  label: Text('$_count'),
+                  child: const Icon(Icons.shopping_bag_outlined),
+                ),
+              ),
+            ],
+          ),
+          body: ValueListenableBuilder<int>(
+            valueListenable: _cartRevision,
+            builder: (_, __, ___) => ProductsPage(
+              catalog: widget.catalog,
+              cartQtyByName: _cartQtyByName,
+              onAdd: (p) => addToCart(p),
+              onRemove: (p) => changeProductQty(p, -1),
+              onOpen: openProduct,
+              favorites: widget.favorites,
+              onToggleFavorite: widget.onToggleFavorite,
+              categoryFilter: _categoryFilter,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void addOfferToCart(Offer o) {
     addToCart(Product(
       id: o.id,
@@ -851,19 +887,15 @@ class _ShopHomeState extends State<ShopHome> {
                 onAddOffer: addOfferToCart,
                 goMenu: (cat) {
                   _categoryFilter.value = cat;
-                  setState(() => _index = 1);
+                  _openMenu();
                 },
                 onEditDelivery: _openDeliverySetup,
               ),
-              ProductsPage(
+              OffersPage(
                 catalog: widget.catalog,
-                cartQtyByName: qtyMap,
-                onAdd: (p) => addToCart(p),
-                onRemove: (p) => changeProductQty(p, -1),
-                onOpen: openProduct,
-                favorites: widget.favorites,
-                onToggleFavorite: widget.onToggleFavorite,
-                categoryFilter: _categoryFilter,
+                onAddOffer: addOfferToCart,
+                onRefresh: widget.onSyncCatalog,
+                onBrowse: _openMenu,
               ),
               OrdersPage(
                 orders: widget.orders,
@@ -937,14 +969,14 @@ class _ShopHomeState extends State<ShopHome> {
             ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+      bottomNavigationBar: BasitBottomNav(
+        index: _index,
+        onSelect: (i) => setState(() => _index = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
-          NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: 'المنيو'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'طلباتي'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
+          BasitNavDestination(Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
+          BasitNavDestination(Icons.confirmation_number_outlined, Icons.confirmation_number_rounded, 'العروض'),
+          BasitNavDestination(Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'الطلبات'),
+          BasitNavDestination(Icons.person_outline_rounded, Icons.person_rounded, 'حسابي'),
         ],
       ),
     );

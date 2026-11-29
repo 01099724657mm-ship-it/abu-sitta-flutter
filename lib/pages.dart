@@ -1543,3 +1543,279 @@ class SettingsPage extends StatelessWidget {
     );
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Offers                                                              */
+/* ------------------------------------------------------------------ */
+
+class OffersPage extends StatelessWidget {
+  final ShopCatalog catalog;
+  final Function(Offer) onAddOffer;
+  final Future<void> Function() onRefresh;
+  final VoidCallback onBrowse;
+
+  const OffersPage({
+    super.key,
+    required this.catalog,
+    required this.onAddOffer,
+    required this.onRefresh,
+    required this.onBrowse,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final offers = catalog.offers;
+
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 140),
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 18, 14, 18),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: dark
+                    ? [espressoCard, espressoSoft]
+                    : [brandRed, brandRedDeep],
+              ),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'عروض وبوكسات التوفير',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 18,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'وفّر أكثر مع باقات أبو سته الطازجة المختارة لك',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: .8),
+                          fontSize: 11.5,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 58,
+                  height: 58,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .14),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: const Icon(Icons.local_offer_rounded,
+                      color: brandGoldSoft, size: 30),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          if (offers.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: cs.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: cs.outlineVariant.withValues(alpha: .6)),
+              ),
+              child: Column(
+                children: [
+                  Icon(Icons.local_offer_outlined,
+                      size: 46, color: cs.outlineVariant),
+                  const SizedBox(height: 12),
+                  Text(
+                    'لا توجد عروض متاحة حالياً',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15,
+                        color: cs.onSurface),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'تابعنا قريباً، نضيف عروضاً وباقات جديدة باستمرار من لوحة الإدارة.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontSize: 12, color: cs.onSurfaceVariant, height: 1.6),
+                  ),
+                  const SizedBox(height: 14),
+                  OutlinedButton.icon(
+                    onPressed: onBrowse,
+                    icon: const Icon(Icons.restaurant_menu, size: 18),
+                    label: const Text('تصفح المنيو'),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            SectionHeader(
+              title: 'كل العروض',
+              badge: '${offers.length} عرض',
+            ),
+            const SizedBox(height: 10),
+            ...offers.map(
+              (offer) => _OfferListCard(
+                offer: offer,
+                onAdd: () => onAddOffer(offer),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: brandGold.withValues(alpha: dark ? .16 : .12),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, color: cs.primary, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'الأسعار تشمل تجهيز الطلب. يمكنك تحديد ميعاد وصول المندوب عند إتمام الطلب.',
+                      style: TextStyle(
+                          fontSize: 11.5,
+                          color: cs.onSurface,
+                          height: 1.5),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _OfferListCard extends StatelessWidget {
+  final Offer offer;
+  final VoidCallback onAdd;
+
+  const _OfferListCard({required this.offer, required this.onAdd});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: cs.outlineVariant.withValues(alpha: .6)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ProductImage(
+            image: offer.image,
+            width: 104,
+            height: 108,
+            borderRadius: BorderRadius.circular(15),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (offer.code.isNotEmpty)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: cs.primary.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      'كود ${offer.code}',
+                      style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w900,
+                          color: cs.primary),
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                Text(
+                  offer.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 14.5,
+                      color: cs.onSurface),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  offer.desc,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 11,
+                      color: cs.onSurfaceVariant,
+                      height: 1.45),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        children: [
+                          Text(
+                            '${offer.price} ج.م',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 16,
+                                color: cs.primary),
+                          ),
+                          if (offer.oldPrice > offer.price)
+                            Text(
+                              '${offer.oldPrice} ج.م',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: cs.onSurfaceVariant,
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    FilledButton.icon(
+                      onPressed: onAdd,
+                      icon: const Icon(Icons.add, size: 16),
+                      label: const Text('أضف'),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        minimumSize: const Size(0, 34),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

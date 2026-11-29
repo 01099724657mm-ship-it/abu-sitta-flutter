@@ -519,3 +519,135 @@ class WideProductCard extends StatelessWidget {
     );
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Bottom navigation                                                   */
+/* ------------------------------------------------------------------ */
+
+const Color navTeal = Color(0xFF17494A);
+const Color navTealDark = Color(0xFF2E7D74);
+
+class BasitNavDestination {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  const BasitNavDestination(this.icon, this.activeIcon, this.label);
+}
+
+class BasitBottomNav extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> onSelect;
+  final List<BasitNavDestination> destinations;
+
+  const BasitBottomNav({
+    super.key,
+    required this.index,
+    required this.onSelect,
+    required this.destinations,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final bg = dark ? cs.surface : Colors.white;
+    final inactiveColor = dark ? const Color(0xFF9C948E) : const Color(0xFF9B9B9B);
+    final activeColor = dark ? navTealDark : navTeal;
+    final labelActive = dark ? const Color(0xFF7FD1C7) : navTeal;
+
+    return Material(
+      color: bg,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: cs.outlineVariant.withValues(alpha: .55))),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: dark ? .35 : .06),
+              blurRadius: 14,
+              offset: const Offset(0, -3),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.only(top: 7, bottom: 7),
+          child: Row(
+            children: [
+              for (var i = 0; i < destinations.length; i++)
+              Expanded(
+                child: _NavItem(
+                  destination: destinations[i],
+                  selected: i == index,
+                  activeColor: activeColor,
+                  labelActive: labelActive,
+                  inactiveColor: inactiveColor,
+                  onTap: () => onSelect(i),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  final BasitNavDestination destination;
+  final bool selected;
+  final Color activeColor;
+  final Color labelActive;
+  final Color inactiveColor;
+  final VoidCallback onTap;
+
+  const _NavItem({
+    required this.destination,
+    required this.selected,
+    required this.activeColor,
+    required this.labelActive,
+    required this.inactiveColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+              width: 46,
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected ? activeColor : Colors.transparent,
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(
+                selected ? destination.activeIcon : destination.icon,
+                size: 23,
+                color: selected ? Colors.white : inactiveColor,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              destination.label,
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 11,
+                fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                color: selected ? labelActive : inactiveColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
