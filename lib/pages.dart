@@ -277,56 +277,128 @@ class _HomePageState extends State<HomePage> {
               ),
             ],
           ),
-          SizedBox(
-            height: 106,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                'الكل',
-                ...deptNames,
-                'العروض',
-              ].map((category) {
-                final selected = _activeCategory == category;
-                final matchingProducts = catalog.products
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cols = constraints.maxWidth >= 600 ? 3 : 2;
+              String imageFor(String category) {
+                final matching = catalog.products
                     .where((product) => product.category == category)
                     .toList();
-                final image = matchingProducts.isNotEmpty
-                    ? matchingProducts.first.image
-                    : category == 'العروض' && catalog.offers.isNotEmpty
-                        ? catalog.offers.first.image
-                        : category.contains('لحوم') ||
-                                category.contains('كفتة')
-                            ? 'assets/products/beef.jpg'
-                            : category.contains('فراخ') ||
-                                    category.contains('دواجن') ||
-                                    category.contains('صدور') ||
-                                    category.contains('أجنحة')
-                                ? 'assets/products/chicken_whole.jpeg'
-                                : category.contains('مصنعات') ||
-                                        category.contains('سجق')
-                                    ? 'assets/products/sausage.jpg'
-                                    : category.contains('مفرزنات')
-                                        ? 'assets/products/nuggets.jpg'
-                                        : '';
-                final icon = category == 'الكل'
-                    ? Icons.storefront_outlined
-                    : category == 'العروض'
-                        ? Icons.local_offer_outlined
-                        : Icons.restaurant_outlined;
-                return _CategoryBubble(
+                if (matching.isNotEmpty) return matching.first.image;
+                if (category == 'العروض' && catalog.offers.isNotEmpty) {
+                  return catalog.offers.first.image;
+                }
+                if (category.contains('لحوم') || category.contains('كفتة')) {
+                  return 'assets/products/beef.jpg';
+                }
+                if (category.contains('فراخ') ||
+                    category.contains('دواجن') ||
+                    category.contains('صدور') ||
+                    category.contains('أجنحة')) {
+                  return 'assets/products/chicken_whole.jpeg';
+                }
+                if (category.contains('مصنعات') || category.contains('سجق')) {
+                  return 'assets/products/sausage.jpg';
+                }
+                if (category.contains('مفرزنات')) {
+                  return 'assets/products/nuggets.jpg';
+                }
+                return 'assets/products/beef.jpg';
+              }
+
+              final cards = <Widget>[];
+              cards.add(_CategoryCard(
+                title: 'جميع المنتجات',
+                subtitle: '${catalog.products.length} منتج',
+                image: catalog.products.isNotEmpty
+                    ? catalog.products.first.image
+                    : 'assets/products/beef.jpg',
+                icon: Icons.storefront_rounded,
+                selected: _activeCategory == 'الكل',
+                onTap: () {
+                  setState(() => _activeCategory = 'الكل');
+                  widget.onOpenCategory('الكل');
+                },
+              ));
+              for (final category in deptNames) {
+                final matching = catalog.products
+                    .where((product) => product.category == category)
+                    .toList();
+                cards.add(_CategoryCard(
                   title: category,
-                  image: image,
-                  icon: icon,
-                  selected: selected,
+                  subtitle: '${matching.length} منتج',
+                  image: imageFor(category),
+                  icon: Icons.restaurant_rounded,
+                  selected: _activeCategory == category,
                   onTap: () {
                     setState(() => _activeCategory = category);
                     widget.onOpenCategory(category);
                   },
-                );
-              }).toList(),
-            ),
+                ));
+              }
+              if (catalog.offers.isNotEmpty) {
+                cards.add(_CategoryCard(
+                  title: 'العروض والبوكسات',
+                  subtitle: '${catalog.offers.length} باقة',
+                  image: catalog.offers.first.image,
+                  icon: Icons.local_offer_rounded,
+                  selected: _activeCategory == 'العروض',
+                  onTap: () {
+                    setState(() => _activeCategory = 'العروض');
+                    widget.onOpenCategory('العروض');
+                  },
+                ));
+              }
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: cols,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.15,
+                ),
+                itemCount: cards.length,
+                itemBuilder: (_, i) => cards[i],
+              );
+            },
           ),
           const SizedBox(height: 16),
+
+          if (widget.favorites.isNotEmpty &&
+              catalog.products.any((p) => widget.favorites.contains(p.name))) ...[
+            SectionHeader(title: 'المفضلة', badge: '${widget.favorites.length}'),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 276,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: catalog.products
+                    .where((p) => widget.favorites.contains(p.name))
+                    .length,
+                separatorBuilder: (_, __) => const SizedBox(width: 11),
+                itemBuilder: (_, index) {
+                  final fav = catalog.products
+                      .where((p) => widget.favorites.contains(p.name))
+                      .toList()[index];
+                  return SizedBox(
+                    width: 178,
+                    child: ProductCard(
+                      product: fav,
+                      imageHeight: 118,
+                      cartQty: widget.cartQtyByName[fav.name] ?? 0,
+                      isFavorite: true,
+                      onFavorite: () => widget.onToggleFavorite(fav.name),
+                      onAdd: () => widget.onAdd(fav),
+                      onRemove: () => widget.onRemove(fav),
+                      onOpen: () => widget.onOpen(fav),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 22),
+          ],
 
           // Offers Shelf (shown on 'الكل' or 'العروض')
           if ((_activeCategory == 'الكل' || _activeCategory == 'العروض') &&
@@ -538,6 +610,121 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CategoryCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String image;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _CategoryCard({
+    required this.title,
+    required this.subtitle,
+    required this.image,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ProductImage(
+              image: image,
+              fit: BoxFit.cover,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: .05),
+                    Colors.black.withValues(alpha: .72),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              top: 10,
+              right: 10,
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .22),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: Colors.white, size: 18),
+              ),
+            ),
+            if (selected)
+              Positioned(
+                top: 10,
+                left: 10,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: cs.primary,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'محدد',
+                    style: TextStyle(
+                      color: cs.onPrimary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: 12,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w900,
+                      shadows: [Shadow(color: Colors.black54, blurRadius: 6)],
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: .85),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
