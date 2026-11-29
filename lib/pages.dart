@@ -100,13 +100,20 @@ class _HomePageState extends State<HomePage> {
           // Delivery Address & Courier Time Bar
           InkWell(
             onTap: widget.onEditDelivery,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               decoration: BoxDecoration(
                 color: cs.surface,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: cs.outlineVariant.withValues(alpha: .7)),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: cs.outlineVariant.withValues(alpha: .5)),
+                boxShadow: [
+                  BoxShadow(
+                    color: cs.primary.withValues(alpha: .06),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Row(
                 children: [
@@ -157,11 +164,18 @@ class _HomePageState extends State<HomePage> {
             onTap: () => widget.goMenu('الكل'),
             borderRadius: BorderRadius.circular(15),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               decoration: BoxDecoration(
                 color: cs.surface,
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: cs.outlineVariant.withValues(alpha: .65)),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: cs.outlineVariant.withValues(alpha: .5)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: .04),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
               child: Row(
                 children: [
@@ -178,7 +192,7 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 14),
           // Auto-Sliding Promo Carousel
           SizedBox(
-            height: 164,
+            height: 178,
             child: PageView(
               controller: _bannerCtrl,
               onPageChanged: (i) => setState(() => _bannerIdx = i),
@@ -354,9 +368,9 @@ class _HomePageState extends State<HomePage> {
                 physics: const NeverScrollableScrollPhysics(),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: cols,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 1.15,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 1.05,
                 ),
                 itemCount: cards.length,
                 itemBuilder: (_, i) => cards[i],

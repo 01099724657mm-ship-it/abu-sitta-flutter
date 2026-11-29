@@ -552,8 +552,8 @@ class BasitBottomNav extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final bg = dark ? cs.surface : Colors.white;
     final inactiveColor = dark ? const Color(0xFF9C948E) : const Color(0xFF9B9B9B);
-    final activeColor = dark ? navTealDark : navTeal;
-    final labelActive = dark ? const Color(0xFF7FD1C7) : navTeal;
+    final activeColor = dark ? brandRedLight : brandRed;
+    final labelActive = dark ? brandRedLight : brandRed;
 
     return Material(
       color: bg,
