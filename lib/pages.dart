@@ -344,27 +344,36 @@ class _HomePageState extends State<HomePage> {
                             onOpen: () => widget.onOpen(p),
                           ))
                     else
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 11,
-                          crossAxisSpacing: 11,
-                          mainAxisExtent: 268,
-                        ),
-                        itemCount: items.length,
-                        itemBuilder: (_, i) {
-                          final p = items[i];
-                          return ProductCard(
-                            product: p,
-                            imageHeight: 118,
-                            cartQty: widget.cartQtyByName[p.name] ?? 0,
-                            isFavorite: widget.favorites.contains(p.name),
-                            onFavorite: () => widget.onToggleFavorite(p.name),
-                            onAdd: () => widget.onAdd(p),
-                            onRemove: () => widget.onRemove(p),
-                            onOpen: () => widget.onOpen(p),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final columns = constraints.maxWidth >= 760
+                              ? 4
+                              : constraints.maxWidth >= 520
+                                  ? 3
+                                  : 2;
+                          return GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: columns,
+                              mainAxisSpacing: 11,
+                              crossAxisSpacing: 11,
+                              mainAxisExtent: 268,
+                            ),
+                            itemCount: items.length,
+                            itemBuilder: (_, i) {
+                              final p = items[i];
+                              return ProductCard(
+                                product: p,
+                                imageHeight: 118,
+                                cartQty: widget.cartQtyByName[p.name] ?? 0,
+                                isFavorite: widget.favorites.contains(p.name),
+                                onFavorite: () => widget.onToggleFavorite(p.name),
+                                onAdd: () => widget.onAdd(p),
+                                onRemove: () => widget.onRemove(p),
+                                onOpen: () => widget.onOpen(p),
+                              );
+                            },
                           );
                         },
                       ),
@@ -812,26 +821,35 @@ class _ProductsPageState extends State<ProductsPage> {
                         );
                       },
                     )
-                  : GridView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 140),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 11,
-                        crossAxisSpacing: 11,
-                        mainAxisExtent: 268,
-                      ),
-                      itemCount: list.length,
-                      itemBuilder: (_, i) {
-                        final p = list[i];
-                        return ProductCard(
-                          product: p,
-                          imageHeight: 118,
-                          cartQty: widget.cartQtyByName[p.name] ?? 0,
-                          isFavorite: widget.favorites.contains(p.name),
-                          onFavorite: () => widget.onToggleFavorite(p.name),
-                          onAdd: () => widget.onAdd(p),
-                          onRemove: () => widget.onRemove(p),
-                          onOpen: () => widget.onOpen(p),
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        final columns = constraints.maxWidth >= 760
+                            ? 4
+                            : constraints.maxWidth >= 520
+                                ? 3
+                                : 2;
+                        return GridView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 140),
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: columns,
+                            mainAxisSpacing: 11,
+                            crossAxisSpacing: 11,
+                            mainAxisExtent: 268,
+                          ),
+                          itemCount: list.length,
+                          itemBuilder: (_, i) {
+                            final p = list[i];
+                            return ProductCard(
+                              product: p,
+                              imageHeight: 118,
+                              cartQty: widget.cartQtyByName[p.name] ?? 0,
+                              isFavorite: widget.favorites.contains(p.name),
+                              onFavorite: () => widget.onToggleFavorite(p.name),
+                              onAdd: () => widget.onAdd(p),
+                              onRemove: () => widget.onRemove(p),
+                              onOpen: () => widget.onOpen(p),
+                            );
+                          },
                         );
                       },
                     ),

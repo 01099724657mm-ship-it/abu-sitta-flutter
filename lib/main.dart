@@ -367,6 +367,25 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     widget.prefs.remove('orders');
   }
 
+  Future<String?> placeServerOrder({
+    required String zoneId,
+    required String slotId,
+    required Map<String, dynamic> address,
+    required List<Map<String, dynamic>> items,
+    required String couponCode,
+    required String note,
+  }) async {
+    if (!BasitBackend.isConfigured) return null;
+    return BasitBackend.placeOrder(
+      zoneId: zoneId,
+      slotId: slotId,
+      address: address,
+      items: items,
+      couponCode: couponCode,
+      note: note,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -408,6 +427,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
                 onSaveDelivery: saveDelivery,
                 onToggleFavorite: toggleFavorite,
                 onCreateOrder: addOrder,
+                onPlaceServerOrder: placeServerOrder,
                 onAdvanceOrder: advanceOrderStep,
                 onClearOrders: clearOrders,
                 onSyncCatalog: () => _syncCatalog(silent: false),
@@ -454,6 +474,14 @@ class ShopHome extends StatefulWidget {
     required String deliverySlot,
     required String note,
   }) onCreateOrder;
+  final Future<String?> Function({
+    required String zoneId,
+    required String slotId,
+    required Map<String, dynamic> address,
+    required List<Map<String, dynamic>> items,
+    required String couponCode,
+    required String note,
+  }) onPlaceServerOrder;
   final Function(OrderRecord, int) onAdvanceOrder;
   final VoidCallback onClearOrders;
   final Future<void> Function() onSyncCatalog;
@@ -480,6 +508,7 @@ class ShopHome extends StatefulWidget {
     required this.onSaveDelivery,
     required this.onToggleFavorite,
     required this.onCreateOrder,
+    required this.onPlaceServerOrder,
     required this.onAdvanceOrder,
     required this.onClearOrders,
     required this.onSyncCatalog,
@@ -652,6 +681,7 @@ class _ShopHomeState extends State<ShopHome> {
           onClear: clearCart,
           onSaveDelivery: widget.onSaveDelivery,
           onCreateOrder: widget.onCreateOrder,
+          onPlaceServerOrder: widget.onPlaceServerOrder,
         ),
       ),
     );

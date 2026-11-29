@@ -28,8 +28,8 @@ class _ProductSheetState extends State<ProductSheet> {
   int _weightIdx = 1; // 0: نصف, 1: 1x, 2: 2x
   int _prepIdx = 0;
 
-  static const _weights = ['نصف الكمية', 'الوزن الكامل', 'الضعف (×٢)'];
-  static const _mults = [0.5, 1.0, 2.0];
+  static const _weights = ['250 جرام', '500 جرام', '750 جرام', '1 كيلو', '2 كيلو'];
+  static const _mults = [0.25, 0.5, 0.75, 1.0, 2.0];
 
   List<String> get _prepOptions {
     switch (widget.product.category) {
@@ -133,6 +133,48 @@ class _ProductSheetState extends State<ProductSheet> {
             ),
             const SizedBox(height: 12),
             Text(p.desc, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant, height: 1.75)),
+            if (p.ingredients.isNotEmpty || p.allergens.isNotEmpty ||
+                p.storageInstructions.isNotEmpty ||
+                p.productionDate.isNotEmpty || p.expiryDate.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (p.ingredients.isNotEmpty)
+                      Text('المكونات: ${p.ingredients}',
+                          style: TextStyle(fontSize: 12, color: cs.onSurface)),
+                    if (p.allergens.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text('الحساسية: ${p.allergens}',
+                          style: TextStyle(fontSize: 12, color: cs.onSurface)),
+                    ],
+                    if (p.storageInstructions.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text('الحفظ: ${p.storageInstructions}',
+                          style: TextStyle(fontSize: 12, color: cs.onSurface)),
+                    ],
+                    if (p.productionDate.isNotEmpty || p.expiryDate.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        [
+                          if (p.productionDate.isNotEmpty)
+                            'الإنتاج: ${p.productionDate}',
+                          if (p.expiryDate.isNotEmpty)
+                            'الصلاحية: ${p.expiryDate}',
+                        ].join(' · '),
+                        style: TextStyle(fontSize: 12, color: cs.onSurface),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             Text('اختر الوزن', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: cs.onSurface)),
             const SizedBox(height: 7),
@@ -412,6 +454,14 @@ class CartSheet extends StatefulWidget {
     required String address,
     required String selectedSlot,
   }) onSaveDelivery;
+  final Future<String?> Function({
+    required String zoneId,
+    required String slotId,
+    required Map<String, dynamic> address,
+    required List<Map<String, dynamic>> items,
+    required String couponCode,
+    required String note,
+  }) onPlaceServerOrder;
   final OrderRecord Function({
     required List<CartLine> lines,
     required int subtotal,
@@ -437,6 +487,7 @@ class CartSheet extends StatefulWidget {
     required this.onQty,
     required this.onClear,
     required this.onSaveDelivery,
+    required this.onPlaceServerOrder,
     required this.onCreateOrder,
   });
 
@@ -530,10 +581,16 @@ class _CartSheetState extends State<CartSheet> {
     return _slot;
   }
 
-  void _confirmInApp() {
+  Future<void> _confirmInApp() async {
     if (_address.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('اكتب عنوان التوصيل أولاً')),
+      );
+      return;
+    }
+    if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('اكتب الاسم ورقم الموبايل للتوصيل')),
       );
       return;
     }
@@ -544,7 +601,64 @@ class _CartSheetState extends State<CartSheet> {
       address: _address.text.trim(),
       selectedSlot: slot,
     );
-    final order = widget.onCreateOrder(
+
+    String? serverOrderId;
+    if (widget.catalog.deliveryZones.isNotEmpty &&
+        widget.catalog.deliveryOptions.isNotEmpty) {
+      final zone = widget.catalog.deliveryZones.first;
+      DeliveryOption? selectedOption;
+      for (final option in widget.catalog.deliveryOptions) {
+        if (option.label == slot) {
+          selectedOption = option;
+          break;
+        }
+      }
+      selectedOption ??= widget.catalog.deliveryOptions.firstWhere(
+        (option) => option.zoneId == zone.id,
+        orElse: () => widget.catalog.deliveryOptions.first,
+      );
+      if (selectedOption.zoneId.isNotEmpty) {
+        final items = widget.lines.map((line) {
+          var quantity = line.qty.toDouble();
+          if (line.option.startsWith('250 جرام')) {
+            quantity *= 0.25;
+          } else if (line.option.startsWith('500 جرام')) {
+            quantity *= 0.5;
+          } else if (line.option.startsWith('750 جرام')) {
+            quantity *= 0.75;
+          } else if (line.option.startsWith('2 كيلو')) {
+            quantity *= 2;
+          }
+          return <String, dynamic>{
+            'product_id': line.product.id,
+            'quantity': quantity,
+          };
+        }).toList();
+        try {
+          serverOrderId = await widget.onPlaceServerOrder(
+            zoneId: selectedOption.zoneId,
+            slotId: selectedOption.id,
+            address: {
+              'name': _name.text.trim(),
+              'phone': _phone.text.trim(),
+              'line': _address.text.trim(),
+              'city': 'أسيوط',
+            },
+            items: items,
+            couponCode: _appliedCoupon?.code ?? '',
+            note: _note.text.trim(),
+          );
+        } catch (error) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('تعذر إرسال الطلب للخادم: $error')),
+          );
+          return;
+        }
+      }
+    }
+
+    var order = widget.onCreateOrder(
       lines: List<CartLine>.from(widget.lines),
       subtotal: widget.subtotal,
       deliveryFee: _deliveryFee,
@@ -556,6 +670,9 @@ class _CartSheetState extends State<CartSheet> {
       deliverySlot: slot,
       note: _note.text.trim(),
     );
+    if (serverOrderId != null && serverOrderId!.isNotEmpty) {
+      order = order.copyWith(id: '#${serverOrderId!.substring(0, 8).toUpperCase()}');
+    }
     final navContext = Navigator.of(context).context;
     widget.onClear();
     Navigator.pop(context);

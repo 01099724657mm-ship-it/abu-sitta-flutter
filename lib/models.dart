@@ -40,6 +40,12 @@ class Product {
   final String image;
   final bool popular;
   final bool available;
+  final List<String> images;
+  final String ingredients;
+  final String allergens;
+  final String storageInstructions;
+  final String productionDate;
+  final String expiryDate;
 
   const Product({
     required this.id,
@@ -51,6 +57,12 @@ class Product {
     required this.image,
     this.popular = false,
     this.available = true,
+    this.images = const [],
+    this.ingredients = '',
+    this.allergens = '',
+    this.storageInstructions = '',
+    this.productionDate = '',
+    this.expiryDate = '',
   });
 
   factory Product.fromJson(Map<String, dynamic> j) => Product(
@@ -63,6 +75,15 @@ class Product {
         image: (j['image'] ?? 'assets/products/chicken_whole.jpeg').toString(),
         popular: j['popular'] == true,
         available: j['available'] != false,
+        images: (j['images'] as List<dynamic>? ?? const [])
+            .map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList(),
+        ingredients: (j['ingredients'] ?? '').toString(),
+        allergens: (j['allergens'] ?? '').toString(),
+        storageInstructions: (j['storageInstructions'] ?? '').toString(),
+        productionDate: (j['productionDate'] ?? '').toString(),
+        expiryDate: (j['expiryDate'] ?? '').toString(),
       );
 }
 
@@ -114,6 +135,45 @@ class Coupon {
       );
 }
 
+class DeliveryZone {
+  final String id;
+  final String name;
+  final int fee;
+  final int minimumOrder;
+
+  const DeliveryZone({
+    required this.id,
+    required this.name,
+    required this.fee,
+    required this.minimumOrder,
+  });
+
+  factory DeliveryZone.fromJson(Map<String, dynamic> j) => DeliveryZone(
+        id: (j['id'] ?? '').toString(),
+        name: (j['name'] ?? '').toString(),
+        fee: (j['fee'] as num?)?.toInt() ?? 0,
+        minimumOrder: (j['minimumOrder'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class DeliveryOption {
+  final String id;
+  final String zoneId;
+  final String label;
+
+  const DeliveryOption({
+    required this.id,
+    required this.zoneId,
+    required this.label,
+  });
+
+  factory DeliveryOption.fromJson(Map<String, dynamic> j) => DeliveryOption(
+        id: (j['id'] ?? '').toString(),
+        zoneId: (j['zoneId'] ?? '').toString(),
+        label: (j['label'] ?? '').toString(),
+      );
+}
+
 class ShopCatalog {
   final int version;
   final String updatedAt;
@@ -129,6 +189,8 @@ class ShopCatalog {
   final int deliveryFee;
   final int freeDeliveryAbove;
   final List<String> deliverySlots;
+  final List<DeliveryZone> deliveryZones;
+  final List<DeliveryOption> deliveryOptions;
   final List<String> categories;
   final List<Product> products;
   final List<Offer> offers;
@@ -149,6 +211,8 @@ class ShopCatalog {
     required this.deliveryFee,
     required this.freeDeliveryAbove,
     required this.deliverySlots,
+    required this.deliveryZones,
+    required this.deliveryOptions,
     required this.categories,
     required this.products,
     required this.offers,
@@ -172,6 +236,17 @@ class ShopCatalog {
             .where((e) => e.trim().isNotEmpty)
             .toList() ??
         const ['الكل', 'دواجن', 'لحوم', 'مصنعات'];
+    final zones = (j['deliveryZones'] as List<dynamic>? ?? const [])
+        .whereType<Map>()
+        .map((e) => DeliveryZone.fromJson(Map<String, dynamic>.from(e)))
+        .where((e) => e.id.isNotEmpty)
+        .toList();
+    final options = (j['deliveryOptions'] as List<dynamic>? ?? const [])
+        .whereType<Map>()
+        .map((e) => DeliveryOption.fromJson(Map<String, dynamic>.from(e)))
+        .where((e) => e.id.isNotEmpty)
+        .toList();
+    final labels = options.map((e) => e.label).toSet().toList();
 
     return ShopCatalog(
       version: (j['version'] as num?)?.toInt() ?? 1,
@@ -190,7 +265,9 @@ class ShopCatalog {
       deliveryTime: (j['deliveryTime'] ?? 'يومياً من ٢ ظهراً إلى ١٠ مساءً').toString(),
       deliveryFee: (j['deliveryFee'] as num?)?.toInt() ?? 15,
       freeDeliveryAbove: (j['freeDeliveryAbove'] as num?)?.toInt() ?? 350,
-      deliverySlots: slots,
+      deliverySlots: labels.isEmpty ? slots : labels,
+      deliveryZones: zones,
+      deliveryOptions: options,
       categories: cats,
       products: ((j['products'] as List<dynamic>?) ?? [])
           .map((e) => Product.fromJson(e as Map<String, dynamic>))
@@ -276,8 +353,8 @@ class OrderRecord {
     this.step = 0,
   });
 
-  OrderRecord copyWith({int? step}) => OrderRecord(
-        id: id,
+  OrderRecord copyWith({int? step, String? id}) => OrderRecord(
+        id: id ?? this.id,
         date: date,
         items: items,
         subtotal: subtotal,
