@@ -287,8 +287,16 @@ class ShopCatalog {
     );
   }
 
-  static ShopCatalog fallback() =>
-      ShopCatalog.fromJson(jsonDecode(defaultShopJson) as Map<String, dynamic>);
+  static ShopCatalog fallback() {
+    final catalog =
+        jsonDecode(defaultShopJson) as Map<String, dynamic>;
+    return ShopCatalog.fromJson({
+      ...catalog,
+      'products': const <dynamic>[],
+      'offers': const <dynamic>[],
+      'coupons': const <dynamic>[],
+    });
+  }
 }
 
 class CartLine {

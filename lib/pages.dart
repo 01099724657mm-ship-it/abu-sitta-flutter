@@ -190,7 +190,12 @@ class _HomePageState extends State<HomePage> {
                   gradient: dark
                       ? [const Color(0xFF3A1216), espressoCard]
                       : [brandRed, brandRedDeep],
-                  onTap: () => widget.goMenu('لحوم'),
+                  onTap: () => widget.goMenu(
+                    catalog.categories.firstWhere(
+                      (category) => category.contains('لحوم'),
+                      orElse: () => 'الكل',
+                    ),
+                  ),
                 ),
                 _HeroSlide(
                   title: 'حدّد ميعاد المندوب بنفسك',
@@ -235,59 +240,79 @@ class _HomePageState extends State<HomePage> {
             }),
           ),
           const SizedBox(height: 16),
-          // Category Selector + View Mode Toggle
           Row(
             children: [
               Expanded(
-                child: SizedBox(
-                  height: 40,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [...catalog.categories, 'العروض'].map((cat) {
-                      final selected = _activeCategory == cat;
-                      return Padding(
-                        padding: const EdgeInsets.only(left: 7),
-                        child: ChoiceChip(
-                          label: Text(cat),
-                          selected: selected,
-                          showCheckmark: false,
-                          onSelected: (_) => setState(() => _activeCategory = cat),
-                          selectedColor: cs.primary,
-                          backgroundColor: cs.surface,
-                          labelStyle: TextStyle(
-                            color: selected ? cs.onPrimary : cs.onSurface,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                            side: BorderSide(color: cs.outlineVariant.withValues(alpha: .7)),
-                          ),
-                        ),
-                      );
-                    }).toList(),
+                child: Text(
+                  'تسوّق حسب القسم',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                    color: cs.onSurface,
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
-              InkWell(
-                onTap: () => setState(() => _wideLayout = !_wideLayout),
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: cs.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: cs.outlineVariant.withValues(alpha: .7)),
-                  ),
-                  child: Icon(
-                    _wideLayout ? Icons.grid_view_rounded : Icons.view_agenda_outlined,
-                    size: 20,
-                    color: cs.primary,
-                  ),
+              TextButton(
+                onPressed: () => setState(() => _activeCategory = 'الكل'),
+                child: const Text('عرض الكل'),
+              ),
+              IconButton(
+                tooltip: _wideLayout ? 'عرض شبكي' : 'عرض قائمة',
+                onPressed: () => setState(() => _wideLayout = !_wideLayout),
+                icon: Icon(
+                  _wideLayout
+                      ? Icons.grid_view_rounded
+                      : Icons.view_agenda_outlined,
+                  color: cs.primary,
                 ),
               ),
             ],
+          ),
+          SizedBox(
+            height: 106,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                'الكل',
+                ...deptNames,
+                'العروض',
+              ].map((category) {
+                final selected = _activeCategory == category;
+                final matchingProducts = catalog.products
+                    .where((product) => product.category == category)
+                    .toList();
+                final image = matchingProducts.isNotEmpty
+                    ? matchingProducts.first.image
+                    : category == 'العروض' && catalog.offers.isNotEmpty
+                        ? catalog.offers.first.image
+                        : category.contains('لحوم') ||
+                                category.contains('كفتة')
+                            ? 'assets/products/beef.jpg'
+                            : category.contains('فراخ') ||
+                                    category.contains('دواجن') ||
+                                    category.contains('صدور') ||
+                                    category.contains('أجنحة')
+                                ? 'assets/products/chicken_whole.jpeg'
+                                : category.contains('مصنعات') ||
+                                        category.contains('سجق')
+                                    ? 'assets/products/sausage.jpg'
+                                    : category.contains('مفرزنات')
+                                        ? 'assets/products/nuggets.jpg'
+                                        : '';
+                final icon = category == 'الكل'
+                    ? Icons.storefront_outlined
+                    : category == 'العروض'
+                        ? Icons.local_offer_outlined
+                        : Icons.restaurant_outlined;
+                return _CategoryBubble(
+                  title: category,
+                  image: image,
+                  icon: icon,
+                  selected: selected,
+                  onTap: () => setState(() => _activeCategory = category),
+                );
+              }).toList(),
+            ),
           ),
           const SizedBox(height: 16),
 
@@ -313,6 +338,64 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 22),
           ],
+
+          if (_activeCategory == 'الكل' &&
+              catalog.products.any((product) => product.popular)) ...[
+            SectionHeader(title: 'الأكثر طلباً من أبو سته'),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 276,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: catalog.products
+                    .where((product) => product.popular)
+                    .length,
+                separatorBuilder: (_, __) => const SizedBox(width: 11),
+                itemBuilder: (_, index) {
+                  final popular = catalog.products
+                      .where((product) => product.popular)
+                      .toList()[index];
+                  return SizedBox(
+                    width: 178,
+                    child: ProductCard(
+                      product: popular,
+                      imageHeight: 118,
+                      cartQty: widget.cartQtyByName[popular.name] ?? 0,
+                      isFavorite: widget.favorites.contains(popular.name),
+                      onFavorite: () => widget.onToggleFavorite(popular.name),
+                      onAdd: () => widget.onAdd(popular),
+                      onRemove: () => widget.onRemove(popular),
+                      onOpen: () => widget.onOpen(popular),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 22),
+          ],
+
+          if (_activeCategory != 'العروض' &&
+              catalog.products
+                  .where((product) =>
+                      _activeCategory == 'الكل' ||
+                      product.category == _activeCategory)
+                  .isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline, color: cs.primary),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'سيتم عرض المنتجات وأسعارها الفعلية بعد إضافتها من لوحة الإدارة.',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
 
           // Organized Product Sections per Category
           if (_activeCategory != 'العروض')
@@ -443,6 +526,81 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CategoryBubble extends StatelessWidget {
+  final String title;
+  final String image;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _CategoryBubble({
+    required this.title,
+    required this.image,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 88,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+          child: Column(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? cs.primary : cs.outlineVariant,
+                    width: selected ? 2 : 1,
+                  ),
+                ),
+                child: ClipOval(
+                  child: SizedBox(
+                    width: 62,
+                    height: 62,
+                    child: image.isEmpty
+                        ? ColoredBox(
+                            color: cs.surfaceContainerHighest,
+                            child: Icon(icon, color: cs.primary, size: 28),
+                          )
+                        : ProductImage(
+                            image: image,
+                            width: 62,
+                            height: 62,
+                            borderRadius: BorderRadius.circular(40),
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+                  color: selected ? cs.primary : cs.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

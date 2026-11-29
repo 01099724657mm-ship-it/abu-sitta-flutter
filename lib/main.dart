@@ -60,7 +60,9 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       orElse: () => ThemeMode.system,
     );
     _catalog = _loadCachedCatalog();
-    _signedIn = widget.prefs.getBool('signedIn') ?? false;
+    _signedIn = BasitBackend.isConfigured
+        ? BasitBackend.client.auth.currentUser != null
+        : widget.prefs.getBool('signedIn') ?? false;
     _authMethod = widget.prefs.getString('authMethod') ?? 'guest';
     _customerName = widget.prefs.getString('customerName') ?? '';
     _customerPhone = widget.prefs.getString('customerPhone') ?? '';
@@ -99,7 +101,18 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       _authSubscription =
           BasitBackend.client.auth.onAuthStateChange.listen((event) {
         final user = event.session?.user;
-        if (user == null) return;
+        if (user == null) {
+          if (event.event == AuthChangeEvent.signedOut && mounted) {
+            setState(() {
+              _signedIn = false;
+              _authMethod = 'guest';
+            });
+            widget.prefs
+              ..setBool('signedIn', false)
+              ..setString('authMethod', 'guest');
+          }
+          return;
+        }
         final meta = user.userMetadata ?? const {};
         completeAuth(AuthResult(
           method: user.appMetadata['provider'] == 'google' ? 'google' : 'phone',
@@ -260,8 +273,18 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       ..setString('customerEmail', _customerEmail);
   }
 
-  void reopenAuth() {
-    setState(() => _signedIn = false);
+  Future<void> reopenAuth() async {
+    if (BasitBackend.isConfigured &&
+        BasitBackend.client.auth.currentUser != null) {
+      await BasitBackend.signOut();
+    }
+    if (!mounted) return;
+    setState(() {
+      _signedIn = false;
+      _authMethod = 'guest';
+    });
+    await widget.prefs.setBool('signedIn', false);
+    await widget.prefs.setString('authMethod', 'guest');
   }
 
   void toggleFavorite(String name) {

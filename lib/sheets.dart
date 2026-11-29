@@ -27,6 +27,7 @@ class _ProductSheetState extends State<ProductSheet> {
   late bool _fav;
   int _weightIdx = 1; // 0: نصف, 1: 1x, 2: 2x
   int _prepIdx = 0;
+  int _imageIndex = 0;
 
   static const _weights = ['250 جرام', '500 جرام', '750 جرام', '1 كيلو', '2 كيلو'];
   static const _mults = [0.25, 0.5, 0.75, 1.0, 2.0];
@@ -55,6 +56,7 @@ class _ProductSheetState extends State<ProductSheet> {
     final cs = Theme.of(context).colorScheme;
     final p = widget.product;
     final preps = _prepOptions;
+    final gallery = p.images.isEmpty ? [p.image] : p.images;
     final total = _unitPrice * _qty;
 
     return SingleChildScrollView(
@@ -74,12 +76,44 @@ class _ProductSheetState extends State<ProductSheet> {
             const SizedBox(height: 14),
             Stack(
               children: [
-                ProductImage(
-                  image: p.image,
+                SizedBox(
                   height: 220,
-                  width: double.infinity,
-                  borderRadius: BorderRadius.circular(22),
+                  child: PageView.builder(
+                    itemCount: gallery.length,
+                    onPageChanged: (index) =>
+                        setState(() => _imageIndex = index),
+                    itemBuilder: (_, index) => ProductImage(
+                      image: gallery[index],
+                      height: 220,
+                      width: double.infinity,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                  ),
                 ),
+                if (gallery.length > 1)
+                  Positioned(
+                    bottom: 10,
+                    left: 0,
+                    right: 0,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(
+                        gallery.length,
+                        (index) => AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          width: index == _imageIndex ? 16 : 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: index == _imageIndex
+                                ? Colors.white
+                                : Colors.white.withValues(alpha: .55),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 Positioned(
                   top: 10,
                   left: 10,
