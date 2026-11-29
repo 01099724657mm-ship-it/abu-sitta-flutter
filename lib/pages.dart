@@ -25,6 +25,7 @@ class HomePage extends StatefulWidget {
   final ValueChanged<String> onToggleFavorite;
   final Function(Offer) onAddOffer;
   final Function(String category) goMenu;
+  final ValueChanged<String> onOpenCategory;
   final VoidCallback onEditDelivery;
 
   const HomePage({
@@ -43,6 +44,7 @@ class HomePage extends StatefulWidget {
     required this.onToggleFavorite,
     required this.onAddOffer,
     required this.goMenu,
+    required this.onOpenCategory,
     required this.onEditDelivery,
   });
 
@@ -316,7 +318,10 @@ class _HomePageState extends State<HomePage> {
                   image: image,
                   icon: icon,
                   selected: selected,
-                  onTap: () => setState(() => _activeCategory = category),
+                  onTap: () {
+                    setState(() => _activeCategory = category);
+                    widget.onOpenCategory(category);
+                  },
                 );
               }).toList(),
             ),

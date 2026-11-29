@@ -890,6 +890,10 @@ class _ShopHomeState extends State<ShopHome> {
                   _categoryFilter.value = cat;
                   _openMenu();
                 },
+                onOpenCategory: (cat) {
+                  _categoryFilter.value = cat == 'الكل' ? 'الكل' : cat;
+                  _openMenu();
+                },
                 onEditDelivery: _openDeliverySetup,
               ),
               OffersPage(
