@@ -208,23 +208,6 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     if (_syncing) return;
     setState(() => _syncing = true);
     try {
-      if (BasitBackend.isConfigured) {
-        final decoded = await BasitBackend.loadCatalog();
-        final fresh = ShopCatalog.fromJson(decoded);
-        if (fresh.products.isNotEmpty || decoded['categories'] != null) {
-          final stamp = nowLabel();
-          await widget.prefs.setString('catalogJson', jsonEncode(decoded));
-          await widget.prefs.setString('lastSynced', stamp);
-          if (mounted) {
-            setState(() {
-              _catalog = fresh;
-              _lastSynced = stamp;
-            });
-          }
-        }
-        await _syncAnnouncements(decoded);
-        return;
-      }
       final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
       final uri = Uri.parse('$remoteCatalogUrl?t=${DateTime.now().millisecondsSinceEpoch}');
       final req = await client.getUrl(uri);

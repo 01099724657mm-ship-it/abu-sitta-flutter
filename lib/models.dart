@@ -251,7 +251,12 @@ class ShopCatalog {
     return ShopCatalog(
       version: (j['version'] as num?)?.toInt() ?? 1,
       updatedAt: (j['updatedAt'] ?? '').toString(),
-      appName: (j['appName'] ?? 'ابو سته').toString(),
+      appName: (() {
+        final value = (j['appName'] ?? '').toString().trim();
+        return value.isEmpty || value.toUpperCase() == 'BASIT'
+            ? 'ابو سته'
+            : value;
+      })(),
       tagline: (j['tagline'] ?? 'دواجن · لحوم · مصنعات').toString(),
       heroTitle: (j['heroTitle'] ?? 'لحوم ودواجن\nطازجة كل يوم').toString(),
       heroBody: (j['heroBody'] ??
@@ -441,26 +446,34 @@ const String defaultShopJson = '''
     "اليوم ٦:٠٠ م - ٩:٠٠ م",
     "غداً ١٠:٠٠ ص - ١:٠٠ م"
   ],
-  "categories": ["الكل", "دواجن", "لحوم", "مصنعات"],
+  "categories": ["الكل", "لحوم بلدي", "لحوم مستوردة", "فراخ كاملة", "صدور وأجنحة", "قطع الدواجن", "كفتة وسجق", "مشويات ومصنعات", "مفرزنات", "باقات العائلة"],
   "products": [
-    {"id":"p1","name":"دجاج كامل طازج","desc":"مذبوح يومياً، منظّف ومغلّف بعناية فائقة","category":"دواجن","unit":"كيلو","price":98,"image":"assets/products/chicken_whole.jpeg","popular":true,"available":true},
-    {"id":"p2","name":"صدور دجاج بانيه","desc":"فيليه صدور صافي خالي من العظم وجاهز للتحضير","category":"دواجن","unit":"كيلو","price":195,"image":"assets/products/chicken_breast.jpg","popular":true,"available":true},
-    {"id":"p3","name":"أفخاذ دجاج طازجة","desc":"لحم غني بالعصارة مناسب للفرن والشوي والصواني","category":"دواجن","unit":"كيلو","price":115,"image":"assets/products/chicken_thighs.jpg","popular":true,"available":true},
-    {"id":"p4","name":"أجنحة دجاج","desc":"مناسبة للشوي والقلي المقرمش مع التتبيلة","category":"دواجن","unit":"كيلو","price":85,"image":"assets/products/chicken_wings.jpg","popular":false,"available":true},
-    {"id":"p5","name":"كبد وقوانص طازجة","desc":"طازجة ومنظّفة يومياً لوجبة سريعة ومغذية","category":"دواجن","unit":"كيلو","price":105,"image":"assets/products/chicken_liver.jpg","popular":false,"available":true},
-    {"id":"p6","name":"دجاج متبّل للشوي","desc":"تتبيلة أبو سته الخاصة جاهزة على الشواية أو الفرن","category":"دواجن","unit":"كيلو","price":145,"image":"assets/products/chicken_marinated.jpg","popular":true,"available":true},
-    {"id":"p7","name":"لحم عجل بلدي","desc":"قطع بلدي طازجة ومشفّاة بوزن صادق حسب طلبك","category":"لحوم","unit":"كيلو","price":390,"image":"assets/products/beef.jpg","popular":true,"available":true},
-    {"id":"p8","name":"لحم ضاني بلدي","desc":"طري ومميز للعزائم والفتة والمشويات","category":"لحوم","unit":"كيلو","price":430,"image":"assets/products/lamb.jpg","popular":false,"available":true},
-    {"id":"p9","name":"كفتة بلدية متبّلة","desc":"مفرومة ومصبّعة بخلطة الحاتي، جاهزة للشوي","category":"لحوم","unit":"كيلو","price":310,"image":"assets/products/kofta.jpg","popular":true,"available":true},
-    {"id":"p10","name":"شيش طاووق متبّل","desc":"قطع أوراك متبّلة طرية جاهزة للأسياخ","category":"لحوم","unit":"كيلو","price":195,"image":"assets/products/shish_tawouk.jpg","popular":false,"available":true},
-    {"id":"p11","name":"استيك بقري طازج","desc":"شرائح إنتركوت وفلتو طرية سريعة التسوية","category":"لحوم","unit":"كيلو","price":420,"image":"assets/products/steak.jpg","popular":false,"available":true},
-    {"id":"p12","name":"لحم مفروم بلدي","desc":"مفروم طازج يومياً بنسبة دهون متوازنة","category":"لحوم","unit":"كيلو","price":360,"image":"assets/products/minced_meat.jpg","popular":false,"available":true},
-    {"id":"p13","name":"سجق بلدي","desc":"مصنوع في المحل يومياً بلحم بلدي وبهارات أصلية","category":"مصنعات","unit":"كيلو","price":295,"image":"assets/products/sausage.jpg","popular":true,"available":true},
-    {"id":"p14","name":"بسطرمة بلدية","desc":"مملّحة ومعتّقة بعناية وشرائح رفيعة جاهزة","category":"مصنعات","unit":"نصف كيلو","price":240,"image":"assets/products/basturma.jpg","popular":false,"available":true},
-    {"id":"p15","name":"لحم مدخّن شرائح","desc":"شرائح رقيقة متوازنة النكهة للفطار والسندوتشات","category":"مصنعات","unit":"نصف كيلو","price":185,"image":"assets/products/bacon.jpg","popular":false,"available":true},
-    {"id":"p16","name":"ناجتس دجاج مقرمش","desc":"خلطة دجاج صافي بتغطية ذهبية جاهز للقلي","category":"مصنعات","unit":"كيلو","price":165,"image":"assets/products/nuggets.jpg","popular":false,"available":true},
-    {"id":"p17","name":"مرتديلا دجاج","desc":"شرائح ناعمة طازجة بطعم خفيف ومميز","category":"مصنعات","unit":"نصف كيلو","price":110,"image":"assets/products/mortadella.jpg","popular":false,"available":true},
-    {"id":"p18","name":"هوت دوج بقري","desc":"جاهز للتحمير والسندوتشات السريعة","category":"مصنعات","unit":"كيلو","price":175,"image":"assets/products/hotdog.jpg","popular":false,"available":true}
+    {"id":"p1","name":"دجاجة كاملة طازجة","desc":"دجاجة كاملة مذبوحة ومنظفة ومغلّفة بعناية","category":"فراخ كاملة","unit":"كيلو","price":98,"image":"assets/products/chicken_whole.jpeg","popular":true,"available":true},
+    {"id":"p2","name":"صدور دجاج بانيه","desc":"فيليه صدور صافي خالي من العظم وجاهز للتحضير","category":"صدور وأجنحة","unit":"كيلو","price":195,"image":"assets/products/chicken_breast.jpg","popular":true,"available":true},
+    {"id":"p3","name":"أفخاذ دجاج طازجة","desc":"لحم غني بالعصارة مناسب للفرن والشوي والصواني","category":"قطع الدواجن","unit":"كيلو","price":115,"image":"assets/products/chicken_thighs.jpg","popular":true,"available":true},
+    {"id":"p4","name":"أجنحة دجاج","desc":"مناسبة للشوي والقلي المقرمش","category":"صدور وأجنحة","unit":"كيلو","price":85,"image":"assets/products/chicken_wings.jpg","popular":false,"available":true},
+    {"id":"p5","name":"كبد وقوانص طازجة","desc":"طازجة ومنظّفة يومياً","category":"قطع الدواجن","unit":"كيلو","price":105,"image":"assets/products/chicken_liver.jpg","popular":false,"available":true},
+    {"id":"p6","name":"دجاج متبّل للشوي","desc":"تتبيلة خاصة جاهزة على الشواية أو الفرن","category":"مشويات ومصنعات","unit":"كيلو","price":145,"image":"assets/products/chicken_marinated.jpg","popular":true,"available":true},
+    {"id":"p7","name":"لحم عجل بلدي","desc":"قطع بلدي طازجة ومشفّاة حسب الطلب","category":"لحوم بلدي","unit":"كيلو","price":390,"image":"assets/products/beef.jpg","popular":true,"available":true},
+    {"id":"p8","name":"لحم ضاني بلدي","desc":"طري ومميز للعزائم والفتة والمشويات","category":"لحوم بلدي","unit":"كيلو","price":430,"image":"assets/products/lamb.jpg","popular":false,"available":true},
+    {"id":"p9","name":"كفتة بلدية متبّلة","desc":"مفرومة ومصبّعة بخلطة الحاتي جاهزة للشوي","category":"كفتة وسجق","unit":"كيلو","price":310,"image":"assets/products/kofta.jpg","popular":true,"available":true},
+    {"id":"p10","name":"شيش طاووق متبّل","desc":"قطع دجاج متبّلة طرية جاهزة للأسياخ","category":"مشويات ومصنعات","unit":"كيلو","price":195,"image":"assets/products/shish_tawouk.jpg","popular":false,"available":true},
+    {"id":"p11","name":"ستيك بقري طازج","desc":"شرائح طازجة سريعة التسوية","category":"لحوم مستوردة","unit":"كيلو","price":420,"image":"assets/products/steak.jpg","popular":false,"available":true},
+    {"id":"p12","name":"لحم مفروم بلدي","desc":"مفروم طازج يومياً بنسبة دهون متوازنة","category":"لحوم بلدي","unit":"كيلو","price":360,"image":"assets/products/minced_meat.jpg","popular":false,"available":true},
+    {"id":"p13","name":"سجق شرقي بلدي","desc":"مصنوع في المحل يومياً بلحم وبهارات أصلية","category":"كفتة وسجق","unit":"كيلو","price":295,"image":"assets/products/sausage.jpg","popular":true,"available":true},
+    {"id":"p14","name":"بسطرمة بلدية","desc":"مملّحة ومعتّقة بعناية وشرائح رفيعة","category":"مفرزنات","unit":"نصف كيلو","price":240,"image":"assets/products/basturma.jpg","popular":false,"available":true},
+    {"id":"p15","name":"لحم مدخّن شرائح","desc":"شرائح رقيقة جاهزة للفطار والسندوتشات","category":"مفرزنات","unit":"نصف كيلو","price":185,"image":"assets/products/bacon.jpg","popular":false,"available":true},
+    {"id":"p16","name":"ناجتس دجاج مقرمش","desc":"خلطة دجاج بغطاء ذهبي جاهزة للقلي","category":"مشويات ومصنعات","unit":"كيلو","price":165,"image":"assets/products/nuggets.jpg","popular":false,"available":true},
+    {"id":"p17","name":"مرتديلا دجاج","desc":"شرائح ناعمة بطعم خفيف ومميز","category":"مفرزنات","unit":"نصف كيلو","price":110,"image":"assets/products/mortadella.jpg","popular":false,"available":true},
+    {"id":"p18","name":"هوت دوج بقري","desc":"جاهز للتحمير والسندوتشات السريعة","category":"مفرزنات","unit":"كيلو","price":175,"image":"assets/products/hotdog.jpg","popular":false,"available":true},
+    {"id":"p19","name":"ريش ضاني طازجة","desc":"ريش ضاني بلدي مقطعة للمشاوي والفرن","category":"لحوم بلدي","unit":"كيلو","price":480,"image":"assets/products/lamb.jpg","popular":true,"available":true},
+    {"id":"p20","name":"مكعبات لحمة للطبيخ","desc":"قطع متوازنة نظيفة للطواجن والمرق","category":"لحوم بلدي","unit":"كيلو","price":375,"image":"assets/products/beef.jpg","popular":false,"available":true},
+    {"id":"p21","name":"كبدة عجل طازجة","desc":"كبدة نظيفة ومقطعة حسب الطلب","category":"لحوم بلدي","unit":"كيلو","price":320,"image":"assets/products/beef.jpg","popular":false,"available":true},
+    {"id":"p22","name":"برجر لحمة منزلي","desc":"برجر بلدي متبل جاهز للشوي","category":"كفتة وسجق","unit":"كيلو","price":300,"image":"assets/products/kofta.jpg","popular":true,"available":true},
+    {"id":"p23","name":"كوردون بلو دجاج","desc":"صدور دجاج محشوة جاهزة للقلي والفرن","category":"مشويات ومصنعات","unit":"كيلو","price":290,"image":"assets/products/chicken_breast.jpg","popular":false,"available":true},
+    {"id":"p24","name":"بانيه دجاج متبل","desc":"شرائح دجاج متبلة ومغطاة جاهزة للتحمير","category":"مشويات ومصنعات","unit":"كيلو","price":220,"image":"assets/products/chicken_breast.jpg","popular":true,"available":true},
+    {"id":"p25","name":"بوكس العيلة الكبير","desc":"دجاجتان + 2 كيلو لحمة بلدي + 2 كيلو مصنعات","category":"باقات العائلة","unit":"باقة","price":1450,"image":"assets/products/chicken_whole.jpeg","popular":true,"available":true},
+    {"id":"p26","name":"بوكس الدواجن الأسبوعي","desc":"دجاجة كاملة + صدور + أفخاذ + أجنحة","category":"باقات العائلة","unit":"باقة","price":620,"image":"assets/products/chicken_whole.jpeg","popular":false,"available":true}
   ],
   "offers": [
     {"id":"o1","name":"بوكس عزومة العائلة","desc":"٢ دجاجة كاملة + ١ كجم لحم عجل + ١ كجم سجق بلدي","code":"ABO10","price":790,"oldPrice":880,"image":"assets/products/chicken_whole.jpeg"},
