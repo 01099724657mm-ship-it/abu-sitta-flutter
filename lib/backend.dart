@@ -1,0 +1,119 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
+
+class BasitBackend {
+  static const _url = String.fromEnvironment('SUPABASE_URL');
+  static const _anonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  static const _branchId = String.fromEnvironment('BASIT_BRANCH_ID');
+
+  static bool get isConfigured =>
+      _url.startsWith('https://') &&
+      _anonKey.isNotEmpty &&
+      _branchId.isNotEmpty;
+
+  static Future<void> initialize() async {
+    if (!isConfigured) return;
+    await Supabase.initialize(
+      url: _url,
+      anonKey: _anonKey,
+      authOptions: const FlutterAuthClientOptions(
+        authFlowType: AuthFlowType.pkce,
+      ),
+    );
+  }
+
+  static SupabaseClient get client => Supabase.instance.client;
+
+  static String get branchId => _branchId;
+
+  static Future<Map<String, dynamic>> loadCatalog() async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    final result =
+        await client.rpc('get_public_catalog', params: {'p_branch_id': _branchId});
+    if (result is Map<String, dynamic>) return result;
+    if (result is Map) return Map<String, dynamic>.from(result);
+    throw StateError('invalid_catalog_response');
+  }
+
+  static Future<void> sendPhoneOtp(String phone) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    await client.auth.signInWithOtp(phone: phone);
+  }
+
+  static Future<AuthResponse> verifyPhoneOtp({
+    required String phone,
+    required String code,
+  }) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    return client.auth.verifyOTP(
+      phone: phone,
+      token: code,
+      type: OtpType.sms,
+    );
+  }
+
+  static Future<bool> signInWithGoogle() async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    return client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: 'io.supabase.basit://login-callback/',
+    );
+  }
+
+  static Future<String> placeOrder({
+    required String zoneId,
+    required String slotId,
+    required Map<String, dynamic> address,
+    required List<Map<String, dynamic>> items,
+    String couponCode = '',
+    required String note,
+  }) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    if (client.auth.currentUser == null) {
+      throw const AuthException('authentication_required');
+    }
+    final result = await client.rpc(
+      'place_order',
+      params: {
+        'p_branch_id': _branchId,
+        'p_delivery_zone_id': zoneId,
+        'p_delivery_slot_id': slotId,
+        'p_address': address,
+        'p_payment_method': 'cash_on_delivery',
+        'p_note': note,
+        'p_items': items,
+        'p_coupon_code': couponCode,
+        'p_client_request_id': const Uuid().v4(),
+      },
+    );
+    return result.toString();
+  }
+
+  static Future<List<Map<String, dynamic>>> notifications() async {
+    if (!isConfigured) return const [];
+    final user = client.auth.currentUser;
+    if (user == null) return const [];
+    final result = await client
+        .from('customer_notifications')
+        .select()
+        .eq('customer_id', user.id)
+        .isFilter('read_at', null)
+        .order('created_at', ascending: false);
+    return result
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList(growable: false);
+  }
+
+  static Future<void> markNotificationRead(String id) async {
+    if (!isConfigured) return;
+    await client
+        .from('customer_notifications')
+        .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('id', id);
+  }
+
+  static Future<void> signOut() async {
+    if (!isConfigured) return;
+    await client.auth.signOut();
+  }
+}

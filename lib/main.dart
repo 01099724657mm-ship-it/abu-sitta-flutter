@@ -5,9 +5,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'auth.dart';
+import 'backend.dart';
 import 'models.dart';
 import 'pages.dart';
 import 'sheets.dart';
@@ -15,6 +17,7 @@ import 'theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await BasitBackend.initialize();
   final prefs = await SharedPreferences.getInstance();
   runApp(AbuSittaApp(prefs: prefs));
 }
@@ -44,6 +47,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
   bool _syncing = false;
   int _unreadAnnouncements = 0;
   Timer? _announcementTimer;
+  StreamSubscription<AuthState>? _authSubscription;
   final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
 
@@ -91,6 +95,20 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     _unreadAnnouncements =
         widget.prefs.getInt('unreadAnnouncements') ?? 0;
     _syncCatalog(silent: true);
+    if (BasitBackend.isConfigured) {
+      _authSubscription =
+          BasitBackend.client.auth.onAuthStateChange.listen((event) {
+        final user = event.session?.user;
+        if (user == null) return;
+        final meta = user.userMetadata ?? const {};
+        completeAuth(AuthResult(
+          method: user.appMetadata['provider'] == 'google' ? 'google' : 'phone',
+          name: (meta['full_name'] ?? meta['name'] ?? '').toString(),
+          phone: user.phone ?? '',
+          email: user.email ?? '',
+        ));
+      });
+    }
     _announcementTimer =
         Timer.periodic(const Duration(minutes: 5), (_) => _syncCatalog(silent: true));
   }
@@ -98,6 +116,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
   @override
   void dispose() {
     _announcementTimer?.cancel();
+    _authSubscription?.cancel();
     super.dispose();
   }
 
@@ -189,6 +208,23 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     if (_syncing) return;
     setState(() => _syncing = true);
     try {
+      if (BasitBackend.isConfigured) {
+        final decoded = await BasitBackend.loadCatalog();
+        final fresh = ShopCatalog.fromJson(decoded);
+        if (fresh.products.isNotEmpty || decoded['categories'] != null) {
+          final stamp = nowLabel();
+          await widget.prefs.setString('catalogJson', jsonEncode(decoded));
+          await widget.prefs.setString('lastSynced', stamp);
+          if (mounted) {
+            setState(() {
+              _catalog = fresh;
+              _lastSynced = stamp;
+            });
+          }
+        }
+        await _syncAnnouncements(decoded);
+        return;
+      }
       final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
       final uri = Uri.parse('$remoteCatalogUrl?t=${DateTime.now().millisecondsSinceEpoch}');
       final req = await client.getUrl(uri);
@@ -346,6 +382,11 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
                 theme: _theme,
                 onThemeChanged: setTheme,
                 onAuthenticated: completeAuth,
+                onSendPhoneOtp: BasitBackend.sendPhoneOtp,
+                onVerifyPhoneOtp: (phone, code) async {
+                  await BasitBackend.verifyPhoneOtp(phone: phone, code: code);
+                },
+                onGoogle: BasitBackend.signInWithGoogle,
               )
             : ShopHome(
                 catalog: _catalog,

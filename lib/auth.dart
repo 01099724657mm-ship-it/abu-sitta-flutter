@@ -20,12 +20,18 @@ class AuthScreen extends StatefulWidget {
   final ThemeMode theme;
   final ValueChanged<ThemeMode> onThemeChanged;
   final ValueChanged<AuthResult> onAuthenticated;
+  final Future<void> Function(String phone) onSendPhoneOtp;
+  final Future<void> Function(String phone, String code) onVerifyPhoneOtp;
+  final Future<bool> Function() onGoogle;
 
   const AuthScreen({
     super.key,
     required this.theme,
     required this.onThemeChanged,
     required this.onAuthenticated,
+    required this.onSendPhoneOtp,
+    required this.onVerifyPhoneOtp,
+    required this.onGoogle,
   });
 
   @override
@@ -46,24 +52,35 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
-  void _sendOtp() {
+  Future<void> _sendOtp() async {
     final phone = _phoneCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
-    if (phone.length < 10) {
+    var normalized = phone;
+    if (normalized.startsWith('0')) normalized = '20${normalized.substring(1)}';
+    if (!normalized.startsWith('20') || normalized.length < 12) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('ادخل رقم موبايل صحيح مكوّن من 11 رقم')),
       );
       return;
     }
-    setState(() {
-      _awaitingOtp = true;
-      _otpCtrl.text = '1994';
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('رمز التحقق السريع: 1994')),
-    );
+    try {
+      await widget.onSendPhoneOtp('+${normalized}');
+      if (!mounted) return;
+      setState(() {
+        _awaitingOtp = true;
+        _otpCtrl.clear();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم إرسال رمز التحقق إلى رقمك')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر إرسال رمز التحقق: ${e.toString()}')),
+      );
+    }
   }
 
-  void _verifyPhone() {
+  Future<void> _verifyPhone() async {
     final code = _otpCtrl.text.trim();
     if (code.length < 4) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -71,101 +88,35 @@ class _AuthScreenState extends State<AuthScreen> {
       );
       return;
     }
-    final name = _nameCtrl.text.trim().isEmpty ? 'عميل أبو سته' : _nameCtrl.text.trim();
-    final phone = _phoneCtrl.text.trim();
-    widget.onAuthenticated(AuthResult(
-      method: 'phone',
-      name: name,
-      phone: phone,
-      email: '',
-    ));
+    var normalized = _phoneCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (normalized.startsWith('0')) normalized = '20${normalized.substring(1)}';
+    try {
+      await widget.onVerifyPhoneOtp('+${normalized}', code);
+      if (!mounted) return;
+      final name = _nameCtrl.text.trim().isEmpty ? 'عميل أبو سته' : _nameCtrl.text.trim();
+      widget.onAuthenticated(AuthResult(
+        method: 'phone',
+        name: name,
+        phone: '+${normalized}',
+        email: '',
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('رمز التحقق غير صحيح: ${e.toString()}')),
+      );
+    }
   }
 
-  void _openGoogleSheet() {
-    final gName = TextEditingController();
-    final gEmail = TextEditingController();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (ctx) {
-        final cs = Theme.of(ctx).colorScheme;
-        final bottom = MediaQuery.of(ctx).viewInsets.bottom;
-        return Padding(
-          padding: EdgeInsets.fromLTRB(20, 14, 20, 22 + bottom),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 42,
-                  height: 4,
-                  decoration: BoxDecoration(color: cs.outlineVariant, borderRadius: BorderRadius.circular(4)),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  const SizedBox(width: 24, height: 24, child: CustomPaint(painter: _GoogleLogoPainter())),
-                  const SizedBox(width: 10),
-                  Text('الدخول بحساب Google',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: cs.onSurface)),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text('سجّل اسمك وبريدك في Google لحفظ طلباتك ونقاطك.',
-                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-              const SizedBox(height: 14),
-              TextField(
-                controller: gName,
-                decoration: const InputDecoration(
-                  labelText: 'الاسم الكامل',
-                  prefixIcon: Icon(Icons.person_outline),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: gEmail,
-                keyboardType: TextInputType.emailAddress,
-                textDirection: TextDirection.ltr,
-                decoration: const InputDecoration(
-                  labelText: 'example@gmail.com',
-                  prefixIcon: Icon(Icons.alternate_email),
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () {
-                  final email = gEmail.text.trim();
-                  if (!email.contains('@')) {
-                    ScaffoldMessenger.of(ctx).showSnackBar(
-                      const SnackBar(content: Text('ادخل بريد Gmail صحيح')),
-                    );
-                    return;
-                  }
-                  final name = gName.text.trim().isEmpty
-                      ? email.split('@').first
-                      : gName.text.trim();
-                  Navigator.pop(ctx);
-                  widget.onAuthenticated(AuthResult(
-                    method: 'google',
-                    name: name,
-                    phone: '',
-                    email: email,
-                  ));
-                },
-                child: const Text('متابعة بحساب Google'),
-              ),
-            ],
-          ),
-        );
-      },
-    );
+  Future<void> _openGoogleSheet() async {
+    try {
+      await widget.onGoogle();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر فتح تسجيل Google: ${e.toString()}')),
+      );
+    }
   }
 
   @override
