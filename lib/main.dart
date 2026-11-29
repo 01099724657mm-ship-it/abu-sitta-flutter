@@ -14,6 +14,7 @@ import 'models.dart';
 import 'pages.dart';
 import 'sheets.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
