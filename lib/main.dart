@@ -123,7 +123,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       });
     }
     _announcementTimer =
-        Timer.periodic(const Duration(minutes: 5), (_) => _syncCatalog(silent: true));
+        Timer.periodic(const Duration(minutes: 1), (_) => _syncCatalog(silent: true));
   }
 
   @override
@@ -155,7 +155,9 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     final cached = widget.prefs.getString('catalogJson');
     if (cached != null && cached.isNotEmpty) {
       try {
-        return ShopCatalog.fromJson(jsonDecode(cached) as Map<String, dynamic>);
+        final catalog =
+            ShopCatalog.fromJson(jsonDecode(cached) as Map<String, dynamic>);
+        if (catalog.version >= 5) return catalog;
       } catch (_) {}
     }
     return ShopCatalog.fallback();

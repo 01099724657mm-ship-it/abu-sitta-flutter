@@ -209,15 +209,22 @@ class _HomePageState extends State<HomePage> {
                   onTap: widget.onEditDelivery,
                 ),
                 _HeroSlide(
-                  title: 'بوكسات العزائم والتوفير',
-                  subtitle: 'استخدم كود GRILL15 واحصل على خصم حتى ١٥٪',
-                  tag: 'عروض الأسبوع',
-                  cta: 'عرض الباقات',
+                  title: 'اختيارات للشوي والعزائم',
+                  subtitle: 'تصفح اللحوم والمصنعات واختر تجهيز طلبك',
+                  tag: 'لحوم ومصنعات',
+                  cta: 'تصفح الأقسام',
                   image: 'assets/products/kofta.jpg',
                   gradient: dark
                       ? [const Color(0xFF432D14), espressoCard]
                       : [const Color(0xFF8E601E), const Color(0xFF5A3B10)],
-                  onTap: () => setState(() => _activeCategory = 'العروض'),
+                  onTap: () => setState(
+                    () => _activeCategory = catalog.categories.firstWhere(
+                      (category) =>
+                          category.contains('مشويات') ||
+                          category.contains('كفتة'),
+                      orElse: () => 'الكل',
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1465,7 +1472,7 @@ class SettingsPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('البيانات تتحدث تلقائياً من لوحة إدارة أبو سته (${catalog.products.length} منتج).',
+                Text('تتم مزامنة الكتالوج من لوحة إدارة أبو سته (يتحدث خلال دقيقة).',
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
                 if (lastSynced.isNotEmpty) ...[
                   const SizedBox(height: 5),
