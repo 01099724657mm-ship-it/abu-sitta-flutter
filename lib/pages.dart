@@ -460,7 +460,7 @@ class _OfferCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.only(top: poster ? 22 : 20),
+                    padding: EdgeInsets.only(top: poster ? 22 : 20),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
