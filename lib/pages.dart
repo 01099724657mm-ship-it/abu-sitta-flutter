@@ -56,7 +56,14 @@ class _HomePageState extends State<HomePage> {
   final PageController _bannerCtrl = PageController(viewportFraction: 1);
   int _bannerIdx = 0;
   String _activeCategory = 'الكل';
+  String _quick = 'فراخ طازجة';
   bool _wideLayout = false;
+
+  static const Map<String, List<String>> _quickGroups = {
+    'فراخ طازجة': ['فراخ كاملة'],
+    'دواجن': ['صدور وأجنحة', 'قطع الدواجن'],
+    'مصنعات': ['كفتة وسجق', 'مشويات ومصنعات', 'مفرزنات'],
+  };
   Timer? _timer;
 
   @override
@@ -158,7 +165,47 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
+          // Brand headline (new design)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'على فراخ ودواجن ومصنعاتنا الطازجة',
+                      style: TextStyle(
+                        fontSize: 20,
+                        height: 1.3,
+                        fontWeight: FontWeight.w900,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'الميدوب، أسيوط · ذبح وتجهيز يومي',
+                      style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: brandGold.withValues(alpha: .55), width: 1.5),
+                ),
+                child: ClipOval(
+                  child: Image.asset('assets/icon/app_icon.png', fit: BoxFit.cover),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           // Search Pill
           InkWell(
             onTap: () => widget.goMenu('الكل'),
@@ -190,6 +237,114 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           const SizedBox(height: 14),
+          // Quick poultry tabs (فراخ / دواجن / مصنعات)
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: cs.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: cs.outlineVariant.withValues(alpha: .55)),
+            ),
+            child: Row(
+              children: _quickGroups.keys.map((tab) {
+                final sel = _quick == tab;
+                return Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() => _quick = tab),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      decoration: BoxDecoration(
+                        color: sel ? cs.primary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: sel
+                            ? [
+                                BoxShadow(
+                                  color: cs.primary.withValues(alpha: .28),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Text(
+                        tab,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w900,
+                          color: sel ? cs.onPrimary : cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 14),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final items = catalog.products
+                  .where((p) => (_quickGroups[_quick] ?? const []).contains(p.category))
+                  .toList();
+              if (items.isEmpty) return const SizedBox.shrink();
+              final columns = constraints.maxWidth >= 760
+                  ? 4
+                  : constraints.maxWidth >= 520
+                      ? 3
+                      : 2;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _quick,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            color: cs.onSurface,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() => _activeCategory = 'الكل'),
+                        child: const Text('عرض الكل'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      mainAxisSpacing: 11,
+                      crossAxisSpacing: 11,
+                      mainAxisExtent: 268,
+                    ),
+                    itemCount: items.length,
+                    itemBuilder: (_, i) {
+                      final p = items[i];
+                      return ProductCard(
+                        product: p,
+                        imageHeight: 118,
+                        cartQty: widget.cartQtyByName[p.name] ?? 0,
+                        isFavorite: widget.favorites.contains(p.name),
+                        onFavorite: () => widget.onToggleFavorite(p.name),
+                        onAdd: () => widget.onAdd(p),
+                        onRemove: () => widget.onRemove(p),
+                        onOpen: () => widget.onOpen(p),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 18),
+                ],
+              );
+            },
+          ),
           // Auto-Sliding Promo Carousel
           SizedBox(
             height: 178,
@@ -498,6 +653,11 @@ class _HomePageState extends State<HomePage> {
           // Organized Product Sections per Category
           if (_activeCategory != 'العروض')
             ...visibleDepts.map((dept) {
+              // Hide categories already shown in the quick tabs above
+              if (_activeCategory == 'الكل' &&
+                  (_quickGroups[_quick] ?? const []).contains(dept)) {
+                return const SizedBox.shrink();
+              }
               final items = catalog.products.where((p) => p.category == dept).toList();
               if (items.isEmpty) return const SizedBox.shrink();
               return Padding(
