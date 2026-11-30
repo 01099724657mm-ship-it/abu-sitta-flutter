@@ -182,7 +182,7 @@ class _HomePageState extends State<HomePage> {
                   Icon(Icons.search_rounded, color: cs.primary, size: 21),
                   const SizedBox(width: 10),
                   Text(
-                    'ابحث عن فراخ طازجة، لحم بلدي، كفتة، سجق...',
+                    'ابحث عن فراخ طازجة، دواجن، مصنعات...',
                     style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
                   ),
                 ],
