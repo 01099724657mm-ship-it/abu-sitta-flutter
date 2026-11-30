@@ -71,6 +71,7 @@ class _RoundIcon extends StatelessWidget {
   final VoidCallback? onTap;
   final int badge;
   final bool onRed;
+  final bool plain;
   final double size;
 
   const _RoundIcon({
@@ -78,15 +79,18 @@ class _RoundIcon extends StatelessWidget {
     this.onTap,
     this.badge = 0,
     this.onRed = false,
+    this.plain = false,
     this.size = 42,
   });
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg = onRed
-        ? Colors.white.withValues(alpha: .14)
-        : (dark ? espressoSoft : Colors.white);
+    final bg = plain
+        ? Colors.transparent
+        : onRed
+            ? Colors.white.withValues(alpha: .14)
+            : (dark ? espressoSoft : Colors.white);
     final fg = onRed ? Colors.white : (dark ? const Color(0xFFF6EFE7) : brandRed);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -165,37 +169,66 @@ class _StoreTopBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 2),
         child: Row(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(13),
-              child: Image.asset('assets/icon/app_icon.png', width: 46, height: 46),
+            Container(
+              padding: const EdgeInsets.all(2.5),
+              decoration: BoxDecoration(
+                color: dark ? espressoSoft : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: brandGold.withValues(alpha: .85), width: 1.3),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: dark ? .25 : .06),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: Image.asset(
+                  'assets/icon/app_icon.png',
+                  width: 44,
+                  height: 44,
+                  fit: BoxFit.cover,
+                ),
+              ),
             ),
             const SizedBox(width: 9),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  catalog.appName,
+                  'ابو سته',
                   style: TextStyle(
-                    fontSize: 19,
-                    height: 1.15,
+                    fontSize: 22,
+                    height: 1.1,
                     fontWeight: FontWeight.w900,
                     color: dark ? const Color(0xFFF6EFE7) : brandRed,
                   ),
                 ),
+                const SizedBox(height: 1),
                 Text(
-                  'الميدوب. أسيوط',
+                  'المدبولي . أسيوط',
                   style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
                     color: dark ? const Color(0xFFBBAFA4) : const Color(0xFF8C6F63),
                   ),
                 ),
               ],
             ),
             const Spacer(),
-            _RoundIcon(icon: Icons.notifications_none_rounded, badge: unread, onTap: onNotifications),
+            _RoundIcon(
+              icon: Icons.notifications_none_rounded,
+              badge: unread,
+              plain: true,
+              size: 38,
+              onTap: onNotifications,
+            ),
             _RoundIcon(
               icon: themeIcon(theme),
+              plain: true,
+              size: 38,
               onTap: () {
                 final next = theme == ThemeMode.light
                     ? ThemeMode.dark
@@ -205,7 +238,13 @@ class _StoreTopBar extends StatelessWidget {
                 onThemeChanged(next);
               },
             ),
-            _RoundIcon(icon: Icons.shopping_bag_outlined, badge: cartCount, onTap: onCart),
+            _RoundIcon(
+              icon: Icons.shopping_bag_outlined,
+              badge: cartCount,
+              plain: true,
+              size: 38,
+              onTap: onCart,
+            ),
           ],
         ),
       ),
@@ -246,6 +285,8 @@ class _SearchPill extends StatelessWidget {
           ),
           child: Row(
             children: [
+              Icon(Icons.search_rounded, color: brandRed, size: 23),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   hint,
@@ -258,7 +299,6 @@ class _SearchPill extends StatelessWidget {
                   ),
                 ),
               ),
-              Icon(Icons.search_rounded, color: brandRed, size: 23),
             ],
           ),
         ),
@@ -344,8 +384,6 @@ class _SectionTitle extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
               child: Row(
                 children: [
-                  const Icon(Icons.grid_view_rounded, size: 15, color: brandRed),
-                  const SizedBox(width: 4),
                   Text(
                     actionLabel!,
                     style: const TextStyle(
@@ -354,6 +392,8 @@ class _SectionTitle extends StatelessWidget {
                       color: brandRed,
                     ),
                   ),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.grid_view_rounded, size: 15, color: brandRed),
                 ],
               ),
             ),
@@ -418,10 +458,13 @@ class _OfferCard extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final pct = _offerPercent(offer);
-    final imageW = poster ? 128.0 : 118.0;
+    final imageW = 118.0;
+
+    if (poster) {
+      return _buildPoster(context, cs, dark, pct);
+    }
 
     return Container(
-      height: poster ? 186 : null,
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         gradient: dark
@@ -454,13 +497,13 @@ class _OfferCard extends StatelessWidget {
                 ProductImage(
                   image: offer.image,
                   width: imageW,
-                  height: poster ? 168 : 146,
+                  height: 146,
                   borderRadius: BorderRadius.circular(17),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.only(top: poster ? 22 : 20),
+                    padding: const EdgeInsets.only(top: 20),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
@@ -470,7 +513,7 @@ class _OfferCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: poster ? 15.5 : 16,
+                            fontSize: 16,
                             height: 1.25,
                             fontWeight: FontWeight.w900,
                             color: cs.onSurface,
@@ -479,7 +522,7 @@ class _OfferCard extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           offer.desc,
-                          maxLines: poster ? 1 : 2,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 10,
@@ -536,7 +579,7 @@ class _OfferCard extends StatelessWidget {
                                   const Icon(Icons.shopping_cart_outlined, size: 15, color: Colors.white),
                                   const SizedBox(width: 5),
                                   Text(
-                                    poster ? 'اطلب الآن' : 'أضف للسلة',
+                                    'أضف للسلة',
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 11.5,
@@ -549,6 +592,142 @@ class _OfferCard extends StatelessWidget {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            child: pct > 0 ? _Ribbon(percent: pct) : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPoster(BuildContext context, ColorScheme cs, bool dark, int pct) {
+    final bg = dark ? espressoCard : const Color(0xFFFDEEDB);
+    final fallback = Container(
+      color: dark ? espressoSoft : const Color(0xFFF2DFC9),
+      alignment: Alignment.center,
+      child: Icon(Icons.restaurant_menu, size: 34, color: brandRed.withValues(alpha: .7)),
+    );
+    final Widget photo = offer.image.startsWith('http')
+        ? Image.network(offer.image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback)
+        : Image.asset(offer.image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback);
+
+    return Container(
+      height: 172,
+      decoration: BoxDecoration(
+        gradient: dark
+            ? const LinearGradient(colors: [espressoCard, espressoSoft])
+            : const LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [Color(0xFFFFF7EC), Color(0xFFFBE3C9)],
+              ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: dark ? const Color(0xFF352C28) : const Color(0xFFF3DFC8),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? .22 : .06),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned(right: 0, top: 0, bottom: 0, width: 172, child: photo),
+          Positioned(
+            right: 146,
+            top: 0,
+            bottom: 0,
+            width: 64,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerRight,
+                  end: Alignment.centerLeft,
+                  colors: [bg.withValues(alpha: 0), bg],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 14, right: 158, top: 12, bottom: 12),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  offer.name,
+                  textAlign: TextAlign.right,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 17,
+                    height: 1.25,
+                    fontWeight: FontWeight.w900,
+                    color: dark ? const Color(0xFFF6EFE7) : const Color(0xFF2A1A17),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  offer.desc,
+                  textAlign: TextAlign.right,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    height: 1.35,
+                    color: dark ? const Color(0xFFBBAFA4) : const Color(0xFF7C5A46),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '${offer.price} ج.م',
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                    color: brandRed,
+                    height: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Material(
+                    color: brandRed,
+                    borderRadius: BorderRadius.circular(99),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(99),
+                      onTap: onAdd,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: const [
+                            Icon(Icons.shopping_cart_outlined, size: 15, color: Colors.white),
+                            SizedBox(width: 5),
+                            Text(
+                              'اطلب الآن',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -632,7 +811,7 @@ class _HomePageState extends State<HomePage> {
   static const List<Map<String, String>> _chips = [
     {'label': 'الدواجن', 'category': 'فراخ كاملة', 'image': 'assets/products/chicken_whole.jpeg'},
     {'label': 'أجزاء الدجاج', 'category': 'قطع الدواجن', 'image': 'assets/products/chicken_thighs.jpg'},
-    {'label': 'المصنعات', 'category': 'مشويات ومصنعات', 'image': 'assets/products/sausage.jpg'},
+    {'label': 'المصنعات', 'category': 'مشويات ومصنعات', 'image': 'assets/products/mortadella.jpg'},
     {'label': 'مجمدات', 'category': 'مفرزنات', 'image': ''},
   ];
 
@@ -702,11 +881,11 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(height: 13),
                     SizedBox(
-                      height: 44,
+                      height: 80,
                       child: Row(
                         children: [
                           for (var i = 0; i < _chips.length; i++) ...[
-                            if (i > 0) const SizedBox(width: 6),
+                            if (i > 0) const SizedBox(width: 7),
                             Expanded(child: _HomeChip(
                               chip: _chips[i],
                               selected: i == 0,
@@ -719,7 +898,7 @@ class _HomePageState extends State<HomePage> {
                     if (offers.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       SizedBox(
-                        height: 200,
+                        height: 172,
                         child: PageView.builder(
                           controller: _offersCtrl,
                           onPageChanged: (i) => setState(() => _offerIdx = i),
@@ -731,7 +910,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 9),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: List.generate(offers.length, (i) {
@@ -827,12 +1006,12 @@ class _HomeBanner extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Container(
-          height: 152,
+          height: 172,
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.centerRight,
               end: Alignment.centerLeft,
-              colors: [Color(0xFFB8080E), Color(0xFF7C0306)],
+              colors: [Color(0xFFD10A11), Color(0xFF7C0306)],
             ),
           ),
           child: Stack(
@@ -841,7 +1020,7 @@ class _HomeBanner extends StatelessWidget {
                 left: 0,
                 top: 0,
                 bottom: 0,
-                width: 138,
+                width: 158,
                 child: Image.asset(
                   'assets/design/home_chicken.jpg',
                   fit: BoxFit.cover,
@@ -849,23 +1028,41 @@ class _HomeBanner extends StatelessWidget {
                 ),
               ),
               Positioned(
-                left: 118,
+                left: 132,
                 top: 0,
                 bottom: 0,
-                width: 40,
+                width: 46,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        const Color(0xFFB8080E).withValues(alpha: 0),
-                        const Color(0xFFB8080E),
+                        const Color(0xFFD10A11).withValues(alpha: 0),
+                        const Color(0xFFD10A11),
                       ],
                     ),
                   ),
                 ),
               ),
+              Positioned(
+                right: 14,
+                top: 10,
+                child: Icon(
+                  Icons.auto_awesome,
+                  size: 16,
+                  color: brandGold.withValues(alpha: .75),
+                ),
+              ),
+              Positioned(
+                right: 34,
+                bottom: 12,
+                child: Icon(
+                  Icons.auto_awesome,
+                  size: 12,
+                  color: brandGold.withValues(alpha: .55),
+                ),
+              ),
               Padding(
-                padding: const EdgeInsets.only(left: 128, right: 10, top: 12, bottom: 12),
+                padding: const EdgeInsets.only(left: 146, right: 12, top: 12, bottom: 12),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -874,7 +1071,7 @@ class _HomeBanner extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 23,
+                        fontSize: 25,
                         height: 1.15,
                         fontWeight: FontWeight.w900,
                       ),
@@ -884,12 +1081,12 @@ class _HomeBanner extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: brandGold,
-                        fontSize: 22,
+                        fontSize: 24,
                         height: 1.15,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     _GoldPill(label: 'بأفضل الأسعار', onTap: onTap),
                   ],
                 ),
@@ -917,18 +1114,17 @@ class _HomeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final hasImage = (chip['image'] ?? '').isNotEmpty;
     return Material(
       color: selected ? brandRed : (dark ? espressoSoft : Colors.white),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: Container(
-          height: 44,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: selected
                   ? brandRed
@@ -936,48 +1132,54 @@ class _HomeChip extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: dark ? .18 : .03),
+                color: Colors.black.withValues(alpha: dark ? .18 : .04),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
             ],
           ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  chip['label']!,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w900,
-                    color: selected ? Colors.white : cs.onSurface,
-                  ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                clipBehavior: Clip.antiAlias,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: selected ? Colors.white : (dark ? espressoCard : creamSoft),
                 ),
-                const SizedBox(width: 4),
-                if ((chip['image'] ?? '').isNotEmpty)
-                  ClipOval(
-                    child: Image.asset(
-                      chip['image']!,
-                      width: 22,
-                      height: 22,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Icon(
-                        Icons.restaurant,
-                        size: 17,
-                        color: selected ? Colors.white : brandRed,
+                child: hasImage
+                    ? Image.asset(
+                        chip['image']!,
+                        width: 38,
+                        height: 38,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Icon(
+                          Icons.restaurant_rounded,
+                          size: 20,
+                          color: selected ? brandRed : brandRed,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.ac_unit_rounded,
+                        size: 22,
+                        color: Color(0xFF2E7DD1),
                       ),
-                    ),
-                  )
-                else
-                  Icon(
-                    Icons.ac_unit_rounded,
-                    size: 17,
-                    color: selected ? Colors.white : brandRed,
-                  ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                chip['label']!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? Colors.white : cs.onSurface,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1022,26 +1224,32 @@ class _CategoryTile extends StatelessWidget {
                 ),
               ),
               Positioned(
-                right: 10,
-                bottom: 8,
-                child: Text(
-                  tile['title']!,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w900,
-                    shadows: [Shadow(color: Colors.black45, blurRadius: 6)],
+                right: 12,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: Text(
+                    tile['title']!,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      shadows: [Shadow(color: Colors.black54, blurRadius: 7)],
+                    ),
                   ),
                 ),
               ),
               Positioned(
-                left: 8,
-                bottom: 8,
-                child: Container(
-                  width: 25,
-                  height: 25,
-                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                  child: const Icon(Icons.chevron_left_rounded, size: 18, color: brandRed),
+                left: 9,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                    child: const Icon(Icons.chevron_left_rounded, size: 19, color: brandRed),
+                  ),
                 ),
               ),
             ],
@@ -1107,8 +1315,6 @@ class _PromoBanner extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 130, left: 12),
                 child: Row(
                   children: [
-                    _GoldPill(label: 'تسوق الآن', onTap: onTap),
-                    const SizedBox(width: 8),
                     Expanded(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -1135,6 +1341,8 @@ class _PromoBanner extends StatelessWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    _GoldPill(label: 'تسوق الآن', onTap: onTap),
                   ],
                 ),
               ),
