@@ -815,64 +815,6 @@ class _ShopHomeState extends State<ShopHome> {
     final qtyMap = _cartQtyByName;
 
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: false,
-        title: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(9),
-              child: Image.asset('assets/icon/app_icon.png', width: 32, height: 32),
-            ),
-            const SizedBox(width: 9),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(widget.catalog.appName,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: cs.onSurface)),
-                Text(
-                  widget.customerName.isEmpty
-                      ? 'الميدوب، أسيوط'
-                      : 'أهلاً ${widget.customerName}',
-                  style: TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'الإشعارات',
-            onPressed: _openAnnouncements,
-            icon: Badge(
-              isLabelVisible: widget.unreadAnnouncements > 0,
-              label: Text('${widget.unreadAnnouncements}'),
-              child: const Icon(Icons.notifications_none_rounded),
-            ),
-          ),
-          IconButton(
-            tooltip: 'المظهر: ${themeLabel(widget.theme)}',
-            icon: Icon(themeIcon(widget.theme)),
-            onPressed: () {
-              final next = widget.theme == ThemeMode.light
-                  ? ThemeMode.dark
-                  : widget.theme == ThemeMode.dark
-                      ? ThemeMode.system
-                      : ThemeMode.light;
-              widget.onThemeChanged(next);
-            },
-          ),
-          IconButton(
-            tooltip: 'السلة',
-            onPressed: _openCart,
-            icon: Badge(
-              isLabelVisible: _count > 0,
-              label: Text('$_count'),
-              child: const Icon(Icons.shopping_bag_outlined),
-            ),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
       body: Stack(
         children: [
           IndexedStack(
@@ -901,12 +843,24 @@ class _ShopHomeState extends State<ShopHome> {
                   _openMenu();
                 },
                 onEditDelivery: _openDeliverySetup,
+                theme: widget.theme,
+                onThemeChanged: widget.onThemeChanged,
+                onOpenCart: _openCart,
+                onOpenNotifications: _openAnnouncements,
+                cartCount: _count,
+                unreadAnnouncements: widget.unreadAnnouncements,
               ),
               OffersPage(
                 catalog: widget.catalog,
                 onAddOffer: addOfferToCart,
                 onRefresh: widget.onSyncCatalog,
                 onBrowse: _openMenu,
+                theme: widget.theme,
+                onThemeChanged: widget.onThemeChanged,
+                onOpenCart: _openCart,
+                onOpenNotifications: _openAnnouncements,
+                cartCount: _count,
+                unreadAnnouncements: widget.unreadAnnouncements,
               ),
               OrdersPage(
                 orders: widget.orders,
@@ -915,6 +869,14 @@ class _ShopHomeState extends State<ShopHome> {
                 onReorder: reorder,
                 onAdvanceStep: widget.onAdvanceOrder,
                 onClear: widget.onClearOrders,
+                onBrowse: _openMenu,
+                catalog: widget.catalog,
+                theme: widget.theme,
+                onThemeChanged: widget.onThemeChanged,
+                onOpenCart: _openCart,
+                onOpenNotifications: _openAnnouncements,
+                cartCount: _count,
+                unreadAnnouncements: widget.unreadAnnouncements,
               ),
               SettingsPage(
                 catalog: widget.catalog,
@@ -932,6 +894,8 @@ class _ShopHomeState extends State<ShopHome> {
                 onEditDelivery: _openDeliverySetup,
                 onSyncCatalog: widget.onSyncCatalog,
                 onOpenAuth: widget.onOpenAuth,
+                onOpenNotifications: _openAnnouncements,
+                unreadAnnouncements: widget.unreadAnnouncements,
               ),
             ],
           ),

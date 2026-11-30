@@ -119,112 +119,134 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  void _skip() {
+    widget.onAuthenticated(const AuthResult(
+      method: 'guest',
+      name: 'زائر',
+      phone: '',
+      email: '',
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: brandGold.withValues(alpha: .15),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      'تأسست ١٩٩٤ · أسيوط',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: cs.onSurface),
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: () {
-                      final next = widget.theme == ThemeMode.light
-                          ? ThemeMode.dark
-                          : widget.theme == ThemeMode.dark
-                              ? ThemeMode.system
-                              : ThemeMode.light;
-                      widget.onThemeChanged(next);
-                    },
-                    icon: Icon(themeIcon(widget.theme)),
-                    tooltip: themeLabel(widget.theme),
-                  ),
-                ],
+      backgroundColor: dark ? espressoBg : creamBg,
+      body: SingleChildScrollView(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Header artwork supplied with the brand design.
+            Image.asset(
+              'assets/design/login_header.jpg',
+              width: double.infinity,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                height: 220,
+                color: brandRedDeep,
               ),
-              const SizedBox(height: 10),
-              // Header taken from the supplied design screenshot, shown as-is.
-              ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: Image.asset(
-                  'assets/design/login_header.jpg',
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                ),
-              ),
-              const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.all(20),
+            ),
+            Transform.translate(
+              offset: const Offset(0, -18),
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
                 decoration: BoxDecoration(
-                  color: cs.surface,
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(color: cs.outlineVariant.withValues(alpha: .65)),
+                  color: dark ? espressoCard : const Color(0xFFFFFCF7),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: dark ? const Color(0xFF352C28) : const Color(0xFFF0E0CB),
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: dark ? .25 : .05),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
+                      color: Colors.black.withValues(alpha: dark ? .3 : .08),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
                     ),
                   ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Center(
+                      child: Container(
+                        width: 46,
+                        height: 3.5,
+                        decoration: BoxDecoration(
+                          color: brandRed,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
                     Text(
                       _awaitingOtp ? 'تأكيد رقم الموبايل' : 'أهلاً بك، سجّل دخولك',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: cs.onSurface),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w900,
+                        color: cs.onSurface,
+                        height: 1.2,
+                      ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 7),
                     Text(
                       _awaitingOtp
                           ? 'أدخل رمز التحقق المرسل إلى ${_phoneCtrl.text}'
-                          : 'سجّل برقم الهاتف أو بحساب Google للطلب السريع وتتبع المندوب.',
-                      style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: 16),
-                    if (!_awaitingOtp) ...[
-                      TextField(
-                        controller: _nameCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'الاسم (اختياري)',
-                          prefixIcon: Icon(Icons.person_outline),
-                        ),
+                          : 'سجل برقم الهاتف أو بحساب Google للطلب السريع وتتبع المندوب.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.55,
+                        color: cs.onSurfaceVariant,
                       ),
-                      const SizedBox(height: 10),
-                      TextField(
+                    ),
+                    const SizedBox(height: 18),
+                    if (!_awaitingOtp) ...[
+                      _AuthField(
+                        controller: _nameCtrl,
+                        hint: 'الاسم (اختياري)',
+                        icon: Icons.person_outline_rounded,
+                      ),
+                      const SizedBox(height: 11),
+                      _AuthField(
                         controller: _phoneCtrl,
+                        hint: 'رقم الهاتف',
+                        icon: Icons.phone_android_outlined,
                         keyboardType: TextInputType.phone,
                         textDirection: TextDirection.ltr,
-                        decoration: InputDecoration(
-                          labelText: 'رقم الهاتف',
-                          hintText: '01xxxxxxxxx',
-                          prefixIcon: const Icon(Icons.phone_android_outlined),
-                          suffixText: '+20',
-                          suffixStyle: TextStyle(fontWeight: FontWeight.w900, color: cs.primary),
-                        ),
+                        suffix: '+20',
                       ),
-                      const SizedBox(height: 14),
-                      FilledButton.icon(
-                        onPressed: _sendOtp,
-                        icon: const Icon(Icons.sms_outlined, size: 18),
-                        label: const Text('تسجيل الدخول برقم الهاتف'),
-                        style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                      const SizedBox(height: 16),
+                      Material(
+                        color: brandRed,
+                        borderRadius: BorderRadius.circular(15),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(15),
+                          onTap: _sendOtp,
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 15),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.sms_outlined, size: 19, color: Colors.white),
+                                SizedBox(width: 8),
+                                Text(
+                                  'تسجيل الدخول برقم الهاتف',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ] else ...[
                       TextField(
@@ -232,42 +254,78 @@ class _AuthScreenState extends State<AuthScreen> {
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
                         maxLength: 4,
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 12),
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 12,
+                        ),
                         decoration: const InputDecoration(
                           labelText: 'رمز التحقق (4 أرقام)',
                           counterText: '',
                         ),
                       ),
                       const SizedBox(height: 12),
-                      FilledButton.icon(
-                        onPressed: _verifyPhone,
-                        icon: const Icon(Icons.verified_user_outlined, size: 18),
-                        label: const Text('تأكيد والدخول للمتجر'),
-                        style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                      Material(
+                        color: brandRed,
+                        borderRadius: BorderRadius.circular(15),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(15),
+                          onTap: _verifyPhone,
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 15),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.verified_user_outlined, size: 19, color: Colors.white),
+                                SizedBox(width: 8),
+                                Text(
+                                  'تأكيد والدخول للمتجر',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                       TextButton(
                         onPressed: () => setState(() => _awaitingOtp = false),
                         child: const Text('تغيير رقم الهاتف'),
                       ),
                     ],
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     Row(
                       children: [
                         Expanded(child: Divider(color: cs.outlineVariant)),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('أو', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                          child: Text(
+                            'أو',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
                         ),
                         Expanded(child: Divider(color: cs.outlineVariant)),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     OutlinedButton(
                       onPressed: _openGoogleSheet,
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                         backgroundColor: dark ? espressoSoft : Colors.white,
-                        side: BorderSide(color: cs.outlineVariant),
+                        side: BorderSide(
+                          color: dark ? const Color(0xFF4A3A34) : const Color(0xFFEBDCC9),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -280,7 +338,11 @@ class _AuthScreenState extends State<AuthScreen> {
                           const SizedBox(width: 10),
                           Text(
                             'المتابعة بحساب Google',
-                            style: TextStyle(fontWeight: FontWeight.w800, color: cs.onSurface, fontSize: 13),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              color: cs.onSurface,
+                              fontSize: 13,
+                            ),
                           ),
                         ],
                       ),
@@ -288,19 +350,101 @@ class _AuthScreenState extends State<AuthScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-              TextButton.icon(
-                onPressed: () => widget.onAuthenticated(const AuthResult(
-                  method: 'guest',
-                  name: 'زائر',
-                  phone: '',
-                  email: '',
-                )),
-                icon: const Icon(Icons.arrow_back_rounded, size: 17),
-                label: const Text('تخطي وتصفح المنتجات الآن'),
+            ),
+            Transform.translate(
+              offset: const Offset(0, -6),
+              child: Container(
+                height: 150,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: [Color(0xFFB8080E), Color(0xFF7C0306)],
+                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: Image.asset(
+                        'assets/design/login_footer.jpg',
+                        height: 145,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    ),
+                    PositionedDirectional(
+                      start: 18,
+                      top: 38,
+                      child: TextButton.icon(
+                        onPressed: _skip,
+                        icon: const Icon(Icons.arrow_back_rounded, size: 16, color: Colors.white),
+                        label: const Text(
+                          'تخطي وتصفح المنتجات الآن',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ],
+            ),
+            SizedBox(height: MediaQuery.of(context).padding.bottom),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AuthField extends StatelessWidget {
+  final TextEditingController controller;
+  final String hint;
+  final IconData icon;
+  final TextInputType? keyboardType;
+  final TextDirection? textDirection;
+  final String? suffix;
+
+  const _AuthField({
+    required this.controller,
+    required this.hint,
+    required this.icon,
+    this.keyboardType,
+    this.textDirection,
+    this.suffix,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final cs = Theme.of(context).colorScheme;
+    return TextField(
+      controller: controller,
+      keyboardType: keyboardType,
+      textDirection: textDirection,
+      decoration: InputDecoration(
+        hintText: hint,
+        filled: true,
+        fillColor: dark ? espressoSoft : const Color(0xFFFBF2E6),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+        prefixIcon: Icon(icon, size: 20, color: cs.onSurfaceVariant),
+        suffixText: suffix,
+        suffixStyle: const TextStyle(fontWeight: FontWeight.w900, color: brandRed),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: dark ? const Color(0xFF3B302A) : const Color(0xFFEFE0CE),
           ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: brandRed, width: 1.4),
         ),
       ),
     );
@@ -323,20 +467,15 @@ class _GoogleLogoPainter extends CustomPainter {
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.butt;
 
-    // Red top
     paint.color = const Color(0xFFEA4335);
     canvas.drawArc(rect, -2.55, 1.85, false, paint);
-    // Yellow left
     paint.color = const Color(0xFFFBBC05);
     canvas.drawArc(rect, 2.35, 1.38, false, paint);
-    // Green bottom
     paint.color = const Color(0xFF34A853);
     canvas.drawArc(rect, 0.72, 1.65, false, paint);
-    // Blue right
     paint.color = const Color(0xFF4285F4);
     canvas.drawArc(rect, -0.1, 0.85, false, paint);
 
-    // Blue crossbar
     final barPaint = Paint()
       ..color = const Color(0xFF4285F4)
       ..strokeWidth = stroke
