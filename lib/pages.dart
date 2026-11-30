@@ -309,9 +309,13 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                       ),
-                      TextButton(
-                        onPressed: () => setState(() => _activeCategory = 'الكل'),
-                        child: const Text('عرض الكل'),
+                      Text(
+                        '${items.length} صنف',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
