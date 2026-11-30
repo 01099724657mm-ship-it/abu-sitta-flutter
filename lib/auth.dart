@@ -133,39 +133,50 @@ class _AuthScreenState extends State<AuthScreen> {
     final cs = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
 
+    final bg = dark
+        ? const [Color(0xFF1A1110), Color(0xFF2A1512)]
+        : const [Color(0xFF3F0202), Color(0xFF6E0204)];
+
     return Scaffold(
-      backgroundColor: dark ? espressoBg : creamBg,
-      body: SingleChildScrollView(
-        padding: EdgeInsets.zero,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Header artwork supplied with the brand design.
-            Image.asset(
-              'assets/design/login_header.jpg',
-              width: double.infinity,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                height: 220,
-                color: brandRedDeep,
+      backgroundColor: dark ? espressoBg : const Color(0xFF4C0203),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: bg,
+          ),
+        ),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Header artwork supplied with the brand design.
+              Image.asset(
+                'assets/design/login_header.jpg',
+                width: double.infinity,
+                fit: BoxFit.fitWidth,
+                errorBuilder: (_, __, ___) => Container(
+                  height: 220,
+                  color: brandRedDeep,
+                ),
               ),
-            ),
-            Transform.translate(
-              offset: const Offset(0, -18),
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
+              Container(
+                margin: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
                 decoration: BoxDecoration(
                   color: dark ? espressoCard : const Color(0xFFFFFCF7),
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(32),
                   border: Border.all(
-                    color: dark ? const Color(0xFF352C28) : const Color(0xFFF0E0CB),
+                    color: dark ? const Color(0xFF5A4038) : const Color(0xFFE3BE79),
+                    width: 1.6,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: dark ? .3 : .08),
-                      blurRadius: 24,
-                      offset: const Offset(0, 10),
+                      color: Colors.black.withValues(alpha: dark ? .35 : .22),
+                      blurRadius: 26,
+                      offset: const Offset(0, 12),
                     ),
                   ],
                 ),
@@ -350,53 +361,46 @@ class _AuthScreenState extends State<AuthScreen> {
                   ],
                 ),
               ),
-            ),
-            Transform.translate(
-              offset: const Offset(0, -6),
-              child: Container(
-                height: 150,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [Color(0xFFB8080E), Color(0xFF7C0306)],
-                  ),
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
-                ),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      child: Image.asset(
-                        'assets/design/login_footer.jpg',
-                        height: 145,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                      ),
-                    ),
-                    PositionedDirectional(
-                      start: 18,
-                      top: 38,
-                      child: TextButton.icon(
-                        onPressed: _skip,
-                        icon: const Icon(Icons.arrow_back_rounded, size: 16, color: Colors.white),
-                        label: const Text(
+              const SizedBox(height: 22),
+              Center(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: _skip,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
                           'تخطي وتصفح المنتجات الآن',
                           style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
+                            color: Colors.white.withValues(alpha: dark ? .9 : .96),
+                            fontSize: 13.5,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-            SizedBox(height: MediaQuery.of(context).padding.bottom),
-          ],
+              const SizedBox(height: 2),
+              if (!dark)
+                Image.asset(
+                  'assets/design/login_footer.png',
+                  width: double.infinity,
+                  fit: BoxFit.fitWidth,
+                  errorBuilder: (_, __, ___) => const SizedBox(height: 60),
+                ),
+              SizedBox(height: dark ? 24 + MediaQuery.of(context).padding.bottom : 0),
+            ],
+          ),
         ),
       ),
     );
