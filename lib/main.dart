@@ -62,7 +62,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     });
     _theme = ThemeMode.values.firstWhere(
       (m) => m.name == widget.prefs.getString('theme'),
-      orElse: () => ThemeMode.system,
+      orElse: () => ThemeMode.light,
     );
     _catalog = _loadCachedCatalog();
     _signedIn = BasitBackend.isConfigured
