@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-const Color brandRed = Color(0xFFD12B2B);
-const Color brandRedDeep = Color(0xFF951A1A);
-const Color brandRedLight = Color(0xFFE85555);
-const Color brandGold = Color(0xFFD4A03A);
-const Color brandGoldSoft = Color(0xFFEFD39A);
-const Color creamBg = Color(0xFFFBF7F1);
-const Color warmSurface = Color(0xFFF2EAE0);
+const Color brandRed = Color(0xFFB8080E);
+const Color brandRedDeep = Color(0xFF6B0203);
+const Color brandRedLight = Color(0xFFD93A3F);
+const Color brandGold = Color(0xFFC9A24C);
+const Color brandGoldSoft = Color(0xFFF0DDB4);
+const Color creamBg = Color(0xFFFDF4EA);
+const Color warmSurface = Color(0xFFF6EBDD);
 const Color espressoBg = Color(0xFF15100E);
 const Color espressoCard = Color(0xFF1F1815);
 const Color espressoSoft = Color(0xFF2A221F);

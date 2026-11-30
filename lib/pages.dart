@@ -1457,32 +1457,44 @@ class OrdersPage extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
+            color: cs.surface,
             borderRadius: BorderRadius.circular(22),
-            gradient: LinearGradient(
-              colors: dark ? [const Color(0xFF2B1214), espressoCard] : [brandRed, brandRedDeep],
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-            ),
+            border: Border.all(color: cs.outlineVariant.withValues(alpha: .6)),
+            boxShadow: [
+              BoxShadow(
+                color: cs.primary.withValues(alpha: .05),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Row(
             children: [
-              const Icon(Icons.receipt_long_outlined, color: brandGoldSoft, size: 26),
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: cs.primary.withValues(alpha: .1),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.receipt_long_outlined, color: cs.primary, size: 24),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('طلباتي والتوصيل',
-                        style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                    Text('طلباتي والتوصيل',
+                        style: TextStyle(color: cs.onSurface, fontSize: 18, fontWeight: FontWeight.w900)),
                     Text('${orders.length} طلب محفوظ على جهازك',
-                        style: TextStyle(color: Colors.white.withValues(alpha: .78), fontSize: 11.5)),
+                        style: TextStyle(color: cs.onSurfaceVariant, fontSize: 11.5)),
                   ],
                 ),
               ),
               if (orders.isNotEmpty)
                 IconButton(
                   onPressed: () => _confirmClear(context),
-                  icon: const Icon(Icons.delete_outline, color: brandGoldSoft),
+                  icon: Icon(Icons.delete_outline, color: cs.primary),
                 ),
             ],
           ),
