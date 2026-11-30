@@ -625,7 +625,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final PageController _offersCtrl = PageController(viewportFraction: .94);
+  final PageController _offersCtrl = PageController(viewportFraction: 1);
   int _offerIdx = 0;
   Timer? _timer;
 
@@ -778,7 +778,7 @@ class _HomePageState extends State<HomePage> {
                     if (offers.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       SizedBox(
-                        height: 192,
+                        height: 200,
                         child: PageView.builder(
                           controller: _offersCtrl,
                           onPageChanged: (i) => setState(() => _offerIdx = i),
@@ -1663,11 +1663,14 @@ class _EmptyOrders extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8),
       child: Column(
         children: [
-          Image.asset(
-            'assets/design/empty_orders.jpg',
-            width: 240,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Icon(Icons.egg_alt_outlined, size: 120),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Image.asset(
+              'assets/design/empty_orders.jpg',
+              width: 240,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const Icon(Icons.egg_alt_outlined, size: 120),
+            ),
           ),
           Transform.translate(
             offset: const Offset(0, -6),
@@ -1877,18 +1880,24 @@ class _SettingsPageState extends State<SettingsPage> {
                     bottom: false,
                     child: Row(
                       children: [
-                        _RoundIcon(
-                          icon: Icons.notifications_none_rounded,
-                          badge: widget.unreadAnnouncements,
-                          onRed: true,
-                          onTap: widget.onOpenNotifications,
+                        Container(
+                          width: 64,
+                          height: 64,
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFBF1DF),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: brandRed.withValues(alpha: .35),
+                              width: 2,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: Image.asset('assets/icon/app_icon.png', fit: BoxFit.cover),
+                          ),
                         ),
-                        _RoundIcon(
-                          icon: Icons.settings_outlined,
-                          onRed: true,
-                          onTap: widget.syncing ? null : widget.onSyncCatalog,
-                        ),
-                        const Spacer(),
+                        const SizedBox(width: 10),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -1911,23 +1920,17 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                           ],
                         ),
-                        const SizedBox(width: 10),
-                        Container(
-                          width: 64,
-                          height: 64,
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFBF1DF),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: brandRed.withValues(alpha: .35),
-                              width: 2,
-                            ),
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: Image.asset('assets/icon/app_icon.png', fit: BoxFit.cover),
-                          ),
+                        const Spacer(),
+                        _RoundIcon(
+                          icon: Icons.settings_outlined,
+                          onRed: true,
+                          onTap: widget.syncing ? null : widget.onSyncCatalog,
+                        ),
+                        _RoundIcon(
+                          icon: Icons.notifications_none_rounded,
+                          badge: widget.unreadAnnouncements,
+                          onRed: true,
+                          onTap: widget.onOpenNotifications,
                         ),
                       ],
                     ),
@@ -2027,6 +2030,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             label: 'ميعاد المندوب:',
                             value: widget.selectedSlot,
                             icon: Icons.schedule_rounded,
+                            pill: true,
                           ),
                           const SizedBox(height: 14),
                           SizedBox(
@@ -2246,8 +2250,8 @@ class _AccountSwitchCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         onTap: onTap,
         child: Container(
-          height: 92,
-          padding: const EdgeInsets.all(9),
+          height: 96,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
@@ -2264,15 +2268,15 @@ class _AccountSwitchCard extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
                   color: dark ? brandRed.withValues(alpha: .2) : _softPink,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: brandRed, size: 25),
+                child: Icon(icon, color: brandRed, size: 23),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 7),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -2280,10 +2284,11 @@ class _AccountSwitchCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 11.5,
+                        height: 1.2,
                         fontWeight: FontWeight.w900,
                         color: cs.onSurface,
                       ),
@@ -2294,7 +2299,7 @@ class _AccountSwitchCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 9,
+                        fontSize: 8.5,
                         height: 1.3,
                         color: cs.onSurfaceVariant,
                       ),
@@ -2303,8 +2308,8 @@ class _AccountSwitchCard extends StatelessWidget {
                 ),
               ),
               Container(
-                width: 22,
-                height: 22,
+                width: 20,
+                height: 20,
                 decoration: BoxDecoration(
                   color: dark ? espressoSoft : Colors.white,
                   shape: BoxShape.circle,
@@ -2312,7 +2317,7 @@ class _AccountSwitchCard extends StatelessWidget {
                     color: dark ? const Color(0xFF352C28) : const Color(0xFFF0E3D7),
                   ),
                 ),
-                child: const Icon(Icons.chevron_left_rounded, size: 15, color: brandRed),
+                child: const Icon(Icons.chevron_left_rounded, size: 14, color: brandRed),
               ),
             ],
           ),
@@ -2409,8 +2414,14 @@ class _AddressRow extends StatelessWidget {
   final String label;
   final String value;
   final IconData icon;
+  final bool pill;
 
-  const _AddressRow({required this.label, required this.value, required this.icon});
+  const _AddressRow({
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.pill = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2425,15 +2436,26 @@ class _AddressRow extends StatelessWidget {
         Icon(icon, color: brandRed, size: 17),
         const SizedBox(width: 5),
         Flexible(
-          child: Text(
-            value,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.left,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w800,
-              color: cs.onSurface,
+          child: Container(
+            padding: pill
+                ? const EdgeInsets.symmetric(horizontal: 9, vertical: 4)
+                : EdgeInsets.zero,
+            decoration: pill
+                ? BoxDecoration(
+                    color: brandRed.withValues(alpha: .08),
+                    borderRadius: BorderRadius.circular(99),
+                  )
+                : null,
+            child: Text(
+              value,
+              maxLines: pill ? 1 : 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.left,
+              style: TextStyle(
+                fontSize: pill ? 10.5 : 12.5,
+                fontWeight: FontWeight.w800,
+                color: cs.onSurface,
+              ),
             ),
           ),
         ),
@@ -2765,7 +2787,7 @@ class _OffersBanner extends StatelessWidget {
                 right: 100,
                 top: 0,
                 bottom: 0,
-                width: 40,
+                width: 62,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -2778,7 +2800,7 @@ class _OffersBanner extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(right: 112, left: 14),
+                padding: const EdgeInsets.only(right: 140, left: 14),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
