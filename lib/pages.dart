@@ -661,7 +661,7 @@ class _OfferCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.only(left: 14, right: 158, top: 12, bottom: 12),
+            padding: const EdgeInsets.only(left: 62, right: 176, top: 10, bottom: 52),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -672,8 +672,8 @@ class _OfferCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 17,
-                    height: 1.25,
+                    fontSize: 16,
+                    height: 1.2,
                     fontWeight: FontWeight.w900,
                     color: dark ? const Color(0xFFF6EFE7) : const Color(0xFF2A1A17),
                   ),
@@ -685,53 +685,53 @@ class _OfferCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 10,
-                    height: 1.35,
+                    fontSize: 9.5,
+                    height: 1.3,
                     color: dark ? const Color(0xFFBBAFA4) : const Color(0xFF7C5A46),
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 4),
                 Text(
                   '${offer.price} ج.م',
                   textAlign: TextAlign.right,
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: 15,
                     fontWeight: FontWeight.w900,
                     color: brandRed,
                     height: 1.1,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Material(
-                    color: brandRed,
-                    borderRadius: BorderRadius.circular(99),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(99),
-                      onTap: onAdd,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Icon(Icons.shopping_cart_outlined, size: 15, color: Colors.white),
-                            SizedBox(width: 5),
-                            Text(
-                              'اطلب الآن',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ],
+              ],
+            ),
+          ),
+          Positioned(
+            left: 14,
+            bottom: 13,
+            child: Material(
+              color: brandRed,
+              borderRadius: BorderRadius.circular(99),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(99),
+                onTap: onAdd,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: const [
+                      Icon(Icons.shopping_cart_outlined, size: 15, color: Colors.white),
+                      SizedBox(width: 5),
+                      Text(
+                        'اطلب الآن',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
           Positioned(
