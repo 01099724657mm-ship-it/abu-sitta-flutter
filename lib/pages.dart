@@ -64,7 +64,7 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted || !_bannerCtrl.hasClients) return;
-      final next = (_bannerIdx + 1) % 3;
+      final next = (_bannerIdx + 1) % 4;
       _bannerCtrl.animateToPage(
         next,
         duration: const Duration(milliseconds: 450),
@@ -190,74 +190,73 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           const SizedBox(height: 14),
-          // Auto-Sliding Promo Carousel
-          SizedBox(
-            height: 178,
-            child: PageView(
-              controller: _bannerCtrl,
-              onPageChanged: (i) => setState(() => _bannerIdx = i),
-              children: [
-                _HeroSlide(
-                  title: 'أبو سته للحوم والدواجن',
-                  subtitle: 'تأسست ١٩٩٤ · ذبح يومي بإشراف إدارة سيد أبو ستة',
-                  tag: 'طازج يومياً',
-                  cta: 'تصفح اللحوم',
-                  image: 'assets/products/beef.jpg',
-                  gradient: dark
-                      ? [const Color(0xFF3A1216), espressoCard]
-                      : [brandRed, brandRedDeep],
-                  onTap: () => widget.goMenu(
-                    catalog.categories.firstWhere(
-                      (category) => category.contains('لحوم'),
-                      orElse: () => 'الكل',
-                    ),
-                  ),
+          // Auto-Sliding Promo Carousel (4 banners)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final bannerHeight = constraints.maxWidth * 1846 / 852;
+              return SizedBox(
+                height: bannerHeight.clamp(260.0, 520.0),
+                child: PageView.builder(
+                  controller: _bannerCtrl,
+                  onPageChanged: (i) => setState(() => _bannerIdx = i),
+                  itemCount: 4,
+                  itemBuilder: (_, i) {
+                    const images = [
+                      'assets/banners/b1.webp',
+                      'assets/banners/b2.webp',
+                      'assets/banners/b3.webp',
+                      'assets/banners/b4.webp',
+                    ];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(22),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              images[i],
+                              fit: BoxFit.contain,
+                              alignment: Alignment.center,
+                              errorBuilder: (_, __, ___) => Container(
+                                color: cs.surfaceContainerHighest,
+                                alignment: Alignment.center,
+                                child: Icon(Icons.image_outlined,
+                                    size: 44, color: cs.primary),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
-                _HeroSlide(
-                  title: 'حدّد ميعاد المندوب بنفسك',
-                  subtitle: 'توصيل سريع داخل أسيوط · ${catalog.deliveryFee == 0 ? "مجاني" : "${catalog.deliveryFee} ج.م"}',
-                  tag: 'توصيل أسيوط',
-                  cta: 'اختر الميعاد',
-                  image: 'assets/products/chicken_marinated.jpg',
-                  gradient: dark
-                      ? [const Color(0xFF2D2118), espressoCard]
-                      : [const Color(0xFF2B201B), charcoal],
-                  onTap: widget.onEditDelivery,
-                ),
-                _HeroSlide(
-                  title: 'اختيارات للشوي والعزائم',
-                  subtitle: 'تصفح اللحوم والمصنعات واختر تجهيز طلبك',
-                  tag: 'لحوم ومصنعات',
-                  cta: 'تصفح الأقسام',
-                  image: 'assets/products/kofta.jpg',
-                  gradient: dark
-                      ? [const Color(0xFF432D14), espressoCard]
-                      : [const Color(0xFF8E601E), const Color(0xFF5A3B10)],
-                  onTap: () => setState(
-                    () => _activeCategory = catalog.categories.firstWhere(
-                      (category) =>
-                          category.contains('مشويات') ||
-                          category.contains('كفتة'),
-                      orElse: () => 'الكل',
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              );
+            },
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(3, (i) {
+            children: List.generate(4, (i) {
               final active = _bannerIdx == i;
               return AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: active ? 20 : 6,
-                height: 6,
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                width: active ? 26 : 8,
+                height: 8,
                 decoration: BoxDecoration(
                   color: active ? cs.primary : cs.outlineVariant,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: active
+                      ? [
+                          BoxShadow(
+                            color: cs.primary.withValues(alpha: .35),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : null,
                 ),
               );
             }),
