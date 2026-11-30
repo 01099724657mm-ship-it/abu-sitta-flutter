@@ -1450,7 +1450,6 @@ class OrdersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 140),
       children: [
@@ -1507,7 +1506,14 @@ class OrdersPage extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.receipt_long_outlined, size: 52, color: cs.outlineVariant),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Image.asset(
+                      'assets/design/empty_orders.jpg',
+                      width: 210,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   Text('لا توجد طلبات بعد', style: TextStyle(fontWeight: FontWeight.w900, color: cs.onSurface)),
                   const SizedBox(height: 6),

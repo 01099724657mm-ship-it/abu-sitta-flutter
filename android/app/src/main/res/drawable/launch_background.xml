@@ -3,7 +3,7 @@
     <item android:drawable="@color/splash_background" />
     <item>
         <bitmap
-            android:gravity="center"
+            android:gravity="fill"
             android:src="@drawable/splash_image" />
     </item>
 </layer-list>

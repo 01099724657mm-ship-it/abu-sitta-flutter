@@ -1005,11 +1005,11 @@ class SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFFFBF7F1),
+      color: creamBg,
       alignment: Alignment.center,
       child: Image.asset(
-        'assets/splash/splash.webp',
-        fit: BoxFit.contain,
+        'assets/splash/welcome.jpg',
+        fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,
       ),

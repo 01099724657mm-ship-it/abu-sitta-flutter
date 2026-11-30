@@ -521,11 +521,8 @@ class WideProductCard extends StatelessWidget {
 }
 
 /* ------------------------------------------------------------------ */
-/* Bottom navigation                                                   */
+/* Bottom navigation — floating white pill, red active item            */
 /* ------------------------------------------------------------------ */
-
-const Color navTeal = Color(0xFF17494A);
-const Color navTealDark = Color(0xFF2E7D74);
 
 class BasitNavDestination {
   final IconData icon;
@@ -548,44 +545,43 @@ class BasitBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg = dark ? cs.surface : Colors.white;
-    final inactiveColor = dark ? const Color(0xFF9C948E) : const Color(0xFF9B9B9B);
+    final bg = dark ? espressoCard : Colors.white;
+    final inactiveColor = dark ? const Color(0xFFB7AAA0) : const Color(0xFF8C8C8C);
     final activeColor = dark ? brandRedLight : brandRed;
-    final labelActive = dark ? brandRedLight : brandRed;
 
-    return Material(
-      color: bg,
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),
       child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: cs.outlineVariant.withValues(alpha: .55))),
+          color: bg,
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(
+            color: dark ? const Color(0xFF352C28) : const Color(0xFFF1E4D3),
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: dark ? .35 : .06),
-              blurRadius: 14,
-              offset: const Offset(0, -3),
+              color: Colors.black.withValues(alpha: dark ? .38 : .09),
+              blurRadius: 22,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
-        child: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.only(top: 7, bottom: 7),
-          child: Row(
-            children: [
-              for (var i = 0; i < destinations.length; i++)
+        child: Row(
+          children: [
+            for (var i = 0; i < destinations.length; i++)
               Expanded(
                 child: _NavItem(
                   destination: destinations[i],
                   selected: i == index,
                   activeColor: activeColor,
-                  labelActive: labelActive,
                   inactiveColor: inactiveColor,
                   onTap: () => onSelect(i),
                 ),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -596,7 +592,6 @@ class _NavItem extends StatelessWidget {
   final BasitNavDestination destination;
   final bool selected;
   final Color activeColor;
-  final Color labelActive;
   final Color inactiveColor;
   final VoidCallback onTap;
 
@@ -604,7 +599,6 @@ class _NavItem extends StatelessWidget {
     required this.destination,
     required this.selected,
     required this.activeColor,
-    required this.labelActive,
     required this.inactiveColor,
     required this.onTap,
   });
@@ -613,21 +607,30 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(22),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: 2),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOut,
-              width: 46,
+              width: 50,
               height: 38,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: selected ? activeColor : Colors.transparent,
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: activeColor.withValues(alpha: .35),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : null,
               ),
               child: Icon(
                 selected ? destination.activeIcon : destination.icon,
@@ -642,10 +645,281 @@ class _NavItem extends StatelessWidget {
                 fontFamily: 'Cairo',
                 fontSize: 11,
                 fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
-                color: selected ? labelActive : inactiveColor,
+                color: selected ? activeColor : inactiveColor,
+              ),
+            ),
+            const SizedBox(height: 2),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              width: selected ? 16 : 0,
+              height: 2.5,
+              decoration: BoxDecoration(
+                color: activeColor,
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared shop building blocks                                         */
+/* ------------------------------------------------------------------ */
+
+/// Big red promotional banner with a product photo on one side.
+class ShopBanner extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String cta;
+  final String image;
+  final IconData? leadingIcon;
+  final VoidCallback? onTap;
+  final double height;
+
+  const ShopBanner({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.cta,
+    required this.image,
+    this.leadingIcon,
+    this.onTap,
+    this.height = 148,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Ink(
+          height: height,
+          decoration: const BoxDecoration(gradient: redGradient),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Opacity(
+                  opacity: .9,
+                  child: Image.asset(
+                    image,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.centerLeft,
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerRight,
+                      end: Alignment.centerLeft,
+                      colors: [
+                        brandRedDeep.withValues(alpha: .96),
+                        brandRed.withValues(alpha: .72),
+                        brandRed.withValues(alpha: .10),
+                      ],
+                      stops: const [0, .52, 1],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        height: 1.25,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      style: TextStyle(
+                        color: brandGoldSoft.withValues(alpha: .95),
+                        fontSize: 11.5,
+                        height: 1.4,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: brandGold,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (leadingIcon != null) ...[
+                            Icon(leadingIcon, size: 13, color: charcoal),
+                            const SizedBox(width: 4),
+                          ],
+                          Text(
+                            cta,
+                            style: const TextStyle(
+                              color: charcoal,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          const Icon(Icons.chevron_left_rounded, size: 15, color: charcoal),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Square department card with a photo, a title and a round arrow.
+class CategoryTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String image;
+  final VoidCallback onTap;
+  final double height;
+
+  const CategoryTile({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.image,
+    required this.onTap,
+    this.height = 96,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: height,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ProductImage(image: image, borderRadius: BorderRadius.zero),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerRight,
+                    end: Alignment.centerLeft,
+                    colors: [Color(0xE0140809), Color(0x00140809)],
+                    stops: [0, .85],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: const BoxDecoration(
+                        color: brandRed,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.chevron_left_rounded,
+                          color: Colors.white, size: 19),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: .82),
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small red ribbon that shows a real discount percentage.
+class DiscountRibbon extends StatelessWidget {
+  final int percent;
+  final bool large;
+
+  const DiscountRibbon({super.key, required this.percent, this.large = false});
+
+  @override
+  Widget build(BuildContext context) {
+    if (percent <= 0) return const SizedBox.shrink();
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: large ? 10 : 7,
+        vertical: large ? 6 : 3,
+      ),
+      decoration: const BoxDecoration(
+        color: brandRed,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(6),
+          bottomLeft: Radius.circular(6),
+          topRight: Radius.circular(2),
+          bottomRight: Radius.circular(2),
+        ),
+      ),
+      child: Text(
+        'خصم $percent%',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: large ? 11 : 9,
+          fontWeight: FontWeight.w900,
         ),
       ),
     );

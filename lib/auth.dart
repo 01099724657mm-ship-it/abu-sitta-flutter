@@ -159,55 +159,13 @@ class _AuthScreenState extends State<AuthScreen> {
                 ],
               ),
               const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  gradient: LinearGradient(
-                    colors: dark
-                        ? [const Color(0xFF2B1214), espressoCard]
-                        : [brandRed, brandRedDeep],
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: brandRed.withValues(alpha: dark ? .18 : .26),
-                      blurRadius: 24,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: creamBg,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: brandGoldSoft, width: 2),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: Image.asset('assets/icon/app_icon.png', width: 76, height: 76),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'أبو سته للحوم والدواجن',
-                      style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'إدارة / سيد أبو ستة · الميدوب، أسيوط',
-                      style: TextStyle(color: brandGoldSoft.withValues(alpha: .95), fontSize: 12.5, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'لحوم بلدية · دواجن طازجة يومياً · مصنعات بيتي',
-                      style: TextStyle(color: Colors.white.withValues(alpha: .82), fontSize: 11.5),
-                    ),
-                  ],
+              // Header taken from the supplied design screenshot, shown as-is.
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Image.asset(
+                  'assets/design/login_header.jpg',
+                  width: double.infinity,
+                  fit: BoxFit.cover,
                 ),
               ),
               const SizedBox(height: 20),
