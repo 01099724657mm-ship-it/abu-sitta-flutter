@@ -1008,7 +1008,7 @@ class SplashScreen extends StatelessWidget {
       color: const Color(0xFFFBF7F1),
       alignment: Alignment.center,
       child: Image.asset(
-        'assets/splash/splash.jpg',
+        'assets/splash/splash.webp',
         fit: BoxFit.contain,
         width: double.infinity,
         height: double.infinity,
