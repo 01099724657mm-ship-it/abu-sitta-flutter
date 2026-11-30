@@ -703,76 +703,17 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 13),
                     SizedBox(
                       height: 44,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _chips.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
-                        itemBuilder: (_, i) {
-                          final chip = _chips[i];
-                          final selected = i == 0;
-                          final dark = Theme.of(context).brightness == Brightness.dark;
-                          return Material(
-                            color: selected ? brandRed : (dark ? espressoSoft : Colors.white),
-                            borderRadius: BorderRadius.circular(16),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(16),
-                              onTap: () => widget.onOpenCategory(chip['category']!),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 13),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: selected
-                                        ? brandRed
-                                        : (dark
-                                            ? const Color(0xFF352C28)
-                                            : const Color(0xFFF1E5DA)),
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: dark ? .18 : .03),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  children: [
-                                    Text(
-                                      chip['label']!,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w900,
-                                        color: selected ? Colors.white : cs.onSurface,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    if ((chip['image'] ?? '').isNotEmpty)
-                                      ClipOval(
-                                        child: Image.asset(
-                                          chip['image']!,
-                                          width: 25,
-                                          height: 25,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => const Icon(
-                                            Icons.restaurant,
-                                            size: 18,
-                                            color: brandRed,
-                                          ),
-                                        ),
-                                      )
-                                    else
-                                      Icon(
-                                        Icons.ac_unit_rounded,
-                                        size: 19,
-                                        color: selected ? Colors.white : brandRed,
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < _chips.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 6),
+                            Expanded(child: _HomeChip(
+                              chip: _chips[i],
+                              selected: i == 0,
+                              onTap: () => widget.onOpenCategory(_chips[i]['category']!),
+                            )),
+                          ],
+                        ],
                       ),
                     ),
                     if (offers.isNotEmpty) ...[
@@ -954,6 +895,89 @@ class _HomeBanner extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeChip extends StatelessWidget {
+  final Map<String, String> chip;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _HomeChip({
+    required this.chip,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: selected ? brandRed : (dark ? espressoSoft : Colors.white),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          height: 44,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected
+                  ? brandRed
+                  : (dark ? const Color(0xFF352C28) : const Color(0xFFF1E5DA)),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: dark ? .18 : .03),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  chip['label']!,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w900,
+                    color: selected ? Colors.white : cs.onSurface,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                if ((chip['image'] ?? '').isNotEmpty)
+                  ClipOval(
+                    child: Image.asset(
+                      chip['image']!,
+                      width: 22,
+                      height: 22,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Icon(
+                        Icons.restaurant,
+                        size: 17,
+                        color: selected ? Colors.white : brandRed,
+                      ),
+                    ),
+                  )
+                else
+                  Icon(
+                    Icons.ac_unit_rounded,
+                    size: 17,
+                    color: selected ? Colors.white : brandRed,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
