@@ -34,6 +34,7 @@ class AbuSittaApp extends StatefulWidget {
 class _AbuSittaAppState extends State<AbuSittaApp> {
   late ThemeMode _theme;
   late ShopCatalog _catalog;
+  bool _showSplash = true;
   late bool _signedIn;
   late String _authMethod;
   late String _customerName;
@@ -56,6 +57,9 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
   void initState() {
     super.initState();
     _initNotifications();
+    Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _showSplash = false);
+    });
     _theme = ThemeMode.values.firstWhere(
       (m) => m.name == widget.prefs.getString('theme'),
       orElse: () => ThemeMode.system,
@@ -405,8 +409,10 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       themeMode: _theme,
       home: Directionality(
         textDirection: TextDirection.rtl,
-        child: !_signedIn
-            ? AuthScreen(
+        child: _showSplash
+            ? const SplashScreen()
+            : !_signedIn
+                ? AuthScreen(
                 theme: _theme,
                 onThemeChanged: setTheme,
                 onAuthenticated: completeAuth,
@@ -983,6 +989,29 @@ class _ShopHomeState extends State<ShopHome> {
           BasitNavDestination(Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'الطلبات'),
           BasitNavDestination(Icons.person_outline_rounded, Icons.person_rounded, 'حسابي'),
         ],
+      ),
+    );
+  }
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Splash screen (shown as-is on first open)                            */
+/* ------------------------------------------------------------------ */
+
+class SplashScreen extends StatelessWidget {
+  const SplashScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: const Color(0xFFFBF7F1),
+      alignment: Alignment.center,
+      child: Image.asset(
+        'assets/splash/splash.jpg',
+        fit: BoxFit.contain,
+        width: double.infinity,
+        height: double.infinity,
       ),
     );
   }
