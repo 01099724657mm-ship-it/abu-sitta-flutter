@@ -545,6 +545,8 @@ class BasitBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -560,12 +562,12 @@ class BasitBottomNav extends StatelessWidget {
               bottom: 0,
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFFEFC),
+                  color: cs.surface,
                   borderRadius: BorderRadius.circular(48),
-                  border: Border.all(color: const Color(0xFFE5E5E5), width: 1),
+                  border: Border.all(color: cs.outlineVariant, width: 1),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF343744).withValues(alpha: .17),
+                      color: Colors.black.withValues(alpha: dark ? .36 : .17),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                     ),
@@ -605,7 +607,9 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const inactiveColor = Color(0xFF666A73);
+    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final inactiveColor = cs.onSurfaceVariant;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -625,10 +629,12 @@ class _NavItem extends StatelessWidget {
                     height: 72,
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE7E7E7),
+                      color: dark ? espressoSoft : const Color(0xFFE7E7E7),
                       shape: BoxShape.circle,
-                      border:
-                          Border.all(color: const Color(0xFFB8B8B8), width: 1),
+                      border: Border.all(
+                        color: dark ? cs.outlineVariant : const Color(0xFFB8B8B8),
+                        width: 1,
+                      ),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x44000000),
@@ -638,8 +644,8 @@ class _NavItem extends StatelessWidget {
                       ],
                     ),
                     child: Container(
-                      decoration: const BoxDecoration(
-                        color: brandRed,
+                      decoration: BoxDecoration(
+                        color: dark ? cs.primary : brandRed,
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
@@ -660,11 +666,11 @@ class _NavItem extends StatelessWidget {
                     maxLines: 1,
                     textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Cairo',
                       fontSize: 14.5,
                       fontWeight: FontWeight.w900,
-                      color: brandRed,
+                      color: cs.primary,
                     ),
                   ),
                 ),
