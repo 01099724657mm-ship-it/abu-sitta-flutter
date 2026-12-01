@@ -66,10 +66,12 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       orElse: () => ThemeMode.system,
     );
     _catalog = _loadCachedCatalog();
+    _authMethod = widget.prefs.getString('authMethod') ?? 'guest';
+    // Signing in is mandatory: a stored "guest" session no longer opens the app.
     _signedIn = BasitBackend.isConfigured
         ? BasitBackend.client.auth.currentUser != null
-        : widget.prefs.getBool('signedIn') ?? false;
-    _authMethod = widget.prefs.getString('authMethod') ?? 'guest';
+        : (widget.prefs.getBool('signedIn') ?? false) &&
+            _authMethod != 'guest';
     _customerName = widget.prefs.getString('customerName') ?? '';
     _customerPhone = widget.prefs.getString('customerPhone') ?? '';
     _customerEmail = widget.prefs.getString('customerEmail') ?? '';
@@ -102,6 +104,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       }
     }
     _unreadAnnouncements = widget.prefs.getInt('unreadAnnouncements') ?? 0;
+    _hydrateFromSession();
     _syncCatalog(silent: true);
     if (BasitBackend.isConfigured) {
       _authSubscription =
@@ -130,6 +133,22 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     }
     _announcementTimer = Timer.periodic(
         const Duration(minutes: 1), (_) => _syncCatalog(silent: true));
+  }
+
+  Future<void> _hydrateFromSession() async {
+    if (!BasitBackend.isConfigured) return;
+    final user = BasitBackend.client.auth.currentUser;
+    if (user == null) return;
+    final meta = user.userMetadata ?? const {};
+    final name = (meta['full_name'] ?? meta['name'] ?? '').toString();
+    if (name.isNotEmpty) _customerName = name;
+    if ((user.phone ?? '').isNotEmpty) _customerPhone = user.phone!;
+    if ((user.email ?? '').isNotEmpty && _customerEmail.isEmpty) {
+      final email = user.email!;
+      _customerEmail =
+          email.endsWith('@phone.abusitta.app') ? '' : email;
+    }
+    if (mounted) setState(() {});
   }
 
   @override
@@ -445,6 +464,53 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
                               phone: phone, code: code);
                         },
                         onGoogle: BasitBackend.signInWithGoogle,
+                        onPhonePassword: ({
+                          required phone,
+                          required password,
+                          required name,
+                          required signUp,
+                        }) async {
+                          if (signUp) {
+                            final res = await BasitBackend
+                                .signUpWithPhonePassword(
+                              phone: phone,
+                              password: password,
+                              name: name,
+                            );
+                            if (res.session == null) {
+                              throw StateError(
+                                  'الحساب محتاج تفعيل — تواصل معانا');
+                            }
+                          } else {
+                            await BasitBackend.signInWithPhonePassword(
+                              phone: phone,
+                              password: password,
+                            );
+                          }
+                        },
+                        onEmailPassword: ({
+                          required email,
+                          required password,
+                          required name,
+                          required signUp,
+                        }) async {
+                          if (signUp) {
+                            final res = await BasitBackend.signUpWithEmail(
+                              email: email,
+                              password: password,
+                              name: name,
+                            );
+                            if (res.session == null) {
+                              throw StateError(
+                                  'تم إنشاء الحساب — افتح رسالة التفعيل في بريدك ثم سجّل الدخول');
+                            }
+                          } else {
+                            await BasitBackend.signInWithEmail(
+                              email: email,
+                              password: password,
+                            );
+                          }
+                        },
                       )
                     : ShopHome(
                         catalog: _catalog,

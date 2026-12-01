@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'theme.dart';
 
 class AuthResult {
-  final String method; // 'phone' | 'google' | 'guest'
+  final String method; // 'phone' | 'phone-password' | 'google' | 'email'
   final String name;
   final String phone;
   final String email;
@@ -16,6 +16,7 @@ class AuthResult {
   });
 }
 
+/// Sign-in / sign-up screen. Signing in is mandatory: there is no guest mode.
 class AuthScreen extends StatefulWidget {
   final ThemeMode theme;
   final ValueChanged<ThemeMode> onThemeChanged;
@@ -23,6 +24,18 @@ class AuthScreen extends StatefulWidget {
   final Future<void> Function(String phone) onSendPhoneOtp;
   final Future<void> Function(String phone, String code) onVerifyPhoneOtp;
   final Future<bool> Function() onGoogle;
+  final Future<void> Function({
+    required String phone,
+    required String password,
+    required String name,
+    required bool signUp,
+  }) onPhonePassword;
+  final Future<void> Function({
+    required String email,
+    required String password,
+    required String name,
+    required bool signUp,
+  }) onEmailPassword;
 
   const AuthScreen({
     super.key,
@@ -32,100 +45,225 @@ class AuthScreen extends StatefulWidget {
     required this.onSendPhoneOtp,
     required this.onVerifyPhoneOtp,
     required this.onGoogle,
+    required this.onPhonePassword,
+    required this.onEmailPassword,
   });
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
+enum _Method { phone, email }
+
 class _AuthScreenState extends State<AuthScreen> {
   final _nameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
+
+  _Method _method = _Method.phone;
+  bool _signUp = false;
   bool _awaitingOtp = false;
+  bool _busy = false;
+  bool _obscure = true;
+  bool _googleBusy = false;
 
   @override
   void dispose() {
     _nameCtrl.dispose();
     _phoneCtrl.dispose();
+    _passwordCtrl.dispose();
+    _emailCtrl.dispose();
     _otpCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _sendOtp() async {
-    final phone = _phoneCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
-    var normalized = phone;
-    if (normalized.startsWith('0')) normalized = '20${normalized.substring(1)}';
-    if (!normalized.startsWith('20') || normalized.length < 12) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ادخل رقم موبايل صحيح مكوّن من 11 رقم')),
-      );
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 4)),
+    );
+  }
+
+  String? _normalizedPhone() {
+    var digits = _phoneCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.startsWith('00')) digits = digits.substring(2);
+    if (digits.startsWith('0')) digits = '20${digits.substring(1)}';
+    if (digits.length < 10 || digits.length > 13) return null;
+    return digits;
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    if (_method == _Method.email) {
+      await _submitEmail();
       return;
     }
+    final phone = _normalizedPhone();
+    if (phone == null) {
+      _toast('ادخل رقم موبايل صحيح (١١ رقم يبدأ بـ 0)');
+      return;
+    }
+    if (_signUp && _nameCtrl.text.trim().isEmpty) {
+      _toast('اكتب اسمك عشان نجهز حسابك');
+      return;
+    }
+    if (_passwordCtrl.text.length < 6) {
+      _toast('كلمة المرور لازم ٦ حروف أو أرقام على الأقل');
+      return;
+    }
+    setState(() => _busy = true);
     try {
-      await widget.onSendPhoneOtp('+${normalized}');
+      await widget.onPhonePassword(
+        phone: '+$phone',
+        password: _passwordCtrl.text,
+        name: _nameCtrl.text.trim(),
+        signUp: _signUp,
+      );
+      if (!mounted) return;
+      widget.onAuthenticated(AuthResult(
+        method: 'phone-password',
+        name: _nameCtrl.text.trim(),
+        phone: '+$phone',
+        email: '',
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      _toast(_friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _submitEmail() async {
+    final email = _emailCtrl.text.trim();
+    if (!email.contains('@') || !email.contains('.')) {
+      _toast('اكتب بريد إلكتروني صحيح');
+      return;
+    }
+    if (_passwordCtrl.text.length < 6) {
+      _toast('كلمة المرور لازم ٦ حروف أو أرقام على الأقل');
+      return;
+    }
+    if (_signUp && _nameCtrl.text.trim().isEmpty) {
+      _toast('اكتب اسمك عشان نجهز حسابك');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await widget.onEmailPassword(
+        email: email,
+        password: _passwordCtrl.text,
+        name: _nameCtrl.text.trim(),
+        signUp: _signUp,
+      );
+      if (!mounted) return;
+      widget.onAuthenticated(AuthResult(
+        method: 'email',
+        name: _nameCtrl.text.trim(),
+        phone: '',
+        email: email,
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      _toast(_friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _sendOtp() async {
+    final phone = _normalizedPhone();
+    if (phone == null) {
+      _toast('ادخل رقم موبايل صحيح (١١ رقم يبدأ بـ 0)');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await widget.onSendPhoneOtp('+$phone');
       if (!mounted) return;
       setState(() {
         _awaitingOtp = true;
         _otpCtrl.clear();
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم إرسال رمز التحقق إلى رقمك')),
-      );
+      _toast('تم إرسال رمز التحقق إلى رقمك');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر إرسال رمز التحقق: ${e.toString()}')),
-      );
+      _toast(_friendlyError(e,
+          hint: 'الدخول برمز SMS يحتاج تفعيل خدمة الرسائل. استخدم كلمة المرور.'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _verifyPhone() async {
     final code = _otpCtrl.text.trim();
     if (code.length < 4) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ادخل رمز التحقق المكوّن من 4 أرقام')),
-      );
+      _toast('ادخل رمز التحقق المكوّن من 4 أرقام');
       return;
     }
-    var normalized = _phoneCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
-    if (normalized.startsWith('0')) normalized = '20${normalized.substring(1)}';
+    final phone = _normalizedPhone();
+    if (phone == null) return;
+    setState(() => _busy = true);
     try {
-      await widget.onVerifyPhoneOtp('+${normalized}', code);
+      await widget.onVerifyPhoneOtp('+$phone', code);
       if (!mounted) return;
-      final name = _nameCtrl.text.trim().isEmpty ? 'عميل أبو سته' : _nameCtrl.text.trim();
+      final name =
+          _nameCtrl.text.trim().isEmpty ? 'عميل أبو سته' : _nameCtrl.text.trim();
       widget.onAuthenticated(AuthResult(
         method: 'phone',
         name: name,
-        phone: '+${normalized}',
+        phone: '+$phone',
         email: '',
       ));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('رمز التحقق غير صحيح: ${e.toString()}')),
-      );
+      _toast('رمز التحقق غير صحيح أو منتهي');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _openGoogleSheet() async {
+  Future<void> _google() async {
+    if (_googleBusy) return;
+    setState(() => _googleBusy = true);
     try {
       await widget.onGoogle();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر فتح تسجيل Google: ${e.toString()}')),
-      );
+      _toast(_friendlyError(e,
+          hint: 'تسجيل Google غير مفعّل على الخادم حاليًا. استخدم رقمك وكلمة المرور.'));
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
     }
   }
 
-  void _skip() {
-    widget.onAuthenticated(const AuthResult(
-      method: 'guest',
-      name: 'زائر',
-      phone: '',
-      email: '',
-    ));
+  String _friendlyError(Object error, {String? hint}) {
+    final raw = error.toString();
+    if (raw.contains('Invalid login credentials')) {
+      return 'الرقم أو كلمة المرور غير صحيحة';
+    }
+    if (raw.contains('already registered') ||
+        raw.contains('already been registered') ||
+        raw.contains('User already exists')) {
+      return 'الرقم مسجّل بالفعل — سجّل الدخول بكلمة المرور';
+    }
+    if (raw.contains('Email not confirmed')) {
+      return 'الحساب يحتاج تأكيد. تواصل معانا لتفعيله.';
+    }
+    if (raw.contains('Password should be')) {
+      return 'كلمة المرور ضعيفة — استخدم ٦ حروف أو أرقام على الأقل';
+    }
+    if (raw.contains('For security purposes') ||
+        raw.contains('rate limit') ||
+        raw.contains('over_email_send_rate_limit')) {
+      return 'محاولات كتير، استنى دقيقة وجرب تاني';
+    }
+    if (raw.contains('backend_not_configured')) {
+      return 'الخدمة غير مهيأة على هذا الجهاز';
+    }
+    return hint ?? 'حصل خطأ: $raw';
   }
 
   @override
@@ -147,261 +285,387 @@ class _AuthScreenState extends State<AuthScreen> {
             colors: bg,
           ),
         ),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Header artwork supplied with the brand design.
-              Image.asset(
-                'assets/design/login_header.jpg',
-                width: double.infinity,
-                fit: BoxFit.fitWidth,
-                errorBuilder: (_, __, ___) => Container(
-                  height: 220,
-                  color: brandRedDeep,
-                ),
-              ),
-              Container(
-                margin: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-                decoration: BoxDecoration(
-                  color: dark ? espressoCard : const Color(0xFFFFFCF7),
-                  borderRadius: BorderRadius.circular(32),
-                  border: Border.all(
-                    color: dark ? const Color(0xFF5A4038) : const Color(0xFFE3BE79),
-                    width: 1.6,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: dark ? .35 : .22),
-                      blurRadius: 26,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 46,
-                        height: 3.5,
-                        decoration: BoxDecoration(
-                          color: brandRed,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      _awaitingOtp ? 'تأكيد رقم الموبايل' : 'أهلاً بك، سجّل دخولك',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w900,
-                        color: cs.onSurface,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      _awaitingOtp
-                          ? 'أدخل رمز التحقق المرسل إلى ${_phoneCtrl.text}'
-                          : 'سجل برقم الهاتف أو بحساب Google للطلب السريع وتتبع المندوب.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        height: 1.55,
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    if (!_awaitingOtp) ...[
-                      _AuthField(
-                        controller: _nameCtrl,
-                        hint: 'الاسم (اختياري)',
-                        icon: Icons.person_outline_rounded,
-                      ),
-                      const SizedBox(height: 11),
-                      _AuthField(
-                        controller: _phoneCtrl,
-                        hint: 'رقم الهاتف',
-                        icon: Icons.phone_android_outlined,
-                        keyboardType: TextInputType.phone,
-                        textDirection: TextDirection.ltr,
-                        suffix: '+20',
-                      ),
-                      const SizedBox(height: 16),
-                      Material(
-                        color: brandRed,
-                        borderRadius: BorderRadius.circular(15),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(15),
-                          onTap: _sendOtp,
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 15),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.sms_outlined, size: 19, color: Colors.white),
-                                SizedBox(width: 8),
-                                Text(
-                                  'تسجيل الدخول برقم الهاتف',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ] else ...[
-                      TextField(
-                        controller: _otpCtrl,
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        maxLength: 4,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 12,
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'رمز التحقق (4 أرقام)',
-                          counterText: '',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Material(
-                        color: brandRed,
-                        borderRadius: BorderRadius.circular(15),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(15),
-                          onTap: _verifyPhone,
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 15),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.verified_user_outlined, size: 19, color: Colors.white),
-                                SizedBox(width: 8),
-                                Text(
-                                  'تأكيد والدخول للمتجر',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => setState(() => _awaitingOtp = false),
-                        child: const Text('تغيير رقم الهاتف'),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(child: Divider(color: cs.outlineVariant)),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            'أو',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        Expanded(child: Divider(color: cs.outlineVariant)),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: _openGoogleSheet,
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        backgroundColor: dark ? espressoSoft : Colors.white,
-                        side: BorderSide(
-                          color: dark ? const Color(0xFF4A3A34) : const Color(0xFFEBDCC9),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CustomPaint(painter: _GoogleLogoPainter()),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'المتابعة بحساب Google',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              color: cs.onSurface,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 22),
-              Center(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: _skip,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'تخطي وتصفح المنتجات الآن',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: dark ? .9 : .96),
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 18,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 2),
-              if (!dark)
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Image.asset(
-                  'assets/design/login_footer.png',
+                  'assets/design/login_header.jpg',
                   width: double.infinity,
                   fit: BoxFit.fitWidth,
-                  errorBuilder: (_, __, ___) => const SizedBox(height: 60),
+                  errorBuilder: (_, __, ___) => Container(
+                    height: 200,
+                    alignment: Alignment.center,
+                    color: brandRedDeep,
+                    child: const Icon(Icons.storefront_rounded,
+                        color: Colors.white, size: 64),
+                  ),
                 ),
-              SizedBox(height: dark ? 24 + MediaQuery.of(context).padding.bottom : 0),
+                Container(
+                  margin: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+                  decoration: BoxDecoration(
+                    color: dark ? espressoCard : const Color(0xFFFFFCF7),
+                    borderRadius: BorderRadius.circular(32),
+                    border: Border.all(
+                      color: dark
+                          ? const Color(0xFF5A4038)
+                          : const Color(0xFFE3BE79),
+                      width: 1.6,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: dark ? .35 : .22),
+                        blurRadius: 26,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 46,
+                          height: 3.5,
+                          decoration: BoxDecoration(
+                            color: brandRed,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        _awaitingOtp
+                            ? 'تأكيد رقم الموبايل'
+                            : (_signUp
+                                ? 'إنشاء حساب في أبو سته'
+                                : 'أهلاً بك، سجّل دخولك'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w900,
+                          color: cs.onSurface,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        _awaitingOtp
+                            ? 'أدخل رمز التحقق المرسل إلى ${_phoneCtrl.text}'
+                            : 'لازم تسجّل دخول عشان تطلب وتتابع الأوردر. الدخول برقمك أو بحساب Google.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.55,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      if (!_awaitingOtp) ..._buildAuthForm(cs, dark),
+                      if (_awaitingOtp) ..._buildOtpForm(cs),
+                      if (!_awaitingOtp) ..._buildGoogle(cs, dark),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                if (!dark)
+                  Image.asset(
+                    'assets/design/login_footer.png',
+                    width: double.infinity,
+                    fit: BoxFit.fitWidth,
+                    errorBuilder: (_, __, ___) => const SizedBox(height: 40),
+                  ),
+                SizedBox(height: dark ? 24 + MediaQuery.of(context).padding.bottom : 8),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildAuthForm(ColorScheme cs, bool dark) {
+    return [
+      // Method switch: phone / email
+      Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: dark ? espressoSoft : const Color(0xFFF3E8D8),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            _methodTab('رقم الموبايل', _Method.phone, cs, dark),
+            _methodTab('بريد إلكتروني', _Method.email, cs, dark),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
+      if (_signUp) ...[
+        _AuthField(
+          controller: _nameCtrl,
+          hint: 'الاسم',
+          icon: Icons.person_outline_rounded,
+        ),
+        const SizedBox(height: 11),
+      ],
+      if (_method == _Method.phone)
+        _AuthField(
+          controller: _phoneCtrl,
+          hint: 'رقم الهاتف',
+          icon: Icons.phone_android_outlined,
+          keyboardType: TextInputType.phone,
+          textDirection: TextDirection.ltr,
+          suffix: '+20',
+        )
+      else
+        _AuthField(
+          controller: _emailCtrl,
+          hint: 'البريد الإلكتروني',
+          icon: Icons.mail_outline_rounded,
+          keyboardType: TextInputType.emailAddress,
+          textDirection: TextDirection.ltr,
+        ),
+      const SizedBox(height: 11),
+      _AuthField(
+        controller: _passwordCtrl,
+        hint: 'كلمة المرور',
+        icon: Icons.lock_outline_rounded,
+        obscure: _obscure,
+        textDirection: TextDirection.ltr,
+        suffixIcon: IconButton(
+          onPressed: () => setState(() => _obscure = !_obscure),
+          icon: Icon(
+            _obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+            size: 19,
+          ),
+        ),
+      ),
+      const SizedBox(height: 16),
+      _primaryButton(
+        label: _signUp ? 'إنشاء الحساب والدخول' : 'تسجيل الدخول',
+        icon: _signUp
+            ? Icons.person_add_alt_1_rounded
+            : Icons.login_rounded,
+        onTap: _busy ? null : _submit,
+        busy: _busy,
+      ),
+      const SizedBox(height: 8),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            _signUp ? 'عندك حساب بالفعل؟' : 'معندكش حساب؟',
+            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+          ),
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                      _signUp = !_signUp;
+                      _awaitingOtp = false;
+                    }),
+            child: Text(
+              _signUp ? 'سجّل دخول' : 'أنشئ حساب جديد',
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w900,
+                color: brandRed,
+              ),
+            ),
+          ),
+        ],
+      ),
+      if (_method == _Method.phone && !_signUp)
+        Center(
+          child: TextButton.icon(
+            onPressed: _busy ? null : _sendOtp,
+            icon: const Icon(Icons.sms_outlined, size: 17),
+            label: const Text(
+              'الدخول برمز SMS بدل كلمة المرور',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  Widget _methodTab(String label, _Method method, ColorScheme cs, bool dark) {
+    final active = _method == method;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() {
+          _method = method;
+          _awaitingOtp = false;
+        }),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: active
+                ? (dark ? espressoCard : Colors.white)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(11),
+            boxShadow: active
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: .12),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w900,
+              color: active ? brandRed : cs.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildOtpForm(ColorScheme cs) {
+    return [
+      TextField(
+        controller: _otpCtrl,
+        keyboardType: TextInputType.number,
+        textAlign: TextAlign.center,
+        maxLength: 6,
+        style: const TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 10,
+        ),
+        decoration: const InputDecoration(
+          labelText: 'رمز التحقق',
+          counterText: '',
+        ),
+      ),
+      const SizedBox(height: 8),
+      _primaryButton(
+        label: 'تأكيد والدخول للمتجر',
+        icon: Icons.verified_user_outlined,
+        onTap: _busy ? null : _verifyPhone,
+        busy: _busy,
+      ),
+      TextButton(
+        onPressed: () => setState(() => _awaitingOtp = false),
+        child: const Text('رجوع',
+            style: TextStyle(fontWeight: FontWeight.w800)),
+      ),
+    ];
+  }
+
+  List<Widget> _buildGoogle(ColorScheme cs, bool dark) {
+    return [
+      const SizedBox(height: 14),
+      Row(
+        children: [
+          Expanded(child: Divider(color: cs.outlineVariant)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              'أو',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(child: Divider(color: cs.outlineVariant)),
+        ],
+      ),
+      const SizedBox(height: 12),
+      OutlinedButton(
+        onPressed: _googleBusy ? null : _google,
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          backgroundColor: dark ? espressoSoft : Colors.white,
+          side: BorderSide(
+            color: dark ? const Color(0xFF4A3A34) : const Color(0xFFEBDCC9),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (_googleBusy)
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else
+              const SizedBox(
+                width: 20,
+                height: 20,
+                child: CustomPaint(painter: _GoogleLogoPainter()),
+              ),
+            const SizedBox(width: 10),
+            Text(
+              'المتابعة بحساب Google',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                color: cs.onSurface,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  Widget _primaryButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback? onTap,
+    required bool busy,
+  }) {
+    return Material(
+      color: brandRed,
+      borderRadius: BorderRadius.circular(15),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(15),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 15),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (busy)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              else
+                Icon(icon, size: 19, color: Colors.white),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
             ],
           ),
         ),
@@ -417,6 +681,8 @@ class _AuthField extends StatelessWidget {
   final TextInputType? keyboardType;
   final TextDirection? textDirection;
   final String? suffix;
+  final Widget? suffixIcon;
+  final bool obscure;
 
   const _AuthField({
     required this.controller,
@@ -425,34 +691,43 @@ class _AuthField extends StatelessWidget {
     this.keyboardType,
     this.textDirection,
     this.suffix,
+    this.suffixIcon,
+    this.obscure = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final cs = Theme.of(context).colorScheme;
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
+      obscureText: obscure,
       textDirection: textDirection,
+      textAlign: textDirection == TextDirection.ltr
+          ? TextAlign.left
+          : TextAlign.right,
+      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
       decoration: InputDecoration(
         hintText: hint,
+        prefixIcon: Icon(icon, size: 20),
+        suffixIcon: suffixIcon ??
+            (suffix == null
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(right: 14, left: 6),
+                    child: Text(
+                      suffix!,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13,
+                      ),
+                    ),
+                  )),
         filled: true,
-        fillColor: dark ? espressoSoft : const Color(0xFFFBF2E6),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-        prefixIcon: Icon(icon, size: 20, color: cs.onSurfaceVariant),
-        suffixText: suffix,
-        suffixStyle: const TextStyle(fontWeight: FontWeight.w900, color: brandRed),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(
-            color: dark ? const Color(0xFF3B302A) : const Color(0xFFEFE0CE),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: brandRed, width: 1.4),
-        ),
+        fillColor:
+            dark ? espressoSoft : const Color(0xFFFAF2E7),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       ),
     );
   }
@@ -463,31 +738,44 @@ class _GoogleLogoPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width;
-    final center = Offset(s / 2, s / 2);
-    final radius = s * 0.42;
-    final stroke = s * 0.19;
-    final rect = Rect.fromCircle(center: center, radius: radius);
+    final rect = Offset.zero & size;
+    final center = rect.center;
+    final radius = size.width / 2;
+    final stroke = size.width * .22;
 
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.butt;
+    final paints = <Color, double>{
+      const Color(0xFF4285F4): 0.0,
+      const Color(0xFF34A853): 0.25,
+      const Color(0xFFFBBC05): 0.5,
+      const Color(0xFFEA4335): 0.75,
+    };
 
-    paint.color = const Color(0xFFEA4335);
-    canvas.drawArc(rect, -2.55, 1.85, false, paint);
-    paint.color = const Color(0xFFFBBC05);
-    canvas.drawArc(rect, 2.35, 1.38, false, paint);
-    paint.color = const Color(0xFF34A853);
-    canvas.drawArc(rect, 0.72, 1.65, false, paint);
-    paint.color = const Color(0xFF4285F4);
-    canvas.drawArc(rect, -0.1, 0.85, false, paint);
+    var start = -1.4;
+    paints.forEach((color, sweepStart) {
+      final paint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.butt;
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius - stroke / 2),
+        start + sweepStart * 6.283,
+        6.283 * .25,
+        false,
+        paint,
+      );
+    });
 
-    final barPaint = Paint()
-      ..color = const Color(0xFF4285F4)
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(s * 0.52, s * 0.5), Offset(s * 0.9, s * 0.5), barPaint);
+    final barPaint = Paint()..color = const Color(0xFF4285F4);
+    canvas.drawRect(
+      Rect.fromLTWH(
+        center.dx,
+        center.dy - stroke / 2,
+        radius - stroke / 2,
+        stroke,
+      ),
+      barPaint,
+    );
   }
 
   @override

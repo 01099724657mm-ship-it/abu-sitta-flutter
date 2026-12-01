@@ -6,6 +6,11 @@ class BasitBackend {
   static const _anonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
   static const _branchId = String.fromEnvironment('BASIT_BRANCH_ID');
 
+  /// Domain used to turn a phone number into an email-style account, so that
+  /// customers can sign in with their number + a password even when SMS
+  /// delivery is not set up on the backend.
+  static const _phoneAccountDomain = 'phone.abusitta.app';
+
   static bool get isConfigured =>
       _url.startsWith('https://') &&
       _anonKey.isNotEmpty &&
@@ -26,6 +31,14 @@ class BasitBackend {
 
   static String get branchId => _branchId;
 
+  static bool get hasSession => client.auth.currentUser != null;
+
+  /// +201012345678 -> p201012345678@phone.abusitta.app
+  static String phoneEmail(String phone) {
+    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    return 'p$digits@$_phoneAccountDomain';
+  }
+
   static Future<Map<String, dynamic>> loadCatalog() async {
     if (!isConfigured) throw StateError('backend_not_configured');
     final result =
@@ -35,6 +48,7 @@ class BasitBackend {
     throw StateError('invalid_catalog_response');
   }
 
+  // ---------------------------------------------------------------- phone OTP
   static Future<void> sendPhoneOtp(String phone) async {
     if (!isConfigured) throw StateError('backend_not_configured');
     await client.auth.signInWithOtp(phone: phone);
@@ -52,6 +66,59 @@ class BasitBackend {
     );
   }
 
+  // ------------------------------------------------------- phone + password
+  static Future<AuthResponse> signInWithPhonePassword({
+    required String phone,
+    required String password,
+  }) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    return client.auth.signInWithPassword(
+      email: phoneEmail(phone),
+      password: password,
+    );
+  }
+
+  static Future<AuthResponse> signUpWithPhonePassword({
+    required String phone,
+    required String password,
+    required String name,
+  }) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    return client.auth.signUp(
+      email: phoneEmail(phone),
+      password: password,
+      data: {'full_name': name, 'phone': phone},
+    );
+  }
+
+  // -------------------------------------------------------------- email auth
+  static Future<AuthResponse> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    return client.auth.signInWithPassword(email: email, password: password);
+  }
+
+  static Future<AuthResponse> signUpWithEmail({
+    required String email,
+    required String password,
+    required String name,
+  }) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    return client.auth.signUp(
+      email: email,
+      password: password,
+      data: {'full_name': name},
+    );
+  }
+
+  static Future<void> resetPassword(String email) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    await client.auth.resetPasswordForEmail(email);
+  }
+
+  // ------------------------------------------------------------------ Google
   static Future<bool> signInWithGoogle() async {
     if (!isConfigured) throw StateError('backend_not_configured');
     return client.auth.signInWithOAuth(
@@ -60,6 +127,19 @@ class BasitBackend {
     );
   }
 
+  static Future<void> updateProfile({String? name, String? phone}) async {
+    if (!isConfigured || client.auth.currentUser == null) return;
+    await client.auth.updateUser(
+      UserAttributes(
+        data: {
+          if (name != null && name.isNotEmpty) 'full_name': name,
+          if (phone != null && phone.isNotEmpty) 'phone': phone,
+        },
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ orders
   static Future<String> placeOrder({
     required String zoneId,
     required String slotId,

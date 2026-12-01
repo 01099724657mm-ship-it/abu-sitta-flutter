@@ -2154,7 +2154,35 @@ class _SettingsPageState extends State<SettingsPage> {
     final border = cs.outlineVariant;
     final iconSurface = cs.surfaceContainerHighest;
     final digits = widget.catalog.phone.replaceAll(RegExp(r'[^0-9]'), '');
-    final guest = widget.customerName.isEmpty || widget.customerName == 'زائر';
+    final guest = widget.authMethod == 'guest';
+    final displayName = widget.customerName.isNotEmpty
+        ? widget.customerName
+        : (widget.customerPhone.isNotEmpty
+            ? widget.customerPhone
+            : (widget.customerEmail.isNotEmpty
+                ? widget.customerEmail
+                : 'عميل أبو سته'));
+
+    Future<void> _confirmSignOut(BuildContext context) async {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('تسجيل الخروج'),
+          content: const Text('هتخرج من حسابك وهتحتاج تسجّل دخول تاني عشان تطلب.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('خروج'),
+            ),
+          ],
+        ),
+      );
+      if (ok == true) widget.onOpenAuth();
+    }
     Widget menuGroup(List<Widget> children) => Container(
           margin: const EdgeInsets.only(bottom: 14),
           decoration: BoxDecoration(
@@ -2320,12 +2348,14 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              guest ? 'حساب زائر' : widget.customerName,
+                              displayName,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 23,
                                 fontWeight: FontWeight.w900,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                             InkWell(
                               onTap: _showAccountDetails,
@@ -2333,9 +2363,11 @@ class _SettingsPageState extends State<SettingsPage> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    widget.customerPhone.isEmpty
-                                        ? 'سجّل الدخول لإضافة رقمك'
-                                        : widget.customerPhone,
+                                    widget.customerPhone.isNotEmpty
+                                        ? widget.customerPhone
+                                        : (widget.customerEmail.isNotEmpty
+                                            ? widget.customerEmail
+                                            : 'أضف رقمك'),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 17,
@@ -2557,9 +2589,9 @@ class _SettingsPageState extends State<SettingsPage> {
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: OutlinedButton.icon(
-                            onPressed: widget.onOpenAuth,
-                            icon: const Icon(Icons.switch_account_rounded),
-                            label: const Text('تبديل الحساب'),
+                            onPressed: () => _confirmSignOut(context),
+                            icon: const Icon(Icons.logout_rounded),
+                            label: const Text('تسجيل الخروج'),
                           ),
                         ),
                       Container(
