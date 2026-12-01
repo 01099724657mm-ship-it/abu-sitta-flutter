@@ -75,7 +75,9 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     _customerEmail = widget.prefs.getString('customerEmail') ?? '';
     _address = widget.prefs.getString('address') ?? '';
     _selectedSlot = widget.prefs.getString('selectedSlot') ??
-        (_catalog.deliverySlots.isNotEmpty ? _catalog.deliverySlots.first : 'أقرب وقت');
+        (_catalog.deliverySlots.isNotEmpty
+            ? _catalog.deliverySlots.first
+            : 'أقرب وقت');
     _lastSynced = widget.prefs.getString('lastSynced') ?? '';
     _favorites = (widget.prefs.getStringList('favorites') ?? []).toSet();
 
@@ -89,8 +91,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
         _orders = [];
       }
     }
-    final storedAnnouncements =
-        widget.prefs.getString('announcements');
+    final storedAnnouncements = widget.prefs.getString('announcements');
     if (storedAnnouncements != null && storedAnnouncements.isNotEmpty) {
       try {
         _announcements = (jsonDecode(storedAnnouncements) as List<dynamic>)
@@ -100,8 +101,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
         _announcements = [];
       }
     }
-    _unreadAnnouncements =
-        widget.prefs.getInt('unreadAnnouncements') ?? 0;
+    _unreadAnnouncements = widget.prefs.getInt('unreadAnnouncements') ?? 0;
     _syncCatalog(silent: true);
     if (BasitBackend.isConfigured) {
       _authSubscription =
@@ -128,8 +128,8 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
         ));
       });
     }
-    _announcementTimer =
-        Timer.periodic(const Duration(minutes: 1), (_) => _syncCatalog(silent: true));
+    _announcementTimer = Timer.periodic(
+        const Duration(minutes: 1), (_) => _syncCatalog(silent: true));
   }
 
   @override
@@ -147,7 +147,8 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
         final url = response.payload;
         if (url != null && url.isNotEmpty) {
           final uri = Uri.tryParse(url);
-          if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
+          if (uri != null)
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
         }
       },
     );
@@ -176,14 +177,16 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
         .toList();
     if (items.isEmpty) return;
 
-    final encoded = jsonEncode(items.map((a) => {
-          'id': a.id,
-          'title': a.title,
-          'body': a.body,
-          'createdAt': a.createdAt,
-          'postUrl': a.postUrl,
-          'image': a.image,
-        }).toList());
+    final encoded = jsonEncode(items
+        .map((a) => {
+              'id': a.id,
+              'title': a.title,
+              'body': a.body,
+              'createdAt': a.createdAt,
+              'postUrl': a.postUrl,
+              'image': a.image,
+            })
+        .toList());
     await widget.prefs.setString('announcements', encoded);
 
     final previousSeen = widget.prefs.getString('lastSeenAnnouncement');
@@ -230,7 +233,8 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     setState(() => _syncing = true);
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     try {
-      final uri = Uri.parse('$remoteCatalogUrl?t=${DateTime.now().millisecondsSinceEpoch}');
+      final uri = Uri.parse(
+          '$remoteCatalogUrl?t=${DateTime.now().millisecondsSinceEpoch}');
       final req = await client.getUrl(uri);
       final res = await req.close().timeout(const Duration(seconds: 10));
       if (res.statusCode == 200) {
@@ -343,7 +347,9 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       date: nowLabel(),
       items: lines
           .map((l) => OrderItem(
-                l.option.isEmpty ? l.product.name : '${l.product.name} (${l.option})',
+                l.option.isEmpty
+                    ? l.product.name
+                    : '${l.product.name} (${l.option})',
                 l.product.category,
                 l.qty,
                 l.unitPrice,
@@ -362,7 +368,8 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       step: 0,
     );
     setState(() => _orders.insert(0, record));
-    widget.prefs.setString('orders', jsonEncode(_orders.map((o) => o.toJson()).toList()));
+    widget.prefs.setString(
+        'orders', jsonEncode(_orders.map((o) => o.toJson()).toList()));
     return record;
   }
 
@@ -373,7 +380,8 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
         _orders[idx] = _orders[idx].copyWith(step: nextStep.clamp(0, 3));
       }
     });
-    widget.prefs.setString('orders', jsonEncode(_orders.map((o) => o.toJson()).toList()));
+    widget.prefs.setString(
+        'orders', jsonEncode(_orders.map((o) => o.toJson()).toList()));
   }
 
   void clearOrders() {
@@ -416,51 +424,54 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
             statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
             statusBarBrightness: dark ? Brightness.dark : Brightness.light,
             systemNavigationBarColor: dark ? espressoBg : creamBg,
-            systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
-            systemNavigationBarDividerColor: dark ? espressoSoft : const Color(0xFFEFE2D2),
+            systemNavigationBarIconBrightness:
+                dark ? Brightness.light : Brightness.dark,
+            systemNavigationBarDividerColor:
+                dark ? espressoSoft : const Color(0xFFEFE2D2),
             systemNavigationBarContrastEnforced: false,
           ),
           child: Directionality(
             textDirection: TextDirection.rtl,
             child: _showSplash
-            ? const SplashScreen()
-            : !_signedIn
-                ? AuthScreen(
-                theme: _theme,
-                onThemeChanged: setTheme,
-                onAuthenticated: completeAuth,
-                onSendPhoneOtp: BasitBackend.sendPhoneOtp,
-                onVerifyPhoneOtp: (phone, code) async {
-                  await BasitBackend.verifyPhoneOtp(phone: phone, code: code);
-                },
-                onGoogle: BasitBackend.signInWithGoogle,
-              )
-            : ShopHome(
-                catalog: _catalog,
-                theme: _theme,
-                authMethod: _authMethod,
-                customerName: _customerName,
-                customerPhone: _customerPhone,
-                customerEmail: _customerEmail,
-                address: _address,
-                selectedSlot: _selectedSlot,
-                lastSynced: _lastSynced,
-                syncing: _syncing,
-                favorites: _favorites,
-                orders: _orders,
-                announcements: _announcements,
-                unreadAnnouncements: _unreadAnnouncements,
-                onMarkAnnouncementsRead: markAnnouncementsRead,
-                onThemeChanged: setTheme,
-                onSaveDelivery: saveDelivery,
-                onToggleFavorite: toggleFavorite,
-                onCreateOrder: addOrder,
-                onPlaceServerOrder: placeServerOrder,
-                onAdvanceOrder: advanceOrderStep,
-                onClearOrders: clearOrders,
-                onSyncCatalog: () => _syncCatalog(silent: false),
-                onOpenAuth: reopenAuth,
-              ),
+                ? const SplashScreen()
+                : !_signedIn
+                    ? AuthScreen(
+                        theme: _theme,
+                        onThemeChanged: setTheme,
+                        onAuthenticated: completeAuth,
+                        onSendPhoneOtp: BasitBackend.sendPhoneOtp,
+                        onVerifyPhoneOtp: (phone, code) async {
+                          await BasitBackend.verifyPhoneOtp(
+                              phone: phone, code: code);
+                        },
+                        onGoogle: BasitBackend.signInWithGoogle,
+                      )
+                    : ShopHome(
+                        catalog: _catalog,
+                        theme: _theme,
+                        authMethod: _authMethod,
+                        customerName: _customerName,
+                        customerPhone: _customerPhone,
+                        customerEmail: _customerEmail,
+                        address: _address,
+                        selectedSlot: _selectedSlot,
+                        lastSynced: _lastSynced,
+                        syncing: _syncing,
+                        favorites: _favorites,
+                        orders: _orders,
+                        announcements: _announcements,
+                        unreadAnnouncements: _unreadAnnouncements,
+                        onMarkAnnouncementsRead: markAnnouncementsRead,
+                        onThemeChanged: setTheme,
+                        onSaveDelivery: saveDelivery,
+                        onToggleFavorite: toggleFavorite,
+                        onCreateOrder: addOrder,
+                        onPlaceServerOrder: placeServerOrder,
+                        onAdvanceOrder: advanceOrderStep,
+                        onClearOrders: clearOrders,
+                        onSyncCatalog: () => _syncCatalog(silent: false),
+                        onOpenAuth: reopenAuth,
+                      ),
           ),
         );
       }),
@@ -531,9 +542,9 @@ class ShopHome extends StatefulWidget {
     required this.syncing,
     required this.favorites,
     required this.orders,
-      required this.announcements,
-      required this.unreadAnnouncements,
-      required this.onMarkAnnouncementsRead,
+    required this.announcements,
+    required this.unreadAnnouncements,
+    required this.onMarkAnnouncementsRead,
     required this.onThemeChanged,
     required this.onSaveDelivery,
     required this.onToggleFavorite,
@@ -565,17 +576,50 @@ class _ShopHomeState extends State<ShopHome> {
     return map;
   }
 
+  double get _cartWeightKg => _cart.fold<double>(0, (total, line) {
+        final each = selectedProductWeightKg(line.product.unit, line.option);
+        return total + (each == null ? 0 : each * line.qty);
+      });
+
   void addToCart(Product p, {int qty = 1, String option = '', int? unitPrice}) {
     final key = option.isEmpty ? p.name : '${p.name} ($option)';
+    final existingIndex = _cart.indexWhere((line) => line.key == key);
+    final existingQty = existingIndex < 0 ? 0 : _cart[existingIndex].qty;
+    final eachWeight = selectedProductWeightKg(p.unit, option);
+    final otherWeight = _cart.fold<double>(0, (total, line) {
+      if (line.key == key) return total;
+      final each = selectedProductWeightKg(line.product.unit, line.option);
+      return total + (each == null ? 0 : each * line.qty);
+    });
+    final maxLineQty = eachWeight == null
+        ? maxOrderUnits
+        : ((maxOrderWeightKg - otherWeight) / eachWeight)
+            .floor()
+            .clamp(0, maxOrderUnits * 4)
+            .toInt();
+    final acceptedQty =
+        qty.clamp(0, (maxLineQty - existingQty).clamp(0, maxLineQty)).toInt();
+    if (acceptedQty == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('وصلت السلة للحد الأقصى: ٣٠٬٠٠٠ كجم')),
+      );
+      return;
+    }
     setState(() {
-      final i = _cart.indexWhere((l) => l.key == key);
-      if (i >= 0) {
-        _cart[i].qty += qty;
+      if (existingIndex >= 0) {
+        _cart[existingIndex].qty += acceptedQty;
       } else {
-        _cart.add(CartLine(p, qty, option: option, unitPrice: unitPrice));
+        _cart.add(
+            CartLine(p, acceptedQty, option: option, unitPrice: unitPrice));
       }
     });
     _changed();
+    if (acceptedQty < qty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('تم ضبط الكمية عند الحد الأقصى المسموح به')),
+      );
+    }
   }
 
   void changeProductQty(Product p, int delta) {
@@ -589,11 +633,30 @@ class _ShopHomeState extends State<ShopHome> {
   }
 
   void changeCartLineQty(CartLine line, int delta) {
+    final index = _cart.indexOf(line);
+    if (index < 0) return;
+    final eachWeight = selectedProductWeightKg(line.product.unit, line.option);
+    final otherWeight = _cart.fold<double>(0, (total, current) {
+      if (identical(current, line)) return total;
+      final each =
+          selectedProductWeightKg(current.product.unit, current.option);
+      return total + (each == null ? 0 : each * current.qty);
+    });
+    final maxLineQty = eachWeight == null
+        ? maxOrderUnits
+        : ((maxOrderWeightKg - otherWeight) / eachWeight)
+            .floor()
+            .clamp(0, maxOrderUnits * 4)
+            .toInt();
+    if (delta > 0 && line.qty + delta > maxLineQty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('الحد الأقصى للطلب ٣٠٬٠٠٠ كجم')),
+      );
+      return;
+    }
     setState(() {
-      final i = _cart.indexOf(line);
-      if (i < 0) return;
-      _cart[i].qty += delta;
-      if (_cart[i].qty <= 0) _cart.removeAt(i);
+      _cart[index].qty += delta;
+      if (_cart[index].qty <= 0) _cart.removeAt(index);
     });
     _changed();
   }
@@ -615,6 +678,9 @@ class _ShopHomeState extends State<ShopHome> {
       builder: (_) => ProductSheet(
         product: p,
         isFavorite: widget.favorites.contains(p.name),
+        remainingOrderWeightKg: (maxOrderWeightKg - _cartWeightKg)
+            .clamp(0, maxOrderWeightKg)
+            .toDouble(),
         onFavorite: () => widget.onToggleFavorite(p.name),
         onAdd: (prod, {int qty = 1, String option = '', int? unitPrice}) {
           addToCart(prod, qty: qty, option: option, unitPrice: unitPrice);
@@ -694,9 +760,9 @@ class _ShopHomeState extends State<ShopHome> {
         }
       } else {
         final offer = widget.catalog.offers.cast<Offer?>().firstWhere(
-          (o) => o != null && item.name == o.name,
-          orElse: () => null,
-        );
+              (o) => o != null && item.name == o.name,
+              orElse: () => null,
+            );
         if (offer != null) {
           currentProduct = Product(
             id: offer.id,
@@ -714,12 +780,15 @@ class _ShopHomeState extends State<ShopHome> {
         continue;
       }
       addToCart(currentProduct,
-          qty: item.qty.clamp(1, 99).toInt(), option: option);
+          qty: item.qty.clamp(1, maxOrderUnits * 4).toInt(),
+          option: option,
+          unitPrice: productPriceForSelection(currentProduct, option));
       added++;
     }
     if (added == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('منتجات الطلب السابق لم تعد متاحة حالياً')),
+        const SnackBar(
+            content: Text('منتجات الطلب السابق لم تعد متاحة حالياً')),
       );
       return;
     }
@@ -829,12 +898,14 @@ class _ShopHomeState extends State<ShopHome> {
                 ...widget.announcements.take(20).map((a) => Card(
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
                         leading: const CircleAvatar(
                           child: Icon(Icons.campaign_outlined),
                         ),
                         title: Text(a.title,
-                            style: const TextStyle(fontWeight: FontWeight.w900)),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w900)),
                         subtitle: Text(
                           [a.body, a.createdAt]
                               .where((v) => v.isNotEmpty)
@@ -844,7 +915,8 @@ class _ShopHomeState extends State<ShopHome> {
                         onTap: () async {
                           final uri = Uri.tryParse(a.postUrl);
                           if (uri != null) {
-                            await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            await launchUrl(uri,
+                                mode: LaunchMode.externalApplication);
                           }
                         },
                       ),
@@ -963,29 +1035,40 @@ class _ShopHomeState extends State<ShopHome> {
                   onTap: _openCart,
                   borderRadius: BorderRadius.circular(18),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 13),
                     child: Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: .2),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             '$_count',
-                            style: TextStyle(color: cs.onPrimary, fontWeight: FontWeight.w900, fontSize: 13),
+                            style: TextStyle(
+                                color: cs.onPrimary,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Text(
                           'عرض السلة وتأكيد الطلب',
-                          style: TextStyle(color: cs.onPrimary, fontWeight: FontWeight.w900, fontSize: 14),
+                          style: TextStyle(
+                              color: cs.onPrimary,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 14),
                         ),
                         const Spacer(),
                         Text(
                           '$_subtotal ج.م',
-                          style: TextStyle(color: cs.onPrimary, fontWeight: FontWeight.w900, fontSize: 16),
+                          style: TextStyle(
+                              color: cs.onPrimary,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16),
                         ),
                       ],
                     ),
@@ -999,16 +1082,19 @@ class _ShopHomeState extends State<ShopHome> {
         index: _index,
         onSelect: (i) => setState(() => _index = i),
         destinations: const [
-          BasitNavDestination(Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
-          BasitNavDestination(Icons.confirmation_number_outlined, Icons.confirmation_number_rounded, 'العروض'),
-          BasitNavDestination(Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'الطلبات'),
-          BasitNavDestination(Icons.person_outline_rounded, Icons.person_rounded, 'حسابي'),
+          BasitNavDestination(
+              Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
+          BasitNavDestination(Icons.confirmation_number_outlined,
+              Icons.confirmation_number_rounded, 'العروض'),
+          BasitNavDestination(Icons.receipt_long_outlined,
+              Icons.receipt_long_rounded, 'الطلبات'),
+          BasitNavDestination(
+              Icons.person_outline_rounded, Icons.person_rounded, 'حسابي'),
         ],
       ),
     );
   }
 }
-
 
 /* ------------------------------------------------------------------ */
 /* Splash screen (shown as-is on first open)                            */

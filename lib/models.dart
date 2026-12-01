@@ -25,7 +25,10 @@ class Announcement {
         title: (j['title'] ?? 'جديد من أبو سته').toString(),
         body: (j['body'] ?? '').toString(),
         createdAt: (j['createdAt'] ?? '').toString(),
-        postUrl: (j['postUrl'] ?? j['facebookUrl'] ?? 'https://www.facebook.com/share/1EuhjjjeBj/').toString(),
+        postUrl: (j['postUrl'] ??
+                j['facebookUrl'] ??
+                'https://www.facebook.com/share/1EuhjjjeBj/')
+            .toString(),
         image: (j['image'] ?? '').toString(),
       );
 }
@@ -85,6 +88,43 @@ class Product {
         productionDate: (j['productionDate'] ?? '').toString(),
         expiryDate: (j['expiryDate'] ?? '').toString(),
       );
+}
+
+const double maxOrderWeightKg = 30000;
+const int maxOrderUnits = 30000;
+
+/// Returns the weight covered by a product's listed base price, or null when
+/// the product is sold as a countable package rather than by weight.
+double? productBaseWeightKg(String unit) {
+  final normalized = unit.trim().toLowerCase();
+  if (normalized.contains('نصف كيلو')) return 0.5;
+  if (normalized.contains('ربع كيلو')) return 0.25;
+  if (normalized.contains('ثلاثة أرباع كيلو')) return 0.75;
+  final grams = RegExp(r'^(\d+(?:\.\d+)?)\s*جرام$').firstMatch(normalized);
+  if (grams != null) return double.tryParse(grams.group(1)!)! / 1000;
+  if (normalized.contains('كيلو') || normalized == 'kg') return 1;
+  return null;
+}
+
+/// Weight in kg represented by one cart unit with the selected weight option.
+double? selectedProductWeightKg(String unit, String option) {
+  final baseWeight = productBaseWeightKg(unit);
+  if (baseWeight == null) return null;
+  final label = option.split('·').first.trim().toLowerCase();
+  final grams = RegExp(r'^(\d+(?:\.\d+)?)\s*جرام').firstMatch(label);
+  if (grams != null) return double.tryParse(grams.group(1)!)! / 1000;
+  final kilos = RegExp(r'^(\d+(?:\.\d+)?)\s*كيلو').firstMatch(label);
+  if (kilos != null) return double.tryParse(kilos.group(1)!)!;
+  return baseWeight;
+}
+
+int productPriceForSelection(Product product, String option) {
+  final baseWeight = productBaseWeightKg(product.unit);
+  final selectedWeight = selectedProductWeightKg(product.unit, option);
+  if (baseWeight == null || selectedWeight == null || baseWeight <= 0) {
+    return product.price;
+  }
+  return (product.price * selectedWeight / baseWeight).round();
 }
 
 class Offer {
@@ -264,10 +304,13 @@ class ShopCatalog {
           .toString(),
       about: (j['about'] ?? '').toString(),
       phone: (j['phone'] ?? '201120893349').toString(),
-      location: (j['location'] ?? 'الميدوب، خلف مستشفى الشاملة، أسيوط').toString(),
+      location:
+          (j['location'] ?? 'الميدوب، خلف مستشفى الشاملة، أسيوط').toString(),
       facebookUrl:
-          (j['facebookUrl'] ?? 'https://www.facebook.com/share/1EuhjjjeBj/').toString(),
-      deliveryTime: (j['deliveryTime'] ?? 'يومياً من ٢ ظهراً إلى ١٠ مساءً').toString(),
+          (j['facebookUrl'] ?? 'https://www.facebook.com/share/1EuhjjjeBj/')
+              .toString(),
+      deliveryTime:
+          (j['deliveryTime'] ?? 'يومياً من ٢ ظهراً إلى ١٠ مساءً').toString(),
       deliveryFee: (j['deliveryFee'] as num?)?.toInt() ?? 15,
       freeDeliveryAbove: (j['freeDeliveryAbove'] as num?)?.toInt() ?? 350,
       deliverySlots: labels.isEmpty ? slots : labels,
@@ -288,8 +331,7 @@ class ShopCatalog {
   }
 
   static ShopCatalog fallback() {
-    final catalog =
-        jsonDecode(defaultShopJson) as Map<String, dynamic>;
+    final catalog = jsonDecode(defaultShopJson) as Map<String, dynamic>;
     return ShopCatalog.fromJson({
       ...catalog,
       'products': const <dynamic>[],
@@ -316,7 +358,8 @@ class OrderItem {
   final int qty;
   final int price;
   final String unit;
-  const OrderItem(this.name, this.category, this.qty, this.price, {this.unit = 'كيلو'});
+  const OrderItem(this.name, this.category, this.qty, this.price,
+      {this.unit = 'كيلو'});
 
   Map<String, dynamic> toJson() => {
         'name': name,
@@ -348,7 +391,8 @@ class OrderRecord {
   final String address;
   final String deliverySlot;
   final String note;
-  final int step; // 0: تم الاستلام, 1: جاري التجهيز, 2: المندوب في الطريق, 3: تم التسليم
+  final int
+      step; // 0: تم الاستلام, 1: جاري التجهيز, 2: المندوب في الطريق, 3: تم التسليم
 
   const OrderRecord({
     required this.id,
@@ -413,7 +457,9 @@ class OrderRecord {
         items: ((json['items'] as List<dynamic>?) ?? [])
             .map((i) => OrderItem.fromJson(i as Map<String, dynamic>))
             .toList(),
-        subtotal: (json['subtotal'] as num?)?.toInt() ?? (json['total'] as num?)?.toInt() ?? 0,
+        subtotal: (json['subtotal'] as num?)?.toInt() ??
+            (json['total'] as num?)?.toInt() ??
+            0,
         deliveryFee: (json['deliveryFee'] as num?)?.toInt() ?? 0,
         discount: (json['discount'] as num?)?.toInt() ?? 0,
         total: (json['total'] as num?)?.toInt() ?? 0,
