@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'theme.dart';
 
@@ -25,12 +26,6 @@ class AuthScreen extends StatefulWidget {
   final Future<void> Function(String phone, String code) onVerifyPhoneOtp;
   final Future<bool> Function() onGoogle;
   final Future<void> Function({
-    required String phone,
-    required String password,
-    required String name,
-    required bool signUp,
-  }) onPhonePassword;
-  final Future<void> Function({
     required String email,
     required String password,
     required String name,
@@ -45,7 +40,6 @@ class AuthScreen extends StatefulWidget {
     required this.onSendPhoneOtp,
     required this.onVerifyPhoneOtp,
     required this.onGoogle,
-    required this.onPhonePassword,
     required this.onEmailPassword,
   });
 
@@ -105,40 +99,7 @@ class _AuthScreenState extends State<AuthScreen> {
       await _submitEmail();
       return;
     }
-    final phone = _normalizedPhone();
-    if (phone == null) {
-      _toast('ادخل رقم موبايل صحيح (١١ رقم يبدأ بـ 0)');
-      return;
-    }
-    if (_signUp && _nameCtrl.text.trim().isEmpty) {
-      _toast('اكتب اسمك عشان نجهز حسابك');
-      return;
-    }
-    if (_passwordCtrl.text.length < 6) {
-      _toast('كلمة المرور لازم ٦ حروف أو أرقام على الأقل');
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      await widget.onPhonePassword(
-        phone: '+$phone',
-        password: _passwordCtrl.text,
-        name: _nameCtrl.text.trim(),
-        signUp: _signUp,
-      );
-      if (!mounted) return;
-      widget.onAuthenticated(AuthResult(
-        method: 'phone-password',
-        name: _nameCtrl.text.trim(),
-        phone: '+$phone',
-        email: '',
-      ));
-    } catch (e) {
-      if (!mounted) return;
-      _toast(_friendlyError(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await _sendOtp();
   }
 
   Future<void> _submitEmail() async {
@@ -198,7 +159,8 @@ class _AuthScreenState extends State<AuthScreen> {
     } catch (e) {
       if (!mounted) return;
       _toast(_friendlyError(e,
-          hint: 'الدخول برمز SMS يحتاج تفعيل خدمة الرسائل. استخدم كلمة المرور.'));
+          hint:
+              'تعذر إرسال رمز SMS. راجع تفعيل خدمة الرسائل على الخادم ثم حاول مجددًا.'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -206,8 +168,8 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _verifyPhone() async {
     final code = _otpCtrl.text.trim();
-    if (code.length < 4) {
-      _toast('ادخل رمز التحقق المكوّن من 4 أرقام');
+    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+      _toast('ادخل رمز التحقق كاملًا (٦ أرقام)');
       return;
     }
     final phone = _normalizedPhone();
@@ -216,8 +178,9 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       await widget.onVerifyPhoneOtp('+$phone', code);
       if (!mounted) return;
-      final name =
-          _nameCtrl.text.trim().isEmpty ? 'عميل أبو سته' : _nameCtrl.text.trim();
+      final name = _nameCtrl.text.trim().isEmpty
+          ? 'عميل أبو سته'
+          : _nameCtrl.text.trim();
       widget.onAuthenticated(AuthResult(
         method: 'phone',
         name: name,
@@ -242,7 +205,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!mounted) return;
       _toast(_friendlyError(e,
           hint:
-              'تسجيل Google محتاج تفعيل من إدارة التطبيق. سجّل برقم موبايلك وكلمة المرور، والحساب هيتعمل تلقائي أول مرة.'));
+              'تسجيل Google غير متاح حاليًا. استخدم رمز SMS أو البريد الإلكتروني.'));
     } finally {
       if (mounted) setState(() => _googleBusy = false);
     }
@@ -251,18 +214,12 @@ class _AuthScreenState extends State<AuthScreen> {
   String _friendlyError(Object error, {String? hint}) {
     final raw = error.toString();
     if (raw.contains('google_not_enabled')) {
-      return 'دخول Google لسه محتاج تفعيل من إدارة التطبيق. سجّل برقم موبايلك وكلمة المرور، والحساب هيتعمل تلقائي أول مرة.';
-    }
-    if (raw.contains('Invalid login credentials')) {
-      return 'الرقم أو كلمة المرور غير صحيحة. متأكد من كلمة المرور؟';
-    }
-    if (raw.contains('phone_account_exists')) {
-      return 'الرقم ده مسجّل بكلمة مرور تانية. اكتب كلمة المرور اللي عملت بيها الحساب، أو اضغط «أنشئ حساب جديد» برقم مختلف.';
+      return 'دخول Google غير مفعّل حاليًا. استخدم رمز SMS أو البريد الإلكتروني.';
     }
     if (raw.contains('already registered') ||
         raw.contains('already been registered') ||
         raw.contains('User already exists')) {
-      return 'الرقم مسجّل بالفعل — سجّل الدخول بكلمة المرور';
+      return 'تعذر إرسال رمز التحقق الآن. راجع الرقم وحاول مرة أخرى بعد قليل.';
     }
     if (raw.contains('Email not confirmed')) {
       return 'الحساب يحتاج تأكيد. تواصل معانا لتفعيله.';
@@ -279,7 +236,7 @@ class _AuthScreenState extends State<AuthScreen> {
       return 'الخدمة غير مهيأة على هذا الجهاز';
     }
     if (raw.contains('sms_not_enabled')) {
-      return 'الدخول برمز SMS محتاج مزود رسائل متفعّل على الخادم. سجّل برقمك وكلمة المرور دلوقتي.';
+      return 'رمز SMS غير مفعّل على الخادم. لا يمكن الدخول بالرقم قبل تفعيل خدمة الرسائل.';
     }
     return hint ?? 'حصل خطأ: $raw';
   }
@@ -374,7 +331,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       Text(
                         _awaitingOtp
                             ? 'أدخل رمز التحقق المرسل إلى ${_phoneCtrl.text}'
-                            : 'لازم تسجّل دخول عشان تطلب وتتابع الأوردر. الدخول برقمك أو بحساب Google.',
+                            : 'لازم تسجّل دخول عشان تطلب وتتابع الأوردر. استخدم رقمك مع رمز التحقق أو بريدك الإلكتروني.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 11.5,
@@ -396,7 +353,9 @@ class _AuthScreenState extends State<AuthScreen> {
                     fit: BoxFit.fitWidth,
                     errorBuilder: (_, __, ___) => const SizedBox(height: 40),
                   ),
-                SizedBox(height: dark ? 24 + MediaQuery.of(context).padding.bottom : 8),
+                SizedBox(
+                    height:
+                        dark ? 24 + MediaQuery.of(context).padding.bottom : 8),
               ],
             ),
           ),
@@ -448,20 +407,25 @@ class _AuthScreenState extends State<AuthScreen> {
           textDirection: TextDirection.ltr,
         ),
       const SizedBox(height: 11),
-      _AuthField(
-        controller: _passwordCtrl,
-        hint: 'كلمة المرور',
-        icon: Icons.lock_outline_rounded,
-        obscure: _obscure,
-        textDirection: TextDirection.ltr,
-        suffixIcon: IconButton(
-          onPressed: () => setState(() => _obscure = !_obscure),
-          icon: Icon(
-            _obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-            size: 19,
+      if (_method == _Method.email) ...[
+        const SizedBox(height: 11),
+        _AuthField(
+          controller: _passwordCtrl,
+          hint: 'كلمة المرور',
+          icon: Icons.lock_outline_rounded,
+          obscure: _obscure,
+          textDirection: TextDirection.ltr,
+          suffixIcon: IconButton(
+            onPressed: () => setState(() => _obscure = !_obscure),
+            icon: Icon(
+              _obscure
+                  ? Icons.visibility_off_rounded
+                  : Icons.visibility_rounded,
+              size: 19,
+            ),
           ),
         ),
-      ),
+      ],
       const SizedBox(height: 16),
       if (_error != null) ...[
         Container(
@@ -493,27 +457,20 @@ class _AuthScreenState extends State<AuthScreen> {
         const SizedBox(height: 12),
       ],
       _primaryButton(
-        label: _signUp ? 'إنشاء الحساب والدخول' : 'تسجيل الدخول',
-        icon: _signUp
-            ? Icons.person_add_alt_1_rounded
-            : Icons.login_rounded,
+        label: _method == _Method.phone
+            ? 'إرسال رمز التحقق'
+            : (_signUp ? 'إنشاء الحساب والدخول' : 'تسجيل الدخول'),
+        icon: _method == _Method.phone
+            ? Icons.sms_outlined
+            : (_signUp ? Icons.person_add_alt_1_rounded : Icons.login_rounded),
         onTap: _busy ? null : _submit,
         busy: _busy,
       ),
-      if (_method == _Method.phone && !_signUp) ...[
-        const SizedBox(height: 4),
-        TextButton.icon(
-          onPressed: _busy ? null : _sendOtp,
-          icon: const Icon(Icons.sms_outlined, size: 17, color: brandRed),
-          label: const Text(
-            'أو دخول بالرقم ورمز SMS',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w900,
-              color: brandRed,
-            ),
-          ),
-        ),
+      if (_method == _Method.phone) ...[
+        const SizedBox(height: 5),
+        Text('سنرسل رمزًا لمرة واحدة للتحقق من ملكية الرقم.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
       ],
       const SizedBox(height: 8),
       Row(
@@ -594,6 +551,7 @@ class _AuthScreenState extends State<AuthScreen> {
         keyboardType: TextInputType.number,
         textAlign: TextAlign.center,
         maxLength: 6,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         style: const TextStyle(
           fontSize: 22,
           fontWeight: FontWeight.w900,
@@ -612,8 +570,18 @@ class _AuthScreenState extends State<AuthScreen> {
         busy: _busy,
       ),
       TextButton(
-        onPressed: () => setState(() => _awaitingOtp = false),
-        child: const Text('رجوع',
+        onPressed: _busy ? null : _sendOtp,
+        child: const Text('إعادة إرسال الرمز',
+            style: TextStyle(fontWeight: FontWeight.w800)),
+      ),
+      TextButton(
+        onPressed: _busy
+            ? null
+            : () => setState(() {
+                  _awaitingOtp = false;
+                  _error = null;
+                }),
+        child: const Text('تغيير الرقم',
             style: TextStyle(fontWeight: FontWeight.w800)),
       ),
     ];
@@ -756,9 +724,8 @@ class _AuthField extends StatelessWidget {
       keyboardType: keyboardType,
       obscureText: obscure,
       textDirection: textDirection,
-      textAlign: textDirection == TextDirection.ltr
-          ? TextAlign.left
-          : TextAlign.right,
+      textAlign:
+          textDirection == TextDirection.ltr ? TextAlign.left : TextAlign.right,
       style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
       decoration: InputDecoration(
         hintText: hint,
@@ -777,8 +744,7 @@ class _AuthField extends StatelessWidget {
                     ),
                   )),
         filled: true,
-        fillColor:
-            dark ? espressoSoft : const Color(0xFFFAF2E7),
+        fillColor: dark ? espressoSoft : const Color(0xFFFAF2E7),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       ),

@@ -68,10 +68,14 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     _catalog = _loadCachedCatalog();
     _authMethod = widget.prefs.getString('authMethod') ?? 'guest';
     // Signing in is mandatory: a stored "guest" session no longer opens the app.
-    _signedIn = BasitBackend.isConfigured
-        ? BasitBackend.client.auth.currentUser != null
-        : (widget.prefs.getBool('signedIn') ?? false) &&
-            _authMethod != 'guest';
+    // A cached preference is not proof of identity. Require an active
+    // Supabase session on every launch; all phone sessions are OTP verified.
+    final authUser =
+        BasitBackend.isConfigured ? BasitBackend.client.auth.currentUser : null;
+    final legacyPhonePasswordSession =
+        BasitBackend.isLegacyPhonePasswordUser(authUser);
+    _signedIn = authUser != null && !legacyPhonePasswordSession;
+    if (legacyPhonePasswordSession) unawaited(BasitBackend.signOut());
     _customerName = widget.prefs.getString('customerName') ?? '';
     _customerPhone = widget.prefs.getString('customerPhone') ?? '';
     _customerEmail = widget.prefs.getString('customerEmail') ?? '';
@@ -122,6 +126,10 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
           }
           return;
         }
+        if (BasitBackend.isLegacyPhonePasswordUser(user)) {
+          unawaited(BasitBackend.signOut());
+          return;
+        }
         final meta = user.userMetadata ?? const {};
         completeAuth(AuthResult(
           method: user.appMetadata['provider'] == 'google' ? 'google' : 'phone',
@@ -138,7 +146,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
   Future<void> _hydrateFromSession() async {
     if (!BasitBackend.isConfigured) return;
     final user = BasitBackend.client.auth.currentUser;
-    if (user == null) return;
+    if (user == null || BasitBackend.isLegacyPhonePasswordUser(user)) return;
     final meta = user.userMetadata ?? const {};
     final name = (meta['full_name'] ?? meta['name'] ?? '').toString();
     if (name.isNotEmpty) _customerName = name;
@@ -479,31 +487,6 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
                             throw StateError('google_not_enabled');
                           }
                           return BasitBackend.signInWithGoogle();
-                        },
-                        onPhonePassword: ({
-                          required phone,
-                          required password,
-                          required name,
-                          required signUp,
-                        }) async {
-                          if (signUp) {
-                            final res = await BasitBackend
-                                .signUpWithPhonePassword(
-                              phone: phone,
-                              password: password,
-                              name: name,
-                            );
-                            if (res.session == null) {
-                              throw StateError(
-                                  'الحساب محتاج تفعيل — تواصل معانا');
-                            }
-                          } else {
-                            await BasitBackend.signInOrCreateWithPhone(
-                              phone: phone,
-                              password: password,
-                              name: name,
-                            );
-                          }
                         },
                         onEmailPassword: ({
                           required email,

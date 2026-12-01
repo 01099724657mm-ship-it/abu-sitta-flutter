@@ -36,16 +36,20 @@ class BasitBackend {
 
   static bool get hasSession => client.auth.currentUser != null;
 
-  /// +201012345678 -> p201012345678@phone.abusitta.app
+  /// Legacy account format retained only so old password-based phone sessions
+  /// can be identified and signed out. New phone authentication uses SMS OTP.
   static String phoneEmail(String phone) {
     final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
     return 'p$digits@$_phoneAccountDomain';
   }
 
+  static bool isLegacyPhonePasswordUser(User? user) =>
+      user?.email?.endsWith('@$_phoneAccountDomain') ?? false;
+
   static Future<Map<String, dynamic>> loadCatalog() async {
     if (!isConfigured) throw StateError('backend_not_configured');
-    final result =
-        await client.rpc('get_public_catalog', params: {'p_branch_id': _branchId});
+    final result = await client
+        .rpc('get_public_catalog', params: {'p_branch_id': _branchId});
     if (result is Map<String, dynamic>) return result;
     if (result is Map) return Map<String, dynamic>.from(result);
     throw StateError('invalid_catalog_response');
@@ -67,69 +71,6 @@ class BasitBackend {
       token: code,
       type: OtpType.sms,
     );
-  }
-
-  // ------------------------------------------------------- phone + password
-  static Future<AuthResponse> signInWithPhonePassword({
-    required String phone,
-    required String password,
-  }) async {
-    if (!isConfigured) throw StateError('backend_not_configured');
-    return client.auth.signInWithPassword(
-      email: phoneEmail(phone),
-      password: password,
-    );
-  }
-
-  static Future<AuthResponse> signUpWithPhonePassword({
-    required String phone,
-    required String password,
-    required String name,
-  }) async {
-    if (!isConfigured) throw StateError('backend_not_configured');
-    return client.auth.signUp(
-      email: phoneEmail(phone),
-      password: password,
-      data: {'full_name': name, 'phone': phone},
-    );
-  }
-
-  /// Signs a customer in, and quietly creates the account the first time the
-  /// number is used so the login button always leads somewhere.
-  static Future<AuthResponse> signInOrCreateWithPhone({
-    required String phone,
-    required String password,
-    String name = '',
-  }) async {
-    if (!isConfigured) throw StateError('backend_not_configured');
-    try {
-      return await signInWithPhonePassword(phone: phone, password: password);
-    } on AuthException catch (error) {
-      final message = error.message.toLowerCase();
-      final unknownAccount = message.contains('invalid login credentials') ||
-          message.contains('user not found');
-      if (!unknownAccount) rethrow;
-      try {
-        final created = await signUpWithPhonePassword(
-          phone: phone,
-          password: password,
-          name: name.trim().isEmpty ? phone : name.trim(),
-        );
-        if (created.session != null) return created;
-        return await signInWithPhonePassword(
-          phone: phone,
-          password: password,
-        );
-      } on AuthException catch (signUpError) {
-        final raw = signUpError.message.toLowerCase();
-        if (raw.contains('already registered') ||
-            raw.contains('already been registered') ||
-            raw.contains('user already exists')) {
-          throw AuthException('phone_account_exists');
-        }
-        rethrow;
-      }
-    }
   }
 
   // -------------------------------------------------------------- email auth
@@ -166,12 +107,10 @@ class BasitBackend {
   static Future<Map<String, dynamic>> _authSettings() async {
     if (!isConfigured) return const {};
     try {
-      final response = await http
-          .get(
-            Uri.parse('$_url/auth/v1/settings'),
-            headers: {'apikey': _anonKey},
-          )
-          .timeout(const Duration(seconds: 8));
+      final response = await http.get(
+        Uri.parse('$_url/auth/v1/settings'),
+        headers: {'apikey': _anonKey},
+      ).timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) return const {};
       final body = jsonDecode(response.body);
       if (body is Map<String, dynamic>) return body;
@@ -263,10 +202,8 @@ class BasitBackend {
 
   static Future<void> markNotificationRead(String id) async {
     if (!isConfigured) return;
-    await client
-        .from('customer_notifications')
-        .update({'read_at': DateTime.now().toUtc().toIso8601String()})
-        .eq('id', id);
+    await client.from('customer_notifications').update(
+        {'read_at': DateTime.now().toUtc().toIso8601String()}).eq('id', id);
   }
 
   static Future<void> signOut() async {
