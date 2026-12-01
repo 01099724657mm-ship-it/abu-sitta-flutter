@@ -521,7 +521,7 @@ class WideProductCard extends StatelessWidget {
 }
 
 /* ------------------------------------------------------------------ */
-/* Bottom navigation — floating white pill, red active item            */
+/* Bottom navigation — raised active circle on a soft white pill       */
 /* ------------------------------------------------------------------ */
 
 class BasitNavDestination {
@@ -545,42 +545,46 @@ class BasitBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg = dark ? espressoCard : Colors.white;
-    final inactiveColor = dark ? const Color(0xFFB7AAA0) : const Color(0xFF8C8C8C);
-    final activeColor = dark ? brandRedLight : brandRed;
-
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(
-            color: dark ? const Color(0xFF352C28) : const Color(0xFFF1E4D3),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: dark ? .38 : .09),
-              blurRadius: 22,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Row(
+      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: SizedBox(
+        height: 92,
+        child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            for (var i = 0; i < destinations.length; i++)
-              Expanded(
-                child: _NavItem(
-                  destination: destinations[i],
-                  selected: i == index,
-                  activeColor: activeColor,
-                  inactiveColor: inactiveColor,
-                  onTap: () => onSelect(i),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 18,
+              bottom: 0,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFEFC),
+                  borderRadius: BorderRadius.circular(48),
+                  border: Border.all(color: const Color(0xFFE5E5E5), width: 1),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF343744).withValues(alpha: .17),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
                 ),
               ),
+            ),
+            Row(
+              children: [
+                for (var i = 0; i < destinations.length; i++)
+                  Expanded(
+                    child: _NavItem(
+                      destination: destinations[i],
+                      selected: i == index,
+                      onTap: () => onSelect(i),
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
@@ -591,74 +595,106 @@ class BasitBottomNav extends StatelessWidget {
 class _NavItem extends StatelessWidget {
   final BasitNavDestination destination;
   final bool selected;
-  final Color activeColor;
-  final Color inactiveColor;
   final VoidCallback onTap;
 
   const _NavItem({
     required this.destination,
     required this.selected,
-    required this.activeColor,
-    required this.inactiveColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(22),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              width: 50,
-              height: 38,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? activeColor : Colors.transparent,
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: selected
-                    ? [
+    const inactiveColor = Color(0xFF666A73);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(42),
+        child: SizedBox(
+          height: 92,
+          child: Stack(
+            alignment: Alignment.topCenter,
+            clipBehavior: Clip.none,
+            children: [
+              if (selected) ...[
+                Positioned(
+                  top: -3,
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE7E7E7),
+                      shape: BoxShape.circle,
+                      border:
+                          Border.all(color: const Color(0xFFB8B8B8), width: 1),
+                      boxShadow: const [
                         BoxShadow(
-                          color: activeColor.withValues(alpha: .35),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+                          color: Color(0x44000000),
+                          blurRadius: 9,
+                          offset: Offset(0, 4),
                         ),
-                      ]
-                    : null,
-              ),
-              child: Icon(
-                selected ? destination.activeIcon : destination.icon,
-                size: 23,
-                color: selected ? Colors.white : inactiveColor,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              destination.label,
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 11,
-                fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
-                color: selected ? activeColor : inactiveColor,
-              ),
-            ),
-            const SizedBox(height: 2),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              width: selected ? 16 : 0,
-              height: 2.5,
-              decoration: BoxDecoration(
-                color: activeColor,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ],
+                      ],
+                    ),
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        color: brandRed,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        destination.activeIcon,
+                        size: 31,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 70,
+                  left: 2,
+                  right: 2,
+                  child: Text(
+                    destination.label,
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w900,
+                      color: brandRed,
+                    ),
+                  ),
+                ),
+              ] else ...[
+                Positioned(
+                  top: 20,
+                  left: 2,
+                  right: 2,
+                  child: Column(
+                    children: [
+                      Icon(destination.icon, size: 34, color: inactiveColor),
+                      const SizedBox(height: 8),
+                      Text(
+                        destination.label,
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: inactiveColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
