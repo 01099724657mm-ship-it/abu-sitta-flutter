@@ -90,8 +90,11 @@ class _AuthScreenState extends State<AuthScreen> {
     var digits = _phoneCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.startsWith('00')) digits = digits.substring(2);
     if (digits.startsWith('0')) {
+      // Keep country handling deterministic: Egypt local numbers become +20.
       digits = '20${digits.substring(1)}';
-    } else if (digits.startsWith('1') && digits.length <= 10) {
+    } else if (!digits.startsWith('20') &&
+        digits.startsWith('1') &&
+        digits.length <= 10) {
       digits = '20$digits';
     }
     if (digits.length < 10 || digits.length > 13) return null;
@@ -279,7 +282,7 @@ class _AuthScreenState extends State<AuthScreen> {
       return 'الخدمة غير مهيأة على هذا الجهاز';
     }
     if (raw.contains('sms_not_enabled')) {
-      return 'رمز SMS غير مفعّل على الخادم. لا يمكن الدخول بالرقم قبل تفعيل خدمة الرسائل.';
+      return 'خدمة تأكيد الرقم ليست مفعلة على الخادم بعد. أبلغ الإدارة، ولا يُقبل رمز غير موثّق.';
     }
     return hint ?? 'حصل خطأ: $raw';
   }

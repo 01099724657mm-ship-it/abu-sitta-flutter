@@ -130,9 +130,21 @@ class BasitBackend {
   /// True once an SMS provider is set up on the backend; until then a code
   /// can never arrive, so the app says so instead of waiting for one.
   static Future<bool> phoneOtpEnabled() async {
-    final external = (await _authSettings())['external'];
-    if (external is! Map) return false;
-    return external['phone'] == true;
+    final settings = await _authSettings();
+    if (settings.isEmpty) return false;
+
+    final smsProvider = settings['sms_provider'];
+    if (smsProvider is String && smsProvider.trim().isNotEmpty) return true;
+
+    final external = settings['external'];
+    if (external is Map && external['phone'] == true) return true;
+
+    final phoneEnabled = settings['phone_enabled'];
+    if (phoneEnabled == true) return true;
+
+    return settings['phone_autoconfirm'] == true &&
+        settings['sms_provider'] is String &&
+        (settings['sms_provider'] as String).isNotEmpty;
   }
 
   static Future<bool> signInWithGoogle() async {
