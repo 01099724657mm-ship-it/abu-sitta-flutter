@@ -66,11 +66,15 @@ class BasitBackend {
     required String code,
   }) async {
     if (!isConfigured) throw StateError('backend_not_configured');
-    return client.auth.verifyOTP(
+    final response = await client.auth.verifyOTP(
       phone: phone,
       token: code,
       type: OtpType.sms,
     );
+    if (response.session == null || response.user == null) {
+      throw StateError('phone_not_verified');
+    }
+    return response;
   }
 
   // -------------------------------------------------------------- email auth

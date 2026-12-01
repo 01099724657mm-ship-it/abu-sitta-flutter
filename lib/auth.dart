@@ -284,6 +284,9 @@ class _AuthScreenState extends State<AuthScreen> {
     if (raw.contains('sms_not_enabled')) {
       return 'خدمة تأكيد الرقم ليست مفعلة على الخادم بعد. أبلغ الإدارة، ولا يُقبل رمز غير موثّق.';
     }
+    if (raw.contains('phone_not_verified')) {
+      return 'لم يتم تأكيد الرقم. أدخل الرمز الصحيح لنفس رقم الهاتف.';
+    }
     return hint ?? 'حصل خطأ: $raw';
   }
 
