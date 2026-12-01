@@ -1,10 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'theme.dart';
 
 class AuthResult {
-  final String method; // 'phone' | 'phone-password' | 'google' | 'email'
+  final String method; // 'phone' | 'google' | 'email'
   final String name;
   final String phone;
   final String email;
@@ -62,10 +64,14 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _busy = false;
   bool _obscure = true;
   bool _googleBusy = false;
+  int _resendSeconds = 0;
+  int _otpSeconds = 0;
+  Timer? _otpTimer;
   String? _error;
 
   @override
   void dispose() {
+    _otpTimer?.cancel();
     _nameCtrl.dispose();
     _phoneCtrl.dispose();
     _passwordCtrl.dispose();
@@ -142,6 +148,10 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _sendOtp() async {
     if (_error != null) setState(() => _error = null);
+    if (_awaitingOtp && _resendSeconds > 0) {
+      _toast('انتظر $_resendSeconds ثانية قبل إعادة إرسال الرمز');
+      return;
+    }
     final phone = _normalizedPhone();
     if (phone == null) {
       _toast('ادخل رقم موبايل صحيح (١١ رقم يبدأ بـ 0)');
@@ -154,8 +164,12 @@ class _AuthScreenState extends State<AuthScreen> {
       setState(() {
         _awaitingOtp = true;
         _otpCtrl.clear();
+        _resendSeconds = 60;
+        _otpSeconds = 300;
       });
-      _toast('تم إرسال رمز التحقق إلى رقمك');
+      _startOtpTimer();
+      _toast(
+          'سنحاول إرسال الرمز عبر SMS وWhatsApp. إذا تعطلت قناة، استخدم الرمز الذي يصلك عبر الأخرى.');
     } catch (e) {
       if (!mounted) return;
       _toast(_friendlyError(e,
@@ -166,7 +180,29 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  void _startOtpTimer() {
+    _otpTimer?.cancel();
+    _otpTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {
+        if (_resendSeconds > 0) _resendSeconds--;
+        if (_otpSeconds > 0) _otpSeconds--;
+        if (_resendSeconds == 0 && _otpSeconds == 0) timer.cancel();
+      });
+    });
+  }
+
+  String _clockText(int seconds) =>
+      '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
+
   Future<void> _verifyPhone() async {
+    if (_otpSeconds <= 0) {
+      _toast('انتهت صلاحية الرمز. أعد إرساله للحصول على رمز جديد.');
+      return;
+    }
     final code = _otpCtrl.text.trim();
     if (!RegExp(r'^\d{6}$').hasMatch(code)) {
       _toast('ادخل رمز التحقق كاملًا (٦ أرقام)');
@@ -229,8 +265,15 @@ class _AuthScreenState extends State<AuthScreen> {
     }
     if (raw.contains('For security purposes') ||
         raw.contains('rate limit') ||
-        raw.contains('over_email_send_rate_limit')) {
+        raw.contains('over_email_send_rate_limit') ||
+        raw.contains('over_sms_send_rate_limit') ||
+        raw.contains('over_request_rate_limit')) {
       return 'محاولات كتير، استنى دقيقة وجرب تاني';
+    }
+    if (raw.contains('sms_send_failed') ||
+        raw.contains('send_sms_hook') ||
+        raw.contains('otp_delivery_failed')) {
+      return 'تعذر توصيل الرمز عبر SMS وWhatsApp. تحقق من الرقم وحاول بعد دقيقة.';
     }
     if (raw.contains('backend_not_configured')) {
       return 'الخدمة غير مهيأة على هذا الجهاز';
@@ -330,7 +373,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: 7),
                       Text(
                         _awaitingOtp
-                            ? 'أدخل رمز التحقق المرسل إلى ${_phoneCtrl.text}'
+                            ? 'أدخل الرمز المرسل إلى ${_phoneCtrl.text} عبر SMS أو WhatsApp. ينتهي خلال ${_clockText(_otpSeconds)}.'
                             : 'لازم تسجّل دخول عشان تطلب وتتابع الأوردر. استخدم رقمك مع رمز التحقق أو بريدك الإلكتروني.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
@@ -570,9 +613,13 @@ class _AuthScreenState extends State<AuthScreen> {
         busy: _busy,
       ),
       TextButton(
-        onPressed: _busy ? null : _sendOtp,
-        child: const Text('إعادة إرسال الرمز',
-            style: TextStyle(fontWeight: FontWeight.w800)),
+        onPressed: _busy || _resendSeconds > 0 ? null : _sendOtp,
+        child: Text(
+          _resendSeconds > 0
+              ? 'إعادة الإرسال بعد ${_clockText(_resendSeconds)}'
+              : 'إعادة إرسال الرمز',
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
       ),
       TextButton(
         onPressed: _busy
