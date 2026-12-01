@@ -488,9 +488,10 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
                                   'الحساب محتاج تفعيل — تواصل معانا');
                             }
                           } else {
-                            await BasitBackend.signInWithPhonePassword(
+                            await BasitBackend.signInOrCreateWithPhone(
                               phone: phone,
                               password: password,
+                              name: name,
                             );
                           }
                         },

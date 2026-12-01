@@ -91,6 +91,44 @@ class BasitBackend {
     );
   }
 
+  /// Signs a customer in, and quietly creates the account the first time the
+  /// number is used so the login button always leads somewhere.
+  static Future<AuthResponse> signInOrCreateWithPhone({
+    required String phone,
+    required String password,
+    String name = '',
+  }) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    try {
+      return await signInWithPhonePassword(phone: phone, password: password);
+    } on AuthException catch (error) {
+      final message = error.message.toLowerCase();
+      final unknownAccount = message.contains('invalid login credentials') ||
+          message.contains('user not found');
+      if (!unknownAccount) rethrow;
+      try {
+        final created = await signUpWithPhonePassword(
+          phone: phone,
+          password: password,
+          name: name.trim().isEmpty ? phone : name.trim(),
+        );
+        if (created.session != null) return created;
+        return await signInWithPhonePassword(
+          phone: phone,
+          password: password,
+        );
+      } on AuthException catch (signUpError) {
+        final raw = signUpError.message.toLowerCase();
+        if (raw.contains('already registered') ||
+            raw.contains('already been registered') ||
+            raw.contains('user already exists')) {
+          throw AuthException('phone_account_exists');
+        }
+        rethrow;
+      }
+    }
+  }
+
   // -------------------------------------------------------------- email auth
   static Future<AuthResponse> signInWithEmail({
     required String email,

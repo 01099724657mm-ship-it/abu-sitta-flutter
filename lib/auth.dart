@@ -242,7 +242,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!mounted) return;
       _toast(_friendlyError(e,
           hint:
-              'تسجيل Google مش متاح حاليًا. سجّل دخولك برقم موبايلك وكلمة المرور.'));
+              'تسجيل Google محتاج تفعيل من إدارة التطبيق. سجّل برقم موبايلك وكلمة المرور، والحساب هيتعمل تلقائي أول مرة.'));
     } finally {
       if (mounted) setState(() => _googleBusy = false);
     }
@@ -251,7 +251,10 @@ class _AuthScreenState extends State<AuthScreen> {
   String _friendlyError(Object error, {String? hint}) {
     final raw = error.toString();
     if (raw.contains('Invalid login credentials')) {
-      return 'الرقم أو كلمة المرور غير صحيحة. لو أول مرة تدخل اضغط «أنشئ حساب جديد» فوق.';
+      return 'الرقم أو كلمة المرور غير صحيحة. متأكد من كلمة المرور؟';
+    }
+    if (raw.contains('phone_account_exists')) {
+      return 'الرقم ده مسجّل بكلمة مرور تانية. اكتب كلمة المرور اللي عملت بيها الحساب، أو اضغط «أنشئ حساب جديد» برقم مختلف.';
     }
     if (raw.contains('already registered') ||
         raw.contains('already been registered') ||
