@@ -163,8 +163,8 @@ class BasitBackend {
   /// Whether the backend has a Google client configured. Until it does, the
   /// provider answers 400 and the browser ends on an error page, so the app
   /// checks first and says what to do instead.
-  static Future<bool> googleSignInEnabled() async {
-    if (!isConfigured) return false;
+  static Future<Map<String, dynamic>> _authSettings() async {
+    if (!isConfigured) return const {};
     try {
       final response = await http
           .get(
@@ -172,15 +172,28 @@ class BasitBackend {
             headers: {'apikey': _anonKey},
           )
           .timeout(const Duration(seconds: 8));
-      if (response.statusCode != 200) return false;
+      if (response.statusCode != 200) return const {};
       final body = jsonDecode(response.body);
-      if (body is! Map) return false;
-      final external = body['external'];
-      if (external is! Map) return false;
-      return external['google'] == true;
+      if (body is Map<String, dynamic>) return body;
+      if (body is Map) return Map<String, dynamic>.from(body);
+      return const {};
     } catch (_) {
-      return false;
+      return const {};
     }
+  }
+
+  static Future<bool> googleSignInEnabled() async {
+    final external = (await _authSettings())['external'];
+    if (external is! Map) return false;
+    return external['google'] == true;
+  }
+
+  /// True once an SMS provider is set up on the backend; until then a code
+  /// can never arrive, so the app says so instead of waiting for one.
+  static Future<bool> phoneOtpEnabled() async {
+    final external = (await _authSettings())['external'];
+    if (external is! Map) return false;
+    return external['phone'] == true;
   }
 
   static Future<bool> signInWithGoogle() async {

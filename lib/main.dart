@@ -464,7 +464,12 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
                         theme: _theme,
                         onThemeChanged: setTheme,
                         onAuthenticated: completeAuth,
-                        onSendPhoneOtp: BasitBackend.sendPhoneOtp,
+                        onSendPhoneOtp: (phone) async {
+                          if (!await BasitBackend.phoneOtpEnabled()) {
+                            throw StateError('sms_not_enabled');
+                          }
+                          await BasitBackend.sendPhoneOtp(phone);
+                        },
                         onVerifyPhoneOtp: (phone, code) async {
                           await BasitBackend.verifyPhoneOtp(
                               phone: phone, code: code);

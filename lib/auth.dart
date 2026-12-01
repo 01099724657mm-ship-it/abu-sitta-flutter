@@ -278,6 +278,9 @@ class _AuthScreenState extends State<AuthScreen> {
     if (raw.contains('backend_not_configured')) {
       return 'الخدمة غير مهيأة على هذا الجهاز';
     }
+    if (raw.contains('sms_not_enabled')) {
+      return 'الدخول برمز SMS محتاج مزود رسائل متفعّل على الخادم. سجّل برقمك وكلمة المرور دلوقتي.';
+    }
     return hint ?? 'حصل خطأ: $raw';
   }
 
@@ -497,6 +500,21 @@ class _AuthScreenState extends State<AuthScreen> {
         onTap: _busy ? null : _submit,
         busy: _busy,
       ),
+      if (_method == _Method.phone && !_signUp) ...[
+        const SizedBox(height: 4),
+        TextButton.icon(
+          onPressed: _busy ? null : _sendOtp,
+          icon: const Icon(Icons.sms_outlined, size: 17, color: brandRed),
+          label: const Text(
+            'أو دخول بالرقم ورمز SMS',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w900,
+              color: brandRed,
+            ),
+          ),
+        ),
+      ],
       const SizedBox(height: 8),
       Row(
         mainAxisAlignment: MainAxisAlignment.center,
