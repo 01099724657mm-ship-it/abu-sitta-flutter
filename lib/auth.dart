@@ -89,7 +89,11 @@ class _AuthScreenState extends State<AuthScreen> {
   String? _normalizedPhone() {
     var digits = _phoneCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.startsWith('00')) digits = digits.substring(2);
-    if (digits.startsWith('0')) digits = '20${digits.substring(1)}';
+    if (digits.startsWith('0')) {
+      digits = '20${digits.substring(1)}';
+    } else if (digits.startsWith('1') && digits.length <= 10) {
+      digits = '20$digits';
+    }
     if (digits.length < 10 || digits.length > 13) return null;
     return digits;
   }
@@ -233,7 +237,8 @@ class _AuthScreenState extends State<AuthScreen> {
     } catch (e) {
       if (!mounted) return;
       _toast(_friendlyError(e,
-          hint: 'تسجيل Google غير مفعّل على الخادم حاليًا. استخدم رقمك وكلمة المرور.'));
+          hint:
+              'تسجيل Google مش متاح حاليًا. سجّل دخولك برقم موبايلك وكلمة المرور.'));
     } finally {
       if (mounted) setState(() => _googleBusy = false);
     }
@@ -367,7 +372,6 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: 16),
                       if (!_awaitingOtp) ..._buildAuthForm(cs, dark),
                       if (_awaitingOtp) ..._buildOtpForm(cs),
-                      if (!_awaitingOtp) ..._buildGoogle(cs, dark),
                     ],
                   ),
                 ),
@@ -480,17 +484,7 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ],
       ),
-      if (_method == _Method.phone && !_signUp)
-        Center(
-          child: TextButton.icon(
-            onPressed: _busy ? null : _sendOtp,
-            icon: const Icon(Icons.sms_outlined, size: 17),
-            label: const Text(
-              'الدخول برمز SMS بدل كلمة المرور',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-            ),
-          ),
-        ),
+      ..._buildGoogle(cs, dark),
     ];
   }
 
