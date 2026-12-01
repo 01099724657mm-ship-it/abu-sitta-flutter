@@ -68,6 +68,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _busy = false;
   bool _obscure = true;
   bool _googleBusy = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -81,9 +82,8 @@ class _AuthScreenState extends State<AuthScreen> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), duration: const Duration(seconds: 4)),
-    );
+    FocusScope.of(context).unfocus();
+    setState(() => _error = message);
   }
 
   String? _normalizedPhone() {
@@ -99,6 +99,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _submit() async {
+    if (_error != null) setState(() => _error = null);
     if (_busy) return;
     if (_method == _Method.email) {
       await _submitEmail();
@@ -141,6 +142,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _submitEmail() async {
+    if (_error != null) setState(() => _error = null);
     final email = _emailCtrl.text.trim();
     if (!email.contains('@') || !email.contains('.')) {
       _toast('اكتب بريد إلكتروني صحيح');
@@ -178,6 +180,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _sendOtp() async {
+    if (_error != null) setState(() => _error = null);
     final phone = _normalizedPhone();
     if (phone == null) {
       _toast('ادخل رقم موبايل صحيح (١١ رقم يبدأ بـ 0)');
@@ -231,6 +234,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _google() async {
     if (_googleBusy) return;
+    if (_error != null) setState(() => _error = null);
     setState(() => _googleBusy = true);
     try {
       await widget.onGoogle();
@@ -247,7 +251,7 @@ class _AuthScreenState extends State<AuthScreen> {
   String _friendlyError(Object error, {String? hint}) {
     final raw = error.toString();
     if (raw.contains('Invalid login credentials')) {
-      return 'الرقم أو كلمة المرور غير صحيحة';
+      return 'الرقم أو كلمة المرور غير صحيحة. لو أول مرة تدخل اضغط «أنشئ حساب جديد» فوق.';
     }
     if (raw.contains('already registered') ||
         raw.contains('already been registered') ||
@@ -450,6 +454,35 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
       ),
       const SizedBox(height: 16),
+      if (_error != null) ...[
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: brandRed.withValues(alpha: .10),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: brandRed.withValues(alpha: .45)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.error_outline_rounded,
+                  size: 18, color: brandRed),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _error!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.5,
+                    fontWeight: FontWeight.w800,
+                    color: brandRed,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
       _primaryButton(
         label: _signUp ? 'إنشاء الحساب والدخول' : 'تسجيل الدخول',
         icon: _signUp
@@ -472,6 +505,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 : () => setState(() {
                       _signUp = !_signUp;
                       _awaitingOtp = false;
+                      _error = null;
                     }),
             child: Text(
               _signUp ? 'سجّل دخول' : 'أنشئ حساب جديد',
@@ -495,6 +529,7 @@ class _AuthScreenState extends State<AuthScreen> {
         onTap: () => setState(() {
           _method = method;
           _awaitingOtp = false;
+          _error = null;
         }),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
