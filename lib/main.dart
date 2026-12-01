@@ -145,8 +145,12 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     if ((user.phone ?? '').isNotEmpty) _customerPhone = user.phone!;
     if ((user.email ?? '').isNotEmpty && _customerEmail.isEmpty) {
       final email = user.email!;
-      _customerEmail =
-          email.endsWith('@phone.abusitta.app') ? '' : email;
+      if (email.endsWith('@phone.abusitta.app')) {
+        final digits = email.split('@').first.replaceAll(RegExp(r'[^0-9]'), '');
+        if (digits.isNotEmpty) _customerPhone = '+$digits';
+      } else {
+        _customerEmail = email;
+      }
     }
     if (mounted) setState(() {});
   }
@@ -294,7 +298,9 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       _authMethod = res.method;
       if (res.name.isNotEmpty && res.name != 'زائر') _customerName = res.name;
       if (res.phone.isNotEmpty) _customerPhone = res.phone;
-      if (res.email.isNotEmpty) _customerEmail = res.email;
+      if (res.email.isNotEmpty && !res.email.endsWith('@phone.abusitta.app')) {
+        _customerEmail = res.email;
+      }
     });
     widget.prefs
       ..setBool('signedIn', true)
