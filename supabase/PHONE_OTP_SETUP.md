@@ -8,12 +8,26 @@ session.
 
 ## Provider setup required once
 
+Preferred no-Twilio production path: use Meta WhatsApp Cloud API. It provides
+a Meta test phone number and is the lowest-cost way to start WhatsApp OTP
+delivery. Meta may charge delivered authentication messages, and your phone
+number/template must pass WhatsApp approval before unrestricted production use.
+There is no legitimate free production SMS route for Egypt.
+
 1. In Twilio, enable a production SMS sender and a WhatsApp sender for the
    business. Create and obtain approval for a WhatsApp **Authentication**
    content template with a Copy Code button and a five-minute expiry. Its OTP
    placeholder must be variable `1` (`{{1}}`). WhatsApp requires an approved
    authentication template for these outbound OTP messages.
 2. Add these secrets to the Supabase project (never to Flutter or Git):
+
+   Preferred WhatsApp-only setup (no Twilio required):
+
+   - `META_PHONE_NUMBER_ID`
+   - `META_WHATSAPP_TOKEN`
+   - `META_WHATSAPP_TEMPLATE_NAME`: an approved WhatsApp Authentication
+     template whose body contains one text variable for the six-digit OTP.
+   - `META_WHATSAPP_TEMPLATE_LANGUAGE`: template locale, for example `ar`.
 
    - `SEND_SMS_HOOK_SECRET`: a fresh Standard Webhooks secret in Supabase's
      `v1,whsec_...` format. Use the same value for the Auth Hook and Edge

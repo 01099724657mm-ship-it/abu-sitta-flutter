@@ -69,14 +69,65 @@ async function deliverSms(phone: string, otp: string): Promise<Delivery> {
 
 async function deliverWhatsApp(phone: string, otp: string): Promise<Delivery> {
   try {
-    const sender = requiredEnv("TWILIO_WHATSAPP_FROM").replace(/^whatsapp:/, "");
-    const status = await sendTwilioMessage({
-      To: `whatsapp:${phone}`,
-      From: `whatsapp:${sender}`,
-      ContentSid: requiredEnv("TWILIO_WHATSAPP_CONTENT_SID"),
-      ContentVariables: JSON.stringify({ "1": otp }),
-    });
-    return { channel: "whatsapp", ok: status >= 200 && status < 300, status };
+    const phoneNumberId = Deno.env.get("META_PHONE_NUMBER_ID")?.trim();
+    const accessToken = Deno.env.get("META_WHATSAPP_TOKEN")?.trim();
+    const templateName =
+      Deno.env.get("META_WHATSAPP_TEMPLATE_NAME")?.trim() ||
+      "abu_sitta_phone_verification";
+    const templateLanguage =
+      Deno.env.get("META_WHATSAPP_TEMPLATE_LANGUAGE")?.trim() || "ar";
+
+    if (!phoneNumberId || !accessToken) {
+      // Keep Twilio WhatsApp as a supported fallback for existing deployments.
+      const sender = Deno.env.get("TWILIO_WHATSAPP_FROM")?.trim();
+      const contentSid = Deno.env.get("TWILIO_WHATSAPP_CONTENT_SID")?.trim();
+      if (!sender || !contentSid) return { channel: "whatsapp", ok: false };
+      const status = await sendTwilioMessage({
+        To: `whatsapp:${phone}`,
+        From: `whatsapp:${sender.replace(/^whatsapp:/, "")}`,
+        ContentSid: contentSid,
+        ContentVariables: JSON.stringify({ "1": otp }),
+      });
+      return { channel: "whatsapp", ok: status >= 200 && status < 300, status };
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3_800);
+    try {
+      const response = await fetch(
+        `https://graph.facebook.com/v22.0/${phoneNumberId}/messages`,
+        {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${accessToken}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            to: phone.replace(/^\+/, ""),
+            type: "template",
+            template: {
+              name: templateName,
+              language: { code: templateLanguage },
+              components: [
+                {
+                  type: "body",
+                  parameters: [{ type: "text", text: otp }],
+                },
+              ],
+            },
+          }),
+          signal: controller.signal,
+        },
+      );
+      return {
+        channel: "whatsapp",
+        ok: response.status >= 200 && response.status < 300,
+        status: response.status,
+      };
+    } finally {
+      clearTimeout(timeout);
+    }
   } catch {
     return { channel: "whatsapp", ok: false };
   }
