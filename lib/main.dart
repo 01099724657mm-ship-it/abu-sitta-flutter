@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -62,7 +63,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     });
     _theme = ThemeMode.values.firstWhere(
       (m) => m.name == widget.prefs.getString('theme'),
-      orElse: () => ThemeMode.light,
+      orElse: () => ThemeMode.system,
     );
     _catalog = _loadCachedCatalog();
     _signedIn = BasitBackend.isConfigured
@@ -227,8 +228,8 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
   Future<void> _syncCatalog({bool silent = false}) async {
     if (_syncing) return;
     setState(() => _syncing = true);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     try {
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
       final uri = Uri.parse('$remoteCatalogUrl?t=${DateTime.now().millisecondsSinceEpoch}');
       final req = await client.getUrl(uri);
       final res = await req.close().timeout(const Duration(seconds: 10));
@@ -249,19 +250,19 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
         }
         await _syncAnnouncements(decoded);
       }
-      client.close(force: true);
     } catch (_) {
       // Keep cached or bundled fallback catalog when offline.
     } finally {
+      client.close(force: true);
       if (mounted) {
         setState(() => _syncing = false);
       }
     }
   }
 
-  void setTheme(ThemeMode mode) {
+  Future<void> setTheme(ThemeMode mode) async {
     setState(() => _theme = mode);
-    widget.prefs.setString('theme', mode.name);
+    await widget.prefs.setString('theme', mode.name);
   }
 
   void completeAuth(AuthResult res) {
@@ -407,9 +408,21 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: _theme,
-      home: Directionality(
-        textDirection: TextDirection.rtl,
-        child: _showSplash
+      home: Builder(builder: (context) {
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle(
+            statusBarColor: dark ? espressoBg : creamBg,
+            statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+            statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+            systemNavigationBarColor: dark ? espressoBg : creamBg,
+            systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+            systemNavigationBarDividerColor: dark ? espressoSoft : const Color(0xFFEFE2D2),
+            systemNavigationBarContrastEnforced: false,
+          ),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: _showSplash
             ? const SplashScreen()
             : !_signedIn
                 ? AuthScreen(
@@ -448,7 +461,9 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
                 onSyncCatalog: () => _syncCatalog(silent: false),
                 onOpenAuth: reopenAuth,
               ),
-      ),
+          ),
+        );
+      }),
     );
   }
 }
@@ -663,27 +678,59 @@ class _ShopHomeState extends State<ShopHome> {
   }
 
   void reorder(OrderRecord order) {
+    var added = 0;
+    var unavailable = 0;
     for (final item in order.items) {
-      Product? found;
-      for (final p in widget.catalog.products) {
-        if (item.name.startsWith(p.name)) {
-          found = p;
-          break;
+      final matches = widget.catalog.products
+          .where((p) => p.available && item.name.startsWith(p.name))
+          .toList()
+        ..sort((a, b) => b.name.length.compareTo(a.name.length));
+      Product? currentProduct = matches.isEmpty ? null : matches.first;
+      var option = '';
+      if (currentProduct != null) {
+        final suffix = item.name.substring(currentProduct.name.length).trim();
+        if (suffix.startsWith('(') && suffix.endsWith(')')) {
+          option = suffix.substring(1, suffix.length - 1).trim();
+        }
+      } else {
+        final offer = widget.catalog.offers.cast<Offer?>().firstWhere(
+          (o) => o != null && item.name == o.name,
+          orElse: () => null,
+        );
+        if (offer != null) {
+          currentProduct = Product(
+            id: offer.id,
+            name: offer.name,
+            desc: offer.desc,
+            category: 'عروض',
+            unit: 'باقة',
+            price: offer.price,
+            image: offer.image,
+          );
         }
       }
-      final prod = found ??
-          Product(
-            id: item.name,
-            name: item.name,
-            desc: 'من طلب سابق',
-            category: item.category,
-            unit: item.unit,
-            price: item.price,
-            image: 'assets/products/chicken_whole.jpeg',
-          );
-      addToCart(prod, qty: item.qty);
+      if (currentProduct == null) {
+        unavailable++;
+        continue;
+      }
+      addToCart(currentProduct,
+          qty: item.qty.clamp(1, 99).toInt(), option: option);
+      added++;
+    }
+    if (added == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('منتجات الطلب السابق لم تعد متاحة حالياً')),
+      );
+      return;
     }
     _openCart();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(unavailable == 0
+            ? 'أُضيفت منتجات الطلب السابق إلى السلة بالأسعار الحالية'
+            : 'أُضيفت المنتجات المتاحة؛ تم تخطي $unavailable غير متاح'),
+      ),
+    );
   }
 
   void _openDeliverySetup() {

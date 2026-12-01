@@ -2148,30 +2148,13 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final inheritedTheme = Theme.of(context);
-    final cs = inheritedTheme.colorScheme.copyWith(
-      brightness: Brightness.light,
-      primary: brandRed,
-      onPrimary: Colors.white,
-      surface: creamCard,
-      onSurface: ink,
-      onSurfaceVariant: mutedInk,
-      surfaceContainerHighest: warmSurface,
-      outlineVariant: const Color(0xFFEFE2D2),
-    );
-    final pageTheme = inheritedTheme.copyWith(
-      brightness: Brightness.light,
-      colorScheme: cs,
-      scaffoldBackgroundColor: creamBg,
-      textTheme: inheritedTheme.textTheme.apply(
-        bodyColor: ink,
-        displayColor: ink,
-      ),
-    );
+    final dark = inheritedTheme.brightness == Brightness.dark;
+    final cs = inheritedTheme.colorScheme;
+    final surface = cs.surface;
+    final border = cs.outlineVariant;
+    final iconSurface = cs.surfaceContainerHighest;
     final digits = widget.catalog.phone.replaceAll(RegExp(r'[^0-9]'), '');
     final guest = widget.customerName.isEmpty || widget.customerName == 'زائر';
-    const surface = Color(0xFFFFFDFC);
-    const border = Color(0xFFF2DFD7);
-
     Widget menuGroup(List<Widget> children) => Container(
           margin: const EdgeInsets.only(bottom: 14),
           decoration: BoxDecoration(
@@ -2180,7 +2163,7 @@ class _SettingsPageState extends State<SettingsPage> {
             border: Border.all(color: border.withValues(alpha: .8)),
             boxShadow: [
               BoxShadow(
-                color: brandRed.withValues(alpha: .06),
+                color: brandRed.withValues(alpha: dark ? .12 : .06),
                 blurRadius: 16,
                 offset: const Offset(0, 5),
               ),
@@ -2209,18 +2192,18 @@ class _SettingsPageState extends State<SettingsPage> {
                     width: 52,
                     height: 52,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF9F6),
+                      color: iconSurface,
                       shape: BoxShape.circle,
                       border: Border.all(color: border),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: .04),
+                          color: Colors.black.withValues(alpha: dark ? .18 : .04),
                           blurRadius: 7,
                           offset: const Offset(0, 2),
                         ),
                       ],
                     ),
-                    child: Icon(icon, color: brandRed, size: 29),
+                    child: Icon(icon, color: cs.primary, size: 29),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -2242,20 +2225,18 @@ class _SettingsPageState extends State<SettingsPage> {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: redDetail ? brandRed : cs.onSurfaceVariant,
+                        color: redDetail ? cs.primary : cs.onSurfaceVariant,
                       ),
                     ),
                   ],
-                  Icon(Icons.chevron_left_rounded, color: brandRed, size: 31),
+                  Icon(Icons.chevron_left_rounded, color: cs.primary, size: 31),
                 ],
               ),
             ),
           ),
         );
 
-    return Theme(
-      data: pageTheme,
-      child: Stack(
+    return Stack(
         children: [
           const _BlushBackdrop(),
           ListView(
@@ -2263,11 +2244,13 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(18, 20, 18, 42),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topRight,
                     end: Alignment.bottomLeft,
-                    colors: [Color(0xFFE4131B), Color(0xFF790006)],
+                    colors: dark
+                        ? [const Color(0xFF7F080D), const Color(0xFF350305)]
+                        : [const Color(0xFFE4131B), const Color(0xFF790006)],
                   ),
                   borderRadius: BorderRadius.vertical(
                     bottom: Radius.circular(42),
@@ -2289,7 +2272,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                   padding: const EdgeInsets.all(6),
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: const Color(0xFFFFF9F3),
+                                    color: dark ? espressoCard : const Color(0xFFFFF9F3),
                                     border: Border.all(
                                       color: brandGold,
                                       width: 4,
@@ -2303,11 +2286,11 @@ class _SettingsPageState extends State<SettingsPage> {
                                     ],
                                   ),
                                   child: CircleAvatar(
-                                    backgroundColor: const Color(0xFFF2E5D9),
+                                    backgroundColor: iconSurface,
                                     child: Icon(
                                       Icons.person_rounded,
                                       size: 72,
-                                      color: brandRed.withValues(alpha: .82),
+                                      color: cs.primary.withValues(alpha: .82),
                                     ),
                                   ),
                                 ),
@@ -2315,7 +2298,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                   bottom: 0,
                                   right: 0,
                                   child: Material(
-                                    color: brandRed,
+                                    color: cs.primary,
                                     shape: const CircleBorder(),
                                     child: InkWell(
                                       customBorder: const CircleBorder(),
@@ -2376,7 +2359,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         height: 104,
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF8EE),
+                          color: dark ? espressoCard : const Color(0xFFFFF8EE),
                           shape: BoxShape.circle,
                           border: Border.all(color: brandGold, width: 3),
                         ),
@@ -2419,7 +2402,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 icon: Icons.workspace_premium_rounded,
                                 title: 'طلباتي',
                                 value: '${widget.orders.length}',
-                                color: brandRed,
+                                color: cs.primary,
                               ),
                             ),
                             Container(
@@ -2432,7 +2415,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 icon: Icons.local_offer_rounded,
                                 title: 'الكوبونات',
                                 value: '${widget.catalog.coupons.length}',
-                                color: brandRed,
+                                color: cs.primary,
                               ),
                             ),
                             Container(
@@ -2445,7 +2428,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 icon: Icons.favorite_rounded,
                                 title: 'المفضلة',
                                 value: 'متاحة',
-                                color: brandRed,
+                                color: cs.primary,
                               ),
                             ),
                           ],
@@ -2652,7 +2635,6 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
         ],
-      ),
     );
   }
 

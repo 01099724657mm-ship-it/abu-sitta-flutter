@@ -57,6 +57,43 @@ ThemeData buildTheme(Brightness brightness) {
     colorScheme: scheme,
     fontFamily: 'Cairo',
     scaffoldBackgroundColor: dark ? espressoBg : creamBg,
+    canvasColor: dark ? espressoCard : creamCard,
+    iconTheme: IconThemeData(color: scheme.onSurfaceVariant),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: scheme.primary,
+      selectionColor: scheme.primary.withValues(alpha: .24),
+      selectionHandleColor: scheme.primary,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: dark ? espressoCard : creamCard,
+      modalBackgroundColor: dark ? espressoCard : creamCard,
+      surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+      dragHandleColor: scheme.onSurfaceVariant.withValues(alpha: .55),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: dark ? espressoCard : creamCard,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: TextStyle(
+        fontFamily: 'Cairo',
+        fontWeight: FontWeight.w900,
+        color: scheme.onSurface,
+        fontSize: 18,
+      ),
+      contentTextStyle: TextStyle(
+        fontFamily: 'Cairo',
+        color: scheme.onSurfaceVariant,
+        fontSize: 13,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: scheme.primary,
+      linearTrackColor: scheme.primary.withValues(alpha: .14),
+    ),
     appBarTheme: AppBarTheme(
       centerTitle: false,
       elevation: 0,
