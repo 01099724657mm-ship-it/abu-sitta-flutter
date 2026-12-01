@@ -10,9 +10,6 @@ import 'widgets.dart';
 /* Shared design pieces (matching the supplied screens)                */
 /* ------------------------------------------------------------------ */
 
-const Color _blushTop = Color(0xFFFFF2EC);
-const Color _softPink = Color(0xFFFBEBEA);
-
 class _BlushBackdrop extends StatelessWidget {
   const _BlushBackdrop();
 
@@ -70,7 +67,6 @@ class _RoundIcon extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
   final int badge;
-  final bool onRed;
   final bool plain;
   final double size;
 
@@ -78,7 +74,6 @@ class _RoundIcon extends StatelessWidget {
     required this.icon,
     this.onTap,
     this.badge = 0,
-    this.onRed = false,
     this.plain = false,
     this.size = 42,
   });
@@ -88,10 +83,8 @@ class _RoundIcon extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final bg = plain
         ? Colors.transparent
-        : onRed
-            ? Colors.white.withValues(alpha: .14)
-            : (dark ? espressoSoft : Colors.white);
-    final fg = onRed ? Colors.white : (dark ? const Color(0xFFF6EFE7) : brandRed);
+        : (dark ? espressoSoft : Colors.white);
+    final fg = dark ? const Color(0xFFF6EFE7) : brandRed;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3),
       child: Material(
@@ -2045,6 +2038,7 @@ class SettingsPage extends StatefulWidget {
   final VoidCallback onOpenAuth;
   final VoidCallback onOpenNotifications;
   final int unreadAnnouncements;
+  final VoidCallback onOpenFavorites;
 
   const SettingsPage({
     super.key,
@@ -2065,6 +2059,7 @@ class SettingsPage extends StatefulWidget {
     required this.onOpenAuth,
     required this.onOpenNotifications,
     required this.unreadAnnouncements,
+    required this.onOpenFavorites,
   });
 
   @override
@@ -2074,13 +2069,81 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   String? _copied;
 
+  void _showInfo(String title, String body) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title, textAlign: TextAlign.right),
+        content: Text(body, textAlign: TextAlign.right),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('حسناً'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAccountDetails() {
+    final name = widget.customerName.isEmpty ? 'زائر' : widget.customerName;
+    final phone = widget.customerPhone.isEmpty
+        ? 'غير مسجل'
+        : widget.customerPhone;
+    _showInfo(
+      'البيانات الشخصية',
+      'الاسم: $name\nرقم الهاتف: $phone${widget.customerEmail.isEmpty ? '' : '\nالبريد الإلكتروني: ${widget.customerEmail}'}',
+    );
+  }
+
+  void _showThemePicker() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  'مظهر التطبيق',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                ),
+              ),
+              const SizedBox(height: 10),
+              for (final item in [
+                (ThemeMode.light, 'فاتح', Icons.light_mode_rounded),
+                (ThemeMode.dark, 'داكن', Icons.dark_mode_rounded),
+                (ThemeMode.system, 'حسب الجهاز', Icons.brightness_auto_rounded),
+              ])
+                ListTile(
+                  leading: Icon(item.$3, color: brandRed),
+                  title: Text(item.$2),
+                  trailing: widget.theme == item.$1
+                      ? const Icon(Icons.check_circle, color: brandRed)
+                      : null,
+                  onTap: () {
+                    widget.onThemeChanged(item.$1);
+                    Navigator.pop(context);
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _copyCoupon(String code) async {
     await Clipboard.setData(ClipboardData(text: code));
     if (!mounted) return;
     setState(() => _copied = code);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تم نسخ كود $code')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('تم نسخ كود $code')));
   }
 
   @override
@@ -2089,330 +2152,477 @@ class _SettingsPageState extends State<SettingsPage> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final digits = widget.catalog.phone.replaceAll(RegExp(r'[^0-9]'), '');
     final guest = widget.customerName.isEmpty || widget.customerName == 'زائر';
+    final surface = dark ? espressoCard : const Color(0xFFFFFDFC);
+    final border = dark ? const Color(0xFF352C28) : const Color(0xFFF2DFD7);
+
+    Widget menuGroup(List<Widget> children) => Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: border.withValues(alpha: .8)),
+        boxShadow: [
+          BoxShadow(
+            color: brandRed.withValues(alpha: dark ? .08 : .06),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: children),
+    );
+
+    Widget row({
+      required IconData icon,
+      required String title,
+      String? detail,
+      required VoidCallback onTap,
+      bool redDetail = false,
+    }) => InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 70,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: dark ? espressoSoft : const Color(0xFFFFF9F6),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: border),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: .04),
+                      blurRadius: 7,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, color: brandRed, size: 29),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: cs.onSurface,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              if (detail != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  detail,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: redDetail ? brandRed : cs.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              Icon(Icons.chevron_left_rounded, color: brandRed, size: 31),
+            ],
+          ),
+        ),
+      ),
+    );
 
     return Stack(
       children: [
         const _BlushBackdrop(),
         ListView(
-          padding: const EdgeInsets.only(bottom: 150),
+          padding: const EdgeInsets.only(bottom: 154),
           children: [
             Container(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 34),
+              padding: const EdgeInsets.fromLTRB(18, 20, 18, 42),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
-                  colors: [Color(0xFFA8060B), Color(0xFF6B0203)],
+                  colors: [Color(0xFFE4131B), Color(0xFF790006)],
                 ),
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(34)),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(42),
+                ),
               ),
-              child: Column(
-                children: [
-                  SafeArea(
-                    bottom: false,
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 64,
-                          height: 64,
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFBF1DF),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: brandRed.withValues(alpha: .35),
-                              width: 2,
+              child: SafeArea(
+                bottom: false,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Stack(
+                            children: [
+                              Container(
+                                width: 116,
+                                height: 116,
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: const Color(0xFFFFF9F3),
+                                  border: Border.all(
+                                    color: brandGold,
+                                    width: 4,
+                                  ),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Colors.black26,
+                                      blurRadius: 12,
+                                      offset: Offset(0, 5),
+                                    ),
+                                  ],
+                                ),
+                                child: CircleAvatar(
+                                  backgroundColor: const Color(0xFFF2E5D9),
+                                  child: Icon(
+                                    Icons.person_rounded,
+                                    size: 72,
+                                    color: brandRed.withValues(alpha: .82),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
+                                child: Material(
+                                  color: brandRed,
+                                  shape: const CircleBorder(),
+                                  child: InkWell(
+                                    customBorder: const CircleBorder(),
+                                    onTap: guest
+                                        ? widget.onOpenAuth
+                                        : _showAccountDetails,
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(10),
+                                      child: Icon(
+                                        Icons.camera_alt_rounded,
+                                        color: Colors.white,
+                                        size: 21,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            guest ? 'حساب زائر' : widget.customerName,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 23,
+                              fontWeight: FontWeight.w900,
                             ),
                           ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: Image.asset('assets/icon/app_icon.png', fit: BoxFit.cover),
+                          InkWell(
+                            onTap: _showAccountDetails,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  widget.customerPhone.isEmpty
+                                      ? 'سجّل الدخول لإضافة رقمك'
+                                      : widget.customerPhone,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(width: 7),
+                                const Icon(
+                                  Icons.edit_rounded,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'ابو سته',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 24,
-                                height: 1.1,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            Text(
-                              'الميدوب. أسيوط',
-                              style: TextStyle(
-                                color: brandGoldSoft.withValues(alpha: .95),
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Spacer(),
-                        _RoundIcon(
-                          icon: Icons.settings_outlined,
-                          onRed: true,
-                          onTap: widget.syncing ? null : widget.onSyncCatalog,
-                        ),
-                        _RoundIcon(
-                          icon: Icons.notifications_none_rounded,
-                          badge: widget.unreadAnnouncements,
-                          onRed: true,
-                          onTap: widget.onOpenNotifications,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                    Container(
+                      width: 104,
+                      height: 104,
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF8EE),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: brandGold, width: 3),
+                      ),
+                      child: ClipOval(
+                        child: Image.asset(
+                          'assets/icon/app_icon.png',
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             Transform.translate(
-              offset: const Offset(0, -26),
+              offset: const Offset(0, -22),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _AccountSwitchCard(
-                            title: guest ? 'حساب زائر' : widget.customerName,
-                            subtitle: guest ? 'غير مسجل برقم أو Google' : 'حسابك الحالي',
-                            icon: Icons.person_rounded,
-                            onTap: widget.onOpenAuth,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _AccountSwitchCard(
-                            title: guest ? 'تسجيل دخول' : 'تبديل الحساب',
-                            subtitle: 'لإدارة حسابك',
-                            icon: Icons.support_agent_rounded,
-                            onTap: widget.onOpenAuth,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _AccountSectionTitle(title: 'مظهر التطبيق'),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        _ThemeCard(
-                          label: 'تلقائي',
-                          icon: Icons.brightness_auto_rounded,
-                          selected: widget.theme == ThemeMode.system,
-                          onTap: () => widget.onThemeChanged(ThemeMode.system),
-                        ),
-                        const SizedBox(width: 9),
-                        _ThemeCard(
-                          label: 'فاتح',
-                          icon: Icons.light_mode_rounded,
-                          selected: widget.theme == ThemeMode.light,
-                          onTap: () => widget.onThemeChanged(ThemeMode.light),
-                        ),
-                        const SizedBox(width: 9),
-                        _ThemeCard(
-                          label: 'غامق',
-                          icon: Icons.dark_mode_rounded,
-                          selected: widget.theme == ThemeMode.dark,
-                          onTap: () => widget.onThemeChanged(ThemeMode.dark),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _AccountSectionTitle(title: 'بيانات التوصيل والمندوب'),
-                    ),
-                    const SizedBox(height: 10),
                     Container(
-                      padding: const EdgeInsets.all(14),
+                      height: 146,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
                       decoration: BoxDecoration(
-                        color: cs.surface,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(
-                          color: dark ? const Color(0xFF352C28) : const Color(0xFFF1E4D5),
-                        ),
+                        color: surface,
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: border),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: dark ? .2 : .04),
+                            color: brandRed.withValues(alpha: .08),
                             blurRadius: 14,
                             offset: const Offset(0, 5),
                           ),
                         ],
                       ),
-                      child: Column(
-                        children: [
-                          _AddressRow(
-                            label: 'العنوان:',
-                            value: widget.address.isEmpty ? 'غير محدد' : widget.address,
-                            icon: Icons.place_rounded,
-                          ),
-                          const SizedBox(height: 10),
-                          _AddressRow(
-                            label: 'ميعاد المندوب:',
-                            value: widget.selectedSlot,
-                            icon: Icons.schedule_rounded,
-                            pill: true,
-                          ),
-                          const SizedBox(height: 14),
-                          SizedBox(
-                            width: double.infinity,
-                            child: Material(
-                              color: brandRed,
-                              borderRadius: BorderRadius.circular(99),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(99),
-                                onTap: widget.onEditDelivery,
-                                child: const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 13),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        'تعديل العنوان والميعاد',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                      SizedBox(width: 8),
-                                      Icon(Icons.edit_rounded, size: 18, color: Colors.white),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _AccountSectionTitle(title: 'كوبونات الخصم والمزامنة'),
-                    ),
-                    const SizedBox(height: 10),
-                    ...widget.catalog.coupons.map(
-                      (c) => _CouponCard(
-                        code: c.code,
-                        label: c.label,
-                        copied: _copied == c.code,
-                        onCopy: () => _copyCoupon(c.code),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: cs.surface,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: cs.outlineVariant.withValues(alpha: .7)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'الأسعار والمنتجات تتحدث تلقائياً من إدارة المحل.',
-                            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                          ),
-                          if (widget.lastSynced.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              'آخر تحديث: ${widget.lastSynced}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: brandRed,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              onPressed: widget.syncing ? null : widget.onSyncCatalog,
-                              icon: widget.syncing
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(strokeWidth: 2),
-                                    )
-                                  : const Icon(Icons.sync_rounded, size: 18),
-                              label: Text(widget.syncing ? 'جاري التحديث...' : 'تحديث الأسعار والمنتجات الآن'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _AccountSectionTitle(title: 'التواصل مع المحل'),
-                    ),
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: cs.surface,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: cs.outlineVariant.withValues(alpha: .7)),
-                      ),
                       child: Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: digits.isEmpty
-                                  ? null
-                                  : () => openExternalLink(
-                                        'https://wa.me/$digits',
-                                        context,
-                                        'تعذر فتح واتساب',
-                                      ),
-                              icon: const Icon(Icons.chat_bubble_outline, size: 16),
-                              label: const Text('واتساب', style: TextStyle(fontSize: 11)),
+                            child: _AccountMetric(
+                              icon: Icons.workspace_premium_rounded,
+                              title: 'طلباتي',
+                              value: '${widget.orders.length}',
+                              color: brandRed,
                             ),
                           ),
-                          const SizedBox(width: 7),
+                          Container(
+                            width: 1,
+                            height: 90,
+                            color: brandGold.withValues(alpha: .65),
+                          ),
                           Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: digits.isEmpty
-                                  ? null
-                                  : () => openExternalLink('tel:+$digits', context, 'تعذر الاتصال'),
-                              icon: const Icon(Icons.call_outlined, size: 16),
-                              label: const Text('اتصال', style: TextStyle(fontSize: 11)),
+                            child: _AccountMetric(
+                              icon: Icons.local_offer_rounded,
+                              title: 'الكوبونات',
+                              value: '${widget.catalog.coupons.length}',
+                              color: brandRed,
                             ),
                           ),
-                          const SizedBox(width: 7),
+                          Container(
+                            width: 1,
+                            height: 90,
+                            color: brandGold.withValues(alpha: .65),
+                          ),
                           Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => openExternalLink(
-                                widget.catalog.facebookUrl,
-                                context,
-                                'تعذر فتح فيسبوك',
-                              ),
-                              icon: const Icon(Icons.facebook, size: 16),
-                              label: const Text('فيسبوك', style: TextStyle(fontSize: 11)),
+                            child: _AccountMetric(
+                              icon: Icons.favorite_rounded,
+                              title: 'المفضلة',
+                              value: 'متاحة',
+                              color: brandRed,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 8),
+                    menuGroup([
+                      row(
+                        icon: Icons.person_rounded,
+                        title: 'البيانات الشخصية',
+                        onTap: guest ? widget.onOpenAuth : _showAccountDetails,
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 16,
+                        endIndent: 16,
+                        color: border,
+                      ),
+                      row(
+                        icon: Icons.favorite_rounded,
+                        title: 'قائمتي المفضلة',
+                        onTap: widget.onOpenFavorites,
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 16,
+                        endIndent: 16,
+                        color: border,
+                      ),
+                      row(
+                        icon: Icons.notifications_active_rounded,
+                        title: 'الإشعارات',
+                        detail: widget.unreadAnnouncements > 0
+                            ? '${widget.unreadAnnouncements} جديدة'
+                            : null,
+                        onTap: widget.onOpenNotifications,
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 16,
+                        endIndent: 16,
+                        color: border,
+                      ),
+                      row(
+                        icon: Icons.location_on_rounded,
+                        title: 'عناويني',
+                        detail: widget.address.isEmpty ? null : 'مضاف',
+                        onTap: widget.onEditDelivery,
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 16,
+                        endIndent: 16,
+                        color: border,
+                      ),
+                      row(
+                        icon: Icons.credit_card_rounded,
+                        title: 'البطاقات المحفوظة',
+                        onTap: () => _showInfo(
+                          'البطاقات المحفوظة',
+                          'لا توجد بطاقات دفع محفوظة. يمكنك اختيار طريقة الدفع المتاحة عند تأكيد الطلب.',
+                        ),
+                      ),
+                    ]),
+                    menuGroup([
+                      row(
+                        icon: Icons.language_rounded,
+                        title: 'اللغة',
+                        detail: 'العربية',
+                        redDetail: true,
+                        onTap: () => _showInfo(
+                          'لغة التطبيق',
+                          'واجهة التطبيق متاحة باللغة العربية.',
+                        ),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 16,
+                        endIndent: 16,
+                        color: border,
+                      ),
+                      row(
+                        icon: Icons.settings_rounded,
+                        title: 'الإعدادات',
+                        detail: themeLabel(widget.theme),
+                        onTap: _showThemePicker,
+                      ),
+                    ]),
+                    menuGroup([
+                      row(
+                        icon: Icons.headset_mic_rounded,
+                        title: 'تواصل معنا',
+                        onTap: () => _showContact(digits),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 16,
+                        endIndent: 16,
+                        color: border,
+                      ),
+                      row(
+                        icon: Icons.groups_rounded,
+                        title: 'اعمل معنا',
+                        onTap: () => _showInfo(
+                          'اعمل معنا',
+                          'للتقديم أو الاستفسار تواصل مع محل ${widget.catalog.appName} على ${widget.catalog.phone}.',
+                        ),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 16,
+                        endIndent: 16,
+                        color: border,
+                      ),
+                      row(
+                        icon: Icons.info_rounded,
+                        title: 'عن التطبيق',
+                        onTap: () => _showInfo(
+                          widget.catalog.appName,
+                          '${widget.catalog.tagline}\n\nتطبيق طلبات الفراخ والدواجن والمصنعات.',
+                        ),
+                      ),
+                    ]),
+                    if (!guest)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: OutlinedButton.icon(
+                          onPressed: widget.onOpenAuth,
+                          icon: const Icon(Icons.switch_account_rounded),
+                          label: const Text('تبديل الحساب'),
+                        ),
+                      ),
+                    Container(
+                      padding: const EdgeInsets.all(15),
+                      decoration: BoxDecoration(
+                        color: surface,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'مزامنة المتجر',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 15,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            widget.lastSynced.isEmpty
+                                ? 'الأسعار والمنتجات تتحدث من إدارة المحل.'
+                                : 'آخر تحديث: ${widget.lastSynced}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: widget.syncing
+                                ? null
+                                : widget.onSyncCatalog,
+                            icon: widget.syncing
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.sync_rounded),
+                            label: Text(
+                              widget.syncing
+                                  ? 'جاري التحديث...'
+                                  : 'تحديث الأسعار والمنتجات',
+                            ),
+                          ),
+                          for (final c in widget.catalog.coupons)
+                            _CouponCard(
+                              code: c.code,
+                              label: c.label,
+                              copied: _copied == c.code,
+                              onCopy: () => _copyCoupon(c.code),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     Center(
                       child: Text(
                         '${widget.catalog.appName} · ${widget.catalog.tagline}',
-                        style: TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ],
@@ -2424,132 +2634,64 @@ class _SettingsPageState extends State<SettingsPage> {
       ],
     );
   }
-}
 
-class _AccountSectionTitle extends StatelessWidget {
-  final String title;
-
-  const _AccountSectionTitle({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Row(
-      children: [
-        Container(
-          width: 3.5,
-          height: 19,
-          decoration: BoxDecoration(
-            color: brandRed,
-            borderRadius: BorderRadius.circular(3),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w900,
-            color: dark ? const Color(0xFFF6EFE7) : const Color(0xFF2A1A17),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _AccountSwitchCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _AccountSwitchCard({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: cs.surface,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: onTap,
-        child: Container(
-          height: 96,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: dark ? const Color(0xFF352C28) : const Color(0xFFF3E7DC),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: dark ? .2 : .04),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
+  void _showContact(String digits) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 6, 18, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: dark ? brandRed.withValues(alpha: .2) : _softPink,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: brandRed, size: 23),
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        height: 1.2,
-                        fontWeight: FontWeight.w900,
-                        color: cs.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 8.5,
-                        height: 1.3,
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+              const Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  'تواصل مع المحل',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
                 ),
               ),
-              Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: dark ? espressoSoft : Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: dark ? const Color(0xFF352C28) : const Color(0xFFF0E3D7),
-                  ),
-                ),
-                child: const Icon(Icons.chevron_left_rounded, size: 14, color: brandRed),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(Icons.chat_rounded, color: brandRed),
+                title: const Text('واتساب'),
+                onTap: digits.isEmpty
+                    ? null
+                    : () {
+                        Navigator.pop(context);
+                        openExternalLink(
+                          'https://wa.me/$digits',
+                          context,
+                          'تعذر فتح واتساب',
+                        );
+                      },
+              ),
+              ListTile(
+                leading: const Icon(Icons.call_rounded, color: brandRed),
+                title: const Text('اتصال هاتفي'),
+                onTap: digits.isEmpty
+                    ? null
+                    : () {
+                        Navigator.pop(context);
+                        openExternalLink(
+                          'tel:+$digits',
+                          context,
+                          'تعذر الاتصال',
+                        );
+                      },
+              ),
+              ListTile(
+                leading: const Icon(Icons.facebook_rounded, color: brandRed),
+                title: const Text('فيسبوك'),
+                onTap: () {
+                  Navigator.pop(context);
+                  openExternalLink(
+                    widget.catalog.facebookUrl,
+                    context,
+                    'تعذر فتح فيسبوك',
+                  );
+                },
               ),
             ],
           ),
@@ -2559,141 +2701,39 @@ class _AccountSwitchCard extends StatelessWidget {
   }
 }
 
-class _ThemeCard extends StatelessWidget {
-  final String label;
+class _AccountMetric extends StatelessWidget {
   final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ThemeCard({
-    required this.label,
+  final String title;
+  final String value;
+  final Color color;
+  const _AccountMetric({
     required this.icon,
-    required this.selected,
-    required this.onTap,
+    required this.title,
+    required this.value,
+    required this.color,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Expanded(
-      child: Material(
-        color: selected ? brandRed : cs.surface,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Container(
-            height: 92,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: selected ? brandRed : cs.outlineVariant.withValues(alpha: .7),
-              ),
-              boxShadow: selected
-                  ? [
-                      BoxShadow(
-                        color: brandRed.withValues(alpha: .3),
-                        blurRadius: 14,
-                        offset: const Offset(0, 6),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Stack(
-              children: [
-                Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        icon,
-                        size: 27,
-                        color: selected ? Colors.white : cs.onSurfaceVariant,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w900,
-                          color: selected ? Colors.white : cs.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (selected)
-                  Positioned(
-                    top: 7,
-                    left: 7,
-                    child: Container(
-                      width: 18,
-                      height: 18,
-                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                      child: const Icon(Icons.check_rounded, size: 13, color: brandRed),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+  Widget build(BuildContext context) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Icon(icon, size: 34, color: color),
+      const SizedBox(height: 5),
+      Text(
+        title,
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+      ),
+      const SizedBox(height: 3),
+      Text(
+        value,
+        style: TextStyle(
+          fontSize: 13,
+          color: brandRedDark,
+          fontWeight: FontWeight.w700,
         ),
       ),
-    );
-  }
-}
-
-class _AddressRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-  final bool pill;
-
-  const _AddressRow({
-    required this.label,
-    required this.value,
-    required this.icon,
-    this.pill = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        Text(
-          label,
-          style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-        ),
-        const Spacer(),
-        Icon(icon, color: brandRed, size: 17),
-        const SizedBox(width: 5),
-        Flexible(
-          child: Container(
-            padding: pill
-                ? const EdgeInsets.symmetric(horizontal: 9, vertical: 4)
-                : EdgeInsets.zero,
-            decoration: pill
-                ? BoxDecoration(
-                    color: brandRed.withValues(alpha: .08),
-                    borderRadius: BorderRadius.circular(99),
-                  )
-                : null,
-            child: Text(
-              value,
-              maxLines: pill ? 1 : 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.left,
-              style: TextStyle(
-                fontSize: pill ? 10.5 : 12.5,
-                fontWeight: FontWeight.w800,
-                color: cs.onSurface,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+    ],
+  );
 }
 
 class _CouponCard extends StatelessWidget {

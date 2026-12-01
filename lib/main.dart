@@ -896,6 +896,10 @@ class _ShopHomeState extends State<ShopHome> {
                 onOpenAuth: widget.onOpenAuth,
                 onOpenNotifications: _openAnnouncements,
                 unreadAnnouncements: widget.unreadAnnouncements,
+                onOpenFavorites: () {
+                  _categoryFilter.value = 'المفضلة';
+                  _openMenu();
+                },
               ),
             ],
           ),
