@@ -469,7 +469,12 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
                           await BasitBackend.verifyPhoneOtp(
                               phone: phone, code: code);
                         },
-                        onGoogle: BasitBackend.signInWithGoogle,
+                        onGoogle: () async {
+                          if (!await BasitBackend.googleSignInEnabled()) {
+                            throw StateError('google_not_enabled');
+                          }
+                          return BasitBackend.signInWithGoogle();
+                        },
                         onPhonePassword: ({
                           required phone,
                           required password,

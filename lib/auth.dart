@@ -250,6 +250,9 @@ class _AuthScreenState extends State<AuthScreen> {
 
   String _friendlyError(Object error, {String? hint}) {
     final raw = error.toString();
+    if (raw.contains('google_not_enabled')) {
+      return 'دخول Google لسه محتاج تفعيل من إدارة التطبيق. سجّل برقم موبايلك وكلمة المرور، والحساب هيتعمل تلقائي أول مرة.';
+    }
     if (raw.contains('Invalid login credentials')) {
       return 'الرقم أو كلمة المرور غير صحيحة. متأكد من كلمة المرور؟';
     }

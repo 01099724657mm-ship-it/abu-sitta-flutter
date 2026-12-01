@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -157,6 +160,29 @@ class BasitBackend {
   }
 
   // ------------------------------------------------------------------ Google
+  /// Whether the backend has a Google client configured. Until it does, the
+  /// provider answers 400 and the browser ends on an error page, so the app
+  /// checks first and says what to do instead.
+  static Future<bool> googleSignInEnabled() async {
+    if (!isConfigured) return false;
+    try {
+      final response = await http
+          .get(
+            Uri.parse('$_url/auth/v1/settings'),
+            headers: {'apikey': _anonKey},
+          )
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return false;
+      final body = jsonDecode(response.body);
+      if (body is! Map) return false;
+      final external = body['external'];
+      if (external is! Map) return false;
+      return external['google'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<bool> signInWithGoogle() async {
     if (!isConfigured) throw StateError('backend_not_configured');
     return client.auth.signInWithOAuth(
