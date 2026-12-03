@@ -25,12 +25,14 @@ class AuthScreen extends StatefulWidget {
     required bool signUp,
   }) onManualAuth;
   final ValueChanged<AuthResult> onAuthenticated;
+  final String? authError;
 
   const AuthScreen({
     super.key,
     required this.onGoogle,
     required this.onManualAuth,
     required this.onAuthenticated,
+    this.authError,
   });
 
   @override
@@ -150,6 +152,7 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final visibleError = _error ?? widget.authError;
     final background = dark
         ? const [Color(0xFF1A1110), Color(0xFF2A1512)]
         : const [Color(0xFF3F0202), Color(0xFF6E0204)];
@@ -241,7 +244,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ),
                       const SizedBox(height: 22),
-                      if (_error != null) ...[
+                      if (visibleError != null) ...[
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -255,7 +258,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                           ),
                           child: Text(
-                            _error!,
+                            visibleError,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 12,

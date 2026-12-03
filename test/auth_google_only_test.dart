@@ -127,4 +127,25 @@ void main() {
     expect(find.textContaining('تعذر تسجيل الدخول'), findsOneWidget);
     expect(find.textContaining('sensitive backend details'), findsNothing);
   });
+
+  testWidgets('asynchronous Google callback errors are shown on login screen',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: AuthScreen(
+        authError: 'تعذر استعادة جلسة Google.',
+        onGoogle: () async => true,
+        onManualAuth: ({
+          required email,
+          required password,
+          required name,
+          required signUp,
+        }) async =>
+            throw StateError('unused'),
+        onAuthenticated: (_) {},
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('تعذر استعادة جلسة Google.'), findsOneWidget);
+  });
 }

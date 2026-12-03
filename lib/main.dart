@@ -33,7 +33,7 @@ class AbuSittaApp extends StatefulWidget {
   State<AbuSittaApp> createState() => _AbuSittaAppState();
 }
 
-class _AbuSittaAppState extends State<AbuSittaApp> {
+class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
   late ThemeMode _theme;
   late ShopCatalog _catalog;
   bool _showSplash = true;
@@ -50,6 +50,8 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
   List<OrderRecord> _orders = [];
   List<Announcement> _announcements = [];
   bool _syncing = false;
+  bool _googleAuthPending = false;
+  String? _authError;
   int _unreadAnnouncements = 0;
   Timer? _announcementTimer;
   StreamSubscription<AuthState>? _authSubscription;
@@ -59,6 +61,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initNotifications();
     Timer(const Duration(seconds: 3), () {
       if (mounted) setState(() => _showSplash = false);
@@ -120,12 +123,19 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
             setState(() {
               _signedIn = false;
               _authMethod = 'guest';
+              _googleAuthPending = false;
             });
             widget.prefs
               ..setBool('signedIn', false)
               ..setString('authMethod', 'guest');
           }
           return;
+        }
+        if (mounted) {
+          setState(() {
+            _authError = null;
+            _googleAuthPending = false;
+          });
         }
         final meta = user.userMetadata ?? const {};
         completeAuth(AuthResult(
@@ -134,10 +144,52 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
           phone: user.phone ?? '',
           email: user.email ?? '',
         ));
+      }, onError: (Object error, StackTrace stackTrace) {
+        if (!mounted || _signedIn) return;
+        _googleAuthPending = false;
+        final raw = error.toString().toLowerCase();
+        final message = raw.contains('code verifier') ||
+                raw.contains('code_verifier') ||
+                raw.contains('pkce')
+            ? 'تعذر استعادة جلسة Google. راجع إعداد رابط الرجوع في Supabase ثم أعد المحاولة.'
+            : raw.contains('redirect')
+                ? 'رابط الرجوع من Google غير مقبول في إعدادات Supabase.'
+                : 'لم يكتمل تسجيل الدخول. تحقق من الاتصال وإعدادات Google ثم أعد المحاولة.';
+        setState(() => _authError = message);
       });
     }
     _announcementTimer = Timer.periodic(
         const Duration(minutes: 1), (_) => _syncCatalog(silent: true));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !_googleAuthPending) {
+      return;
+    }
+
+    Future<void>.delayed(const Duration(milliseconds: 800), () {
+      if (!mounted || !_googleAuthPending) return;
+      final user = BasitBackend.isConfigured
+          ? BasitBackend.client.auth.currentUser
+          : null;
+      if (user != null) {
+        final meta = user.userMetadata ?? const {};
+        completeAuth(AuthResult(
+          method: user.appMetadata['provider'] == 'google' ? 'google' : 'email',
+          name: (meta['full_name'] ?? meta['name'] ?? '').toString(),
+          phone: user.phone ?? '',
+          email: user.email ?? '',
+        ));
+        return;
+      }
+
+      setState(() {
+        _googleAuthPending = false;
+        _authError =
+            'عاد التطبيق من Google دون جلسة دخول. راجع رابط الرجوع المسموح في إعدادات Supabase.';
+      });
+    });
   }
 
   Future<void> _hydrateFromSession() async {
@@ -164,6 +216,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _announcementTimer?.cancel();
     _authSubscription?.cancel();
     super.dispose();
@@ -300,8 +353,11 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
   }
 
   void completeAuth(AuthResult res) {
+    if (!mounted) return;
     setState(() {
       _signedIn = true;
+      _googleAuthPending = false;
+      _authError = null;
       _authMethod = res.method;
       if (res.name.isNotEmpty && res.name != 'زائر') _customerName = res.name;
       if (_customerPhone.isEmpty && res.phone.isNotEmpty) {
@@ -512,8 +568,27 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
                 ? const SplashScreen()
                 : !_signedIn
                     ? AuthScreen(
+                        authError: _authError,
                         onGoogle: () async {
-                          return BasitBackend.signInWithGoogle();
+                          if (mounted) {
+                            setState(() {
+                              _authError = null;
+                              _googleAuthPending = true;
+                            });
+                          }
+                          try {
+                            final launched =
+                                await BasitBackend.signInWithGoogle();
+                            if (!launched && mounted) {
+                              setState(() => _googleAuthPending = false);
+                            }
+                            return launched;
+                          } catch (_) {
+                            if (mounted) {
+                              setState(() => _googleAuthPending = false);
+                            }
+                            rethrow;
+                          }
                         },
                         onManualAuth: ({
                           required email,
