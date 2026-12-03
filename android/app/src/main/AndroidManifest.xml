@@ -30,7 +30,8 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="io.supabase.basit"
-                    android:host="login-callback" />
+                    android:host="login-callback"
+                    android:pathPrefix="/" />
             </intent-filter>
         </activity>
         <meta-data

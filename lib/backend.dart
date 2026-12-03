@@ -16,11 +16,15 @@ class BasitBackend {
     await Supabase.initialize(
       url: _url,
       anonKey: _anonKey,
-      authOptions: const FlutterAuthClientOptions(
+      authOptions: FlutterAuthClientOptions(
         authFlowType: AuthFlowType.pkce,
+        detectSessionInUriPredicate: _isAbuSittaAuthCallback,
       ),
     );
   }
+
+  static bool _isAbuSittaAuthCallback(Uri uri) =>
+      uri.scheme == 'io.supabase.basit' && uri.host == 'login-callback';
 
   static SupabaseClient get client => Supabase.instance.client;
 

@@ -168,7 +168,12 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
       return;
     }
 
-    Future<void>.delayed(const Duration(milliseconds: 800), () {
+    _waitForGoogleSession();
+  }
+
+  Future<void> _waitForGoogleSession() async {
+    for (var attempt = 0; attempt < 20; attempt++) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
       if (!mounted || !_googleAuthPending) return;
       final user = BasitBackend.isConfigured
           ? BasitBackend.client.auth.currentUser
@@ -183,12 +188,13 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
         ));
         return;
       }
+    }
 
-      setState(() {
-        _googleAuthPending = false;
-        _authError =
-            'عاد التطبيق من Google دون جلسة دخول. راجع رابط الرجوع المسموح في إعدادات Supabase.';
-      });
+    if (!mounted || !_googleAuthPending) return;
+    setState(() {
+      _googleAuthPending = false;
+      _authError =
+          'عاد التطبيق من Google دون جلسة دخول. راجع رابط الرجوع المسموح في إعدادات Supabase.';
     });
   }
 
