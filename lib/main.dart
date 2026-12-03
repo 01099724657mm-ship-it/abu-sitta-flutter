@@ -78,6 +78,10 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
     if (authUser != null) {
       _authMethod =
           authUser.appMetadata['provider'] == 'google' ? 'google' : 'email';
+    } else {
+      // Allow browsing products without forcing login.
+      _signedIn = true;
+      _authMethod = 'guest';
     }
     _customerName = widget.prefs.getString('customerName') ?? '';
     _customerPhone = widget.prefs.getString('customerPhone') ?? '';
