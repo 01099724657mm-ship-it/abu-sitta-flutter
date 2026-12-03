@@ -27,7 +27,9 @@ class _BlushBackdrop extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: dark ? [espressoCard, espressoBg] : [const Color(0xFFFFEDE4), creamBg],
+                  colors: dark
+                      ? [espressoCard, espressoBg]
+                      : [const Color(0xFFFFEDE4), creamBg],
                   stops: const [0, .32],
                 ),
               ),
@@ -81,7 +83,8 @@ class _RoundIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg = plain ? Colors.transparent : (dark ? espressoSoft : Colors.white);
+    final bg =
+        plain ? Colors.transparent : (dark ? espressoSoft : Colors.white);
     final fg = dark ? const Color(0xFFF6EFE7) : brandRed;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -104,7 +107,8 @@ class _RoundIcon extends StatelessWidget {
                     top: 3,
                     right: 3,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 4.5, vertical: 1),
                       constraints: const BoxConstraints(minWidth: 15),
                       decoration: BoxDecoration(
                         color: brandRed,
@@ -165,7 +169,8 @@ class _StoreTopBar extends StatelessWidget {
               decoration: BoxDecoration(
                 color: dark ? espressoSoft : Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: brandGold.withValues(alpha: .85), width: 1.3),
+                border: Border.all(
+                    color: brandGold.withValues(alpha: .85), width: 1.3),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: dark ? .25 : .06),
@@ -203,7 +208,9 @@ class _StoreTopBar extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: dark ? const Color(0xFFBBAFA4) : const Color(0xFF8C6F63),
+                    color: dark
+                        ? const Color(0xFFBBAFA4)
+                        : const Color(0xFF8C6F63),
                   ),
                 ),
               ],
@@ -286,7 +293,9 @@ class _SearchPill extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12.5,
-                    color: dark ? const Color(0xFFBBAFA4) : const Color(0xFFB39C90),
+                    color: dark
+                        ? const Color(0xFFBBAFA4)
+                        : const Color(0xFFB39C90),
                   ),
                 ),
               ),
@@ -384,7 +393,8 @@ class _SectionTitle extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.grid_view_rounded, size: 15, color: brandRed),
+                  const Icon(Icons.grid_view_rounded,
+                      size: 15, color: brandRed),
                 ],
               ),
             ),
@@ -418,7 +428,10 @@ class _Ribbon extends StatelessWidget {
           const Text(
             'خصم',
             style: TextStyle(
-                color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, height: 1.2),
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                height: 1.2),
           ),
           Text(
             '$percent%',
@@ -435,15 +448,17 @@ class _Ribbon extends StatelessWidget {
   }
 }
 
-int _offerPercent(Offer o) =>
-    o.oldPrice > o.price ? (((o.oldPrice - o.price) * 100) / o.oldPrice).round() : 0;
+int _offerPercent(Offer o) => o.oldPrice > o.price
+    ? (((o.oldPrice - o.price) * 100) / o.oldPrice).round()
+    : 0;
 
 class _OfferCard extends StatelessWidget {
   final Offer offer;
   final VoidCallback onAdd;
   final bool poster;
 
-  const _OfferCard({required this.offer, required this.onAdd, this.poster = false});
+  const _OfferCard(
+      {required this.offer, required this.onAdd, this.poster = false});
 
   @override
   Widget build(BuildContext context) {
@@ -551,7 +566,8 @@ class _OfferCard extends StatelessWidget {
                               padding: const EdgeInsets.only(bottom: 2),
                               child: Text(
                                 '/ باقة',
-                                style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant),
+                                style: TextStyle(
+                                    fontSize: 9, color: cs.onSurfaceVariant),
                               ),
                             ),
                           ],
@@ -564,7 +580,8 @@ class _OfferCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(99),
                             onTap: onAdd,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 13, vertical: 8),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -601,16 +618,20 @@ class _OfferCard extends StatelessWidget {
     );
   }
 
-  Widget _buildPoster(BuildContext context, ColorScheme cs, bool dark, int pct) {
+  Widget _buildPoster(
+      BuildContext context, ColorScheme cs, bool dark, int pct) {
     final bg = dark ? espressoCard : const Color(0xFFFDEEDB);
     final fallback = Container(
       color: dark ? espressoSoft : const Color(0xFFF2DFC9),
       alignment: Alignment.center,
-      child: Icon(Icons.restaurant_menu, size: 34, color: brandRed.withValues(alpha: .7)),
+      child: Icon(Icons.restaurant_menu,
+          size: 34, color: brandRed.withValues(alpha: .7)),
     );
     final Widget photo = offer.image.startsWith('http')
-        ? Image.network(offer.image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback)
-        : Image.asset(offer.image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback);
+        ? Image.network(offer.image,
+            fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback)
+        : Image.asset(offer.image,
+            fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback);
 
     return Container(
       height: 172,
@@ -654,7 +675,8 @@ class _OfferCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.only(left: 62, right: 176, top: 10, bottom: 52),
+            padding: const EdgeInsets.only(
+                left: 62, right: 176, top: 10, bottom: 52),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -668,7 +690,9 @@ class _OfferCard extends StatelessWidget {
                     fontSize: 16,
                     height: 1.2,
                     fontWeight: FontWeight.w900,
-                    color: dark ? const Color(0xFFF6EFE7) : const Color(0xFF2A1A17),
+                    color: dark
+                        ? const Color(0xFFF6EFE7)
+                        : const Color(0xFF2A1A17),
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -680,7 +704,9 @@ class _OfferCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 9.5,
                     height: 1.3,
-                    color: dark ? const Color(0xFFBBAFA4) : const Color(0xFF7C5A46),
+                    color: dark
+                        ? const Color(0xFFBBAFA4)
+                        : const Color(0xFF7C5A46),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -707,11 +733,13 @@ class _OfferCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(99),
                 onTap: onAdd,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: const [
-                      Icon(Icons.shopping_cart_outlined, size: 15, color: Colors.white),
+                      Icon(Icons.shopping_cart_outlined,
+                          size: 15, color: Colors.white),
                       SizedBox(width: 5),
                       Text(
                         'اطلب الآن',
@@ -802,13 +830,21 @@ class _HomePageState extends State<HomePage> {
   Timer? _timer;
 
   static const List<Map<String, String>> _chips = [
-    {'label': 'الدواجن', 'category': 'فراخ كاملة', 'image': 'assets/products/chicken_whole.jpeg'},
+    {
+      'label': 'الدواجن',
+      'category': 'فراخ كاملة',
+      'image': 'assets/products/chicken_whole.jpeg'
+    },
     {
       'label': 'أجزاء الدجاج',
       'category': 'قطع الدواجن',
       'image': 'assets/products/chicken_thighs.jpg'
     },
-    {'label': 'المصنعات', 'category': 'مشويات ومصنعات', 'image': 'assets/products/mortadella.jpg'},
+    {
+      'label': 'المصنعات',
+      'category': 'مشويات ومصنعات',
+      'image': 'assets/products/mortadella.jpg'
+    },
     {'label': 'مجمدات', 'category': 'مفرزنات', 'image': ''},
   ];
 
@@ -823,7 +859,11 @@ class _HomePageState extends State<HomePage> {
       'category': 'قطع الدواجن',
       'image': 'assets/products/chicken_thighs.jpg'
     },
-    {'title': 'سجق ومرتديلا', 'category': 'كفتة وسجق', 'image': 'assets/products/sausage.jpg'},
+    {
+      'title': 'سجق ومرتديلا',
+      'category': 'كفتة وسجق',
+      'image': 'assets/products/sausage.jpg'
+    },
     {
       'title': 'بانيه ومقرمشات',
       'category': 'مشويات ومصنعات',
@@ -858,7 +898,8 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final offers = widget.catalog.offers;
-    final popular = widget.catalog.products.where((p) => p.popular).take(8).toList();
+    final popular =
+        widget.catalog.products.where((p) => p.popular).take(8).toList();
 
     return Stack(
       children: [
@@ -882,7 +923,8 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _HomeBanner(onTap: () => widget.onOpenCategory('فراخ كاملة')),
+                    _HomeBanner(
+                        onTap: () => widget.onOpenCategory('فراخ كاملة')),
                     const SizedBox(height: 13),
                     _SearchPill(
                       hint: 'ابحث عن منتج أو صنف...',
@@ -899,7 +941,8 @@ class _HomePageState extends State<HomePage> {
                                 child: _HomeChip(
                               chip: _chips[i],
                               selected: i == 0,
-                              onTap: () => widget.onOpenCategory(_chips[i]['category']!),
+                              onTap: () =>
+                                  widget.onOpenCategory(_chips[i]['category']!),
                             )),
                           ],
                         ],
@@ -948,24 +991,29 @@ class _HomePageState extends State<HomePage> {
                     Row(
                       children: [
                         Expanded(
-                            child: _CategoryTile(tile: _tiles[0], onTap: widget.onOpenCategory)),
+                            child: _CategoryTile(
+                                tile: _tiles[0], onTap: widget.onOpenCategory)),
                         const SizedBox(width: 10),
                         Expanded(
-                            child: _CategoryTile(tile: _tiles[1], onTap: widget.onOpenCategory)),
+                            child: _CategoryTile(
+                                tile: _tiles[1], onTap: widget.onOpenCategory)),
                       ],
                     ),
                     const SizedBox(height: 10),
                     Row(
                       children: [
                         Expanded(
-                            child: _CategoryTile(tile: _tiles[2], onTap: widget.onOpenCategory)),
+                            child: _CategoryTile(
+                                tile: _tiles[2], onTap: widget.onOpenCategory)),
                         const SizedBox(width: 10),
                         Expanded(
-                            child: _CategoryTile(tile: _tiles[3], onTap: widget.onOpenCategory)),
+                            child: _CategoryTile(
+                                tile: _tiles[3], onTap: widget.onOpenCategory)),
                       ],
                     ),
                     const SizedBox(height: 14),
-                    _PromoBanner(onTap: () => widget.onOpenCategory('مشويات ومصنعات')),
+                    _PromoBanner(
+                        onTap: () => widget.onOpenCategory('مشويات ومصنعات')),
                     if (popular.isNotEmpty) ...[
                       const SizedBox(height: 18),
                       const _SectionTitle(title: 'الأكثر طلباً من أبو سته'),
@@ -975,7 +1023,8 @@ class _HomePageState extends State<HomePage> {
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: popular.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 11),
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 11),
                           itemBuilder: (_, i) {
                             final p = popular[i];
                             return SizedBox(
@@ -985,7 +1034,8 @@ class _HomePageState extends State<HomePage> {
                                 imageHeight: 116,
                                 cartQty: widget.cartQtyByName[p.name] ?? 0,
                                 isFavorite: widget.favorites.contains(p.name),
-                                onFavorite: () => widget.onToggleFavorite(p.name),
+                                onFavorite: () =>
+                                    widget.onToggleFavorite(p.name),
                                 onAdd: () => widget.onAdd(p),
                                 onRemove: () => widget.onRemove(p),
                                 onOpen: () => widget.onOpen(p),
@@ -1076,7 +1126,8 @@ class _HomeBanner extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(left: 146, right: 12, top: 12, bottom: 12),
+                padding: const EdgeInsets.only(
+                    left: 146, right: 12, top: 12, bottom: 12),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -1140,8 +1191,9 @@ class _HomeChip extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color:
-                  selected ? brandRed : (dark ? const Color(0xFF352C28) : const Color(0xFFF1E5DA)),
+              color: selected
+                  ? brandRed
+                  : (dark ? const Color(0xFF352C28) : const Color(0xFFF1E5DA)),
             ),
             boxShadow: [
               BoxShadow(
@@ -1161,7 +1213,9 @@ class _HomeChip extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: selected ? Colors.white : (dark ? espressoCard : creamSoft),
+                  color: selected
+                      ? Colors.white
+                      : (dark ? espressoCard : creamSoft),
                 ),
                 child: hasImage
                     ? Image.asset(
@@ -1222,7 +1276,8 @@ class _CategoryTile extends StatelessWidget {
               Image.asset(
                 tile['image']!,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const ColoredBox(color: brandRedDeep),
+                errorBuilder: (_, __, ___) =>
+                    const ColoredBox(color: brandRedDeep),
               ),
               DecoratedBox(
                 decoration: BoxDecoration(
@@ -1260,8 +1315,10 @@ class _CategoryTile extends StatelessWidget {
                   child: Container(
                     width: 26,
                     height: 26,
-                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                    child: const Icon(Icons.chevron_left_rounded, size: 19, color: brandRed),
+                    decoration: const BoxDecoration(
+                        color: Colors.white, shape: BoxShape.circle),
+                    child: const Icon(Icons.chevron_left_rounded,
+                        size: 19, color: brandRed),
                   ),
                 ),
               ),
@@ -1428,8 +1485,11 @@ class _ProductsPageState extends State<ProductsPage> {
     final filters = <String>[...widget.catalog.categories, 'المفضلة'];
     var list = widget.catalog.products.where((p) {
       final catOk = _category == 'الكل' ||
-          (_category == 'المفضلة' ? widget.favorites.contains(p.name) : p.category == _category);
-      final qOk = _query.isEmpty || p.name.contains(_query) || p.desc.contains(_query);
+          (_category == 'المفضلة'
+              ? widget.favorites.contains(p.name)
+              : p.category == _category);
+      final qOk =
+          _query.isEmpty || p.name.contains(_query) || p.desc.contains(_query);
       return catOk && qOk;
     }).toList();
     if (_sort == 1) list.sort((a, b) => a.price.compareTo(b.price));
@@ -1475,7 +1535,9 @@ class _ProductsPageState extends State<ProductsPage> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: selected ? brandRed : cs.outlineVariant.withValues(alpha: .7),
+                        color: selected
+                            ? brandRed
+                            : cs.outlineVariant.withValues(alpha: .7),
                       ),
                     ),
                     alignment: Alignment.center,
@@ -1517,7 +1579,9 @@ class _ProductsPageState extends State<ProductsPage> {
               IconButton(
                 onPressed: () => setState(() => _wideLayout = !_wideLayout),
                 icon: Icon(
-                  _wideLayout ? Icons.grid_view_rounded : Icons.view_agenda_outlined,
+                  _wideLayout
+                      ? Icons.grid_view_rounded
+                      : Icons.view_agenda_outlined,
                   color: brandRed,
                 ),
               ),
@@ -1530,9 +1594,11 @@ class _ProductsPageState extends State<ProductsPage> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.search_off_outlined, size: 44, color: cs.outlineVariant),
+                      Icon(Icons.search_off_outlined,
+                          size: 44, color: cs.outlineVariant),
                       const SizedBox(height: 10),
-                      Text('لا توجد نتائج مطابقة', style: TextStyle(color: cs.onSurfaceVariant)),
+                      Text('لا توجد نتائج مطابقة',
+                          style: TextStyle(color: cs.onSurfaceVariant)),
                       const SizedBox(height: 8),
                       TextButton(
                         onPressed: () => setState(() {
@@ -1570,7 +1636,8 @@ class _ProductsPageState extends State<ProductsPage> {
                                 : 2;
                         return GridView.builder(
                           padding: const EdgeInsets.fromLTRB(16, 6, 16, 140),
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: columns,
                             mainAxisSpacing: 11,
                             crossAxisSpacing: 11,
@@ -1608,7 +1675,6 @@ class OrdersPage extends StatelessWidget {
   final String shopName;
   final String shopPhone;
   final Function(OrderRecord) onReorder;
-  final Function(OrderRecord, int nextStep) onAdvanceStep;
   final VoidCallback onClear;
   final VoidCallback onBrowse;
   final ThemeMode theme;
@@ -1625,7 +1691,6 @@ class OrdersPage extends StatelessWidget {
     required this.shopName,
     required this.shopPhone,
     required this.onReorder,
-    required this.onAdvanceStep,
     required this.onClear,
     required this.onBrowse,
     required this.catalog,
@@ -1646,8 +1711,12 @@ class OrdersPage extends StatelessWidget {
           title: const Text('تفريغ سجل الطلبات؟'),
           content: const Text('سيتم حذف كل الطلبات المحفوظة على جهازك.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('تفريغ')),
+            TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('إلغاء')),
+            FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('تفريغ')),
           ],
         ),
       ),
@@ -1658,7 +1727,8 @@ class OrdersPage extends StatelessWidget {
   void _sendOrderWhatsapp(BuildContext context, OrderRecord o) {
     final digits = shopPhone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isEmpty) return;
-    final b = StringBuffer('السلام عليكم، بخصوص طلبي في $shopName (${o.id}):\n');
+    final b =
+        StringBuffer('السلام عليكم، بخصوص طلبي في $shopName (${o.id}):\n');
     for (final i in o.items) {
       b.writeln('• ${i.name} × ${i.qty} = ${i.qty * i.price} ج.م');
     }
@@ -1786,10 +1856,12 @@ class OrdersPage extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: cs.surface,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: cs.outlineVariant.withValues(alpha: .7)),
+                          border: Border.all(
+                              color: cs.outlineVariant.withValues(alpha: .7)),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: dark ? .2 : .04),
+                              color: Colors.black
+                                  .withValues(alpha: dark ? .2 : .04),
                               blurRadius: 14,
                               offset: const Offset(0, 5),
                             ),
@@ -1810,7 +1882,8 @@ class OrdersPage extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 8),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 9, vertical: 3),
                                   decoration: BoxDecoration(
                                     color: o.step >= 3
                                         ? successGreen.withValues(alpha: .15)
@@ -1821,7 +1894,9 @@ class OrdersPage extends StatelessWidget {
                                     o.statusLabel,
                                     style: TextStyle(
                                       fontSize: 10,
-                                      color: o.step >= 3 ? successGreen : cs.onSurface,
+                                      color: o.step >= 3
+                                          ? successGreen
+                                          : cs.onSurface,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -1840,21 +1915,26 @@ class OrdersPage extends StatelessWidget {
                             const SizedBox(height: 6),
                             Text(
                               '${o.date} · ميعاد المندوب: ${o.deliverySlot}',
-                              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                              style: TextStyle(
+                                  fontSize: 11, color: cs.onSurfaceVariant),
                             ),
                             if (o.address.isNotEmpty) ...[
                               const SizedBox(height: 3),
                               Text(
                                 'العنوان: ${o.address}',
-                                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                                style: TextStyle(
+                                    fontSize: 11, color: cs.onSurfaceVariant),
                               ),
                             ],
                             const SizedBox(height: 10),
                             _OrderProgressBar(step: o.step),
                             const SizedBox(height: 10),
                             Text(
-                              o.items.map((i) => '${i.name} × ${i.qty}').join(' · '),
-                              style: TextStyle(fontSize: 12, color: cs.onSurface),
+                              o.items
+                                  .map((i) => '${i.name} × ${i.qty}')
+                                  .join(' · '),
+                              style:
+                                  TextStyle(fontSize: 12, color: cs.onSurface),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1862,22 +1942,29 @@ class OrdersPage extends StatelessWidget {
                             Row(
                               children: [
                                 if (o.step < 3)
-                                  TextButton(
-                                    onPressed: () => onAdvanceStep(o, o.step + 1),
-                                    child: const Text('تحديث الحالة',
-                                        style: TextStyle(fontSize: 11.5)),
+                                  Text(
+                                    'الحالة تُحدّث من المتجر',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: cs.onSurfaceVariant,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 const Spacer(),
                                 OutlinedButton.icon(
-                                  onPressed: () => _sendOrderWhatsapp(context, o),
-                                  icon: const Icon(Icons.chat_bubble_outline, size: 15),
-                                  label: const Text('واتساب', style: TextStyle(fontSize: 11)),
+                                  onPressed: () =>
+                                      _sendOrderWhatsapp(context, o),
+                                  icon: const Icon(Icons.chat_bubble_outline,
+                                      size: 15),
+                                  label: const Text('واتساب',
+                                      style: TextStyle(fontSize: 11)),
                                 ),
                                 const SizedBox(width: 8),
                                 FilledButton.icon(
                                   onPressed: () => onReorder(o),
                                   icon: const Icon(Icons.replay, size: 15),
-                                  label: const Text('إعادة الطلب', style: TextStyle(fontSize: 11)),
+                                  label: const Text('إعادة الطلب',
+                                      style: TextStyle(fontSize: 11)),
                                 ),
                               ],
                             ),
@@ -1913,7 +2000,8 @@ class _EmptyOrders extends StatelessWidget {
               'assets/design/empty_orders.jpg',
               width: 240,
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const Icon(Icons.egg_alt_outlined, size: 120),
+              errorBuilder: (_, __, ___) =>
+                  const Icon(Icons.egg_alt_outlined, size: 120),
             ),
           ),
           Transform.translate(
@@ -1922,7 +2010,9 @@ class _EmptyOrders extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
               decoration: BoxDecoration(
-                color: cs.brightness == Brightness.dark ? espressoSoft : const Color(0xFFFBE3E2),
+                color: cs.brightness == Brightness.dark
+                    ? espressoSoft
+                    : const Color(0xFFFBE3E2),
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
                   color: brandRed.withValues(alpha: .08),
@@ -1966,7 +2056,8 @@ class _EmptyOrders extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.shopping_cart_outlined, color: Colors.white, size: 20),
+                      Icon(Icons.shopping_cart_outlined,
+                          color: Colors.white, size: 20),
                       SizedBox(width: 7),
                       Text(
                         'تسوق الآن',
@@ -2006,8 +2097,9 @@ class _OrderProgressBar extends StatelessWidget {
                 height: 5,
                 margin: EdgeInsets.only(left: i < 3 ? 4 : 0),
                 decoration: BoxDecoration(
-                  color:
-                      active ? (step >= 3 ? successGreen : cs.primary) : cs.surfaceContainerHighest,
+                  color: active
+                      ? (step >= 3 ? successGreen : cs.primary)
+                      : cs.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -2121,8 +2213,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       prefixIcon: Icon(Icons.person_outline_rounded),
                     ),
                     onSaved: (value) => name = value?.trim() ?? '',
-                    validator: (value) =>
-                        value == null || value.trim().isEmpty ? 'اكتب الاسم' : null,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'اكتب الاسم'
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -2136,7 +2229,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     onSaved: (value) => contactPhone = value?.trim() ?? '',
                     validator: (value) {
                       final phone = value?.trim() ?? '';
-                      if (phone.isNotEmpty && !RegExp(r'^\+?[0-9\s()-]{7,20}$').hasMatch(phone)) {
+                      if (phone.isNotEmpty &&
+                          !RegExp(r'^\+?[0-9\s()-]{7,20}$').hasMatch(phone)) {
                         return 'اكتب رقم هاتف صحيحًا';
                       }
                       return null;
@@ -2233,7 +2327,9 @@ class _SettingsPageState extends State<SettingsPage> {
         await widget.onSaveProfilePhoto(null);
       } else {
         final picked = await ImagePicker().pickImage(
-          source: action == _ProfilePhotoAction.camera ? ImageSource.camera : ImageSource.gallery,
+          source: action == _ProfilePhotoAction.camera
+              ? ImageSource.camera
+              : ImageSource.gallery,
           imageQuality: 85,
           maxWidth: 1200,
         );
@@ -2336,14 +2432,17 @@ class _SettingsPageState extends State<SettingsPage> {
         ? widget.customerName
         : (widget.customerPhone.isNotEmpty
             ? widget.customerPhone
-            : (widget.customerEmail.isNotEmpty ? widget.customerEmail : 'عميل أبو سته'));
+            : (widget.customerEmail.isNotEmpty
+                ? widget.customerEmail
+                : 'عميل أبو سته'));
 
     Future<void> _confirmSignOut(BuildContext context) async {
       final ok = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('تسجيل الخروج'),
-          content: const Text('هتخرج من حسابك وهتحتاج تسجّل دخول تاني عشان تطلب.'),
+          content:
+              const Text('هتخرج من حسابك وهتحتاج تسجّل دخول تاني عشان تطلب.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
@@ -2401,7 +2500,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       border: Border.all(color: border),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: dark ? .18 : .04),
+                          color:
+                              Colors.black.withValues(alpha: dark ? .18 : .04),
                           blurRadius: 7,
                           offset: const Offset(0, 2),
                         ),
@@ -2476,7 +2576,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                 padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: dark ? espressoCard : const Color(0xFFFFF9F3),
+                                  color: dark
+                                      ? espressoCard
+                                      : const Color(0xFFFFF9F3),
                                   border: Border.all(
                                     color: brandGold,
                                     width: 4,
@@ -2496,7 +2598,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                         ? Icon(
                                             Icons.person_rounded,
                                             size: 72,
-                                            color: cs.primary.withValues(alpha: .82),
+                                            color: cs.primary
+                                                .withValues(alpha: .82),
                                           )
                                         : Image.file(
                                             File(widget.customerPhotoPath),
@@ -2506,7 +2609,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                             errorBuilder: (_, __, ___) => Icon(
                                               Icons.person_rounded,
                                               size: 72,
-                                              color: cs.primary.withValues(alpha: .82),
+                                              color: cs.primary
+                                                  .withValues(alpha: .82),
                                             ),
                                           ),
                                   ),
@@ -2520,7 +2624,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                   shape: const CircleBorder(),
                                   child: InkWell(
                                     customBorder: const CircleBorder(),
-                                    onTap: guest ? widget.onOpenAuth : _changeProfilePhoto,
+                                    onTap: guest
+                                        ? widget.onOpenAuth
+                                        : _changeProfilePhoto,
                                     child: const Padding(
                                       padding: EdgeInsets.all(10),
                                       child: Icon(
@@ -2822,7 +2928,8 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                           const SizedBox(height: 8),
                           OutlinedButton.icon(
-                            onPressed: widget.syncing ? null : widget.onSyncCatalog,
+                            onPressed:
+                                widget.syncing ? null : widget.onSyncCatalog,
                             icon: widget.syncing
                                 ? const SizedBox(
                                     width: 16,
@@ -2833,7 +2940,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                   )
                                 : const Icon(Icons.sync_rounded),
                             label: Text(
-                              widget.syncing ? 'جاري التحديث...' : 'تحديث الأسعار والمنتجات',
+                              widget.syncing
+                                  ? 'جاري التحديث...'
+                                  : 'تحديث الأسعار والمنتجات',
                             ),
                           ),
                           for (final c in widget.catalog.coupons)
@@ -2998,7 +3107,8 @@ class _CouponCard extends StatelessWidget {
         children: [
           Transform.rotate(
             angle: -.12,
-            child: const Icon(Icons.local_offer_rounded, color: brandRed, size: 32),
+            child: const Icon(Icons.local_offer_rounded,
+                color: brandRed, size: 32),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -3022,7 +3132,10 @@ class _CouponCard extends StatelessWidget {
               ],
             ),
           ),
-          Container(width: 1, height: 40, color: cs.outlineVariant.withValues(alpha: .7)),
+          Container(
+              width: 1,
+              height: 40,
+              color: cs.outlineVariant.withValues(alpha: .7)),
           const SizedBox(width: 10),
           InkWell(
             onTap: onCopy,
@@ -3035,7 +3148,10 @@ class _CouponCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(7),
                 border: Border.all(color: brandRed, width: 2),
               ),
-              child: copied ? const Icon(Icons.check_rounded, size: 17, color: Colors.white) : null,
+              child: copied
+                  ? const Icon(Icons.check_rounded,
+                      size: 17, color: Colors.white)
+                  : null,
             ),
           ),
         ],
@@ -3081,14 +3197,23 @@ class OffersPage extends StatefulWidget {
 class _OffersPageState extends State<OffersPage> {
   int _filter = 0;
 
-  static const List<String> _filters = ['كل العروض', 'فراخ طازجة', 'دواجن', 'مصنعات'];
+  static const List<String> _filters = [
+    'كل العروض',
+    'فراخ طازجة',
+    'دواجن',
+    'مصنعات'
+  ];
 
   bool _matches(Offer o) {
     switch (_filter) {
       case 1:
-        return o.name.contains('فراخ') || o.desc.contains('فراخ') || o.desc.contains('دجاج');
+        return o.name.contains('فراخ') ||
+            o.desc.contains('فراخ') ||
+            o.desc.contains('دجاج');
       case 2:
-        return o.name.contains('دجاج') || o.desc.contains('دجاج') || o.name.contains('فراخ');
+        return o.name.contains('دجاج') ||
+            o.desc.contains('دجاج') ||
+            o.name.contains('فراخ');
       case 3:
         return o.desc.contains('سجق') ||
             o.desc.contains('كفتة') ||
@@ -3129,7 +3254,8 @@ class _OffersPageState extends State<OffersPage> {
                   children: [
                     _OffersBanner(onTap: widget.onBrowse),
                     const SizedBox(height: 13),
-                    _SearchPill(hint: 'ابحث عن منتج أو صنف...', onTap: widget.onBrowse),
+                    _SearchPill(
+                        hint: 'ابحث عن منتج أو صنف...', onTap: widget.onBrowse),
                     const SizedBox(height: 13),
                     SizedBox(
                       height: 42,
@@ -3140,13 +3266,16 @@ class _OffersPageState extends State<OffersPage> {
                         itemBuilder: (_, i) {
                           final selected = _filter == i;
                           return Material(
-                            color: selected ? brandRed : (dark ? espressoSoft : Colors.white),
+                            color: selected
+                                ? brandRed
+                                : (dark ? espressoSoft : Colors.white),
                             borderRadius: BorderRadius.circular(16),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(16),
                               onTap: () => setState(() => _filter = i),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 14),
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(16),
@@ -3163,7 +3292,8 @@ class _OffersPageState extends State<OffersPage> {
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w900,
-                                    color: selected ? Colors.white : cs.onSurface,
+                                    color:
+                                        selected ? Colors.white : cs.onSurface,
                                   ),
                                 ),
                               ),
@@ -3179,11 +3309,13 @@ class _OffersPageState extends State<OffersPage> {
                         decoration: BoxDecoration(
                           color: cs.surface,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: cs.outlineVariant.withValues(alpha: .7)),
+                          border: Border.all(
+                              color: cs.outlineVariant.withValues(alpha: .7)),
                         ),
                         child: Column(
                           children: [
-                            Icon(Icons.local_offer_outlined, size: 46, color: cs.outlineVariant),
+                            Icon(Icons.local_offer_outlined,
+                                size: 46, color: cs.outlineVariant),
                             const SizedBox(height: 12),
                             Text(
                               'لا توجد عروض في هذا القسم',
@@ -3197,13 +3329,16 @@ class _OffersPageState extends State<OffersPage> {
                             Text(
                               'تصفح كل العروض أو المنيو، نضيف باقات جديدة باستمرار.',
                               textAlign: TextAlign.center,
-                              style:
-                                  TextStyle(fontSize: 12, color: cs.onSurfaceVariant, height: 1.6),
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: cs.onSurfaceVariant,
+                                  height: 1.6),
                             ),
                             const SizedBox(height: 12),
                             OutlinedButton.icon(
                               onPressed: () => setState(() => _filter = 0),
-                              icon: const Icon(Icons.local_offer_outlined, size: 17),
+                              icon: const Icon(Icons.local_offer_outlined,
+                                  size: 17),
                               label: const Text('كل العروض'),
                             ),
                           ],
@@ -3227,12 +3362,16 @@ class _OffersPageState extends State<OffersPage> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.info_outline, color: brandRed, size: 19),
+                          const Icon(Icons.info_outline,
+                              color: brandRed, size: 19),
                           const SizedBox(width: 9),
                           Expanded(
                             child: Text(
                               'الأسعار تشمل تجهيز الطلب. يمكنك تحديد ميعاد وصول المندوب عند إتمام الطلب.',
-                              style: TextStyle(fontSize: 11, color: cs.onSurface, height: 1.5),
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  color: cs.onSurface,
+                                  height: 1.5),
                             ),
                           ),
                         ],

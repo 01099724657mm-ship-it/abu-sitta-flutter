@@ -4,6 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('checkout rejects an unconfirmed server order', () {
+    expect(isConfirmedServerOrder(null), isFalse);
+    expect(isConfirmedServerOrder(''), isFalse);
+    expect(isConfirmedServerOrder('   '), isFalse);
+    expect(isConfirmedServerOrder('#A1B2C3D4'), isTrue);
+  });
+
   const product = Product(
     id: 'test',
     name: 'دجاج',

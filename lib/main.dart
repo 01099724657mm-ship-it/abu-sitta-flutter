@@ -471,17 +471,6 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     return record;
   }
 
-  void advanceOrderStep(OrderRecord order, int nextStep) {
-    setState(() {
-      final idx = _orders.indexWhere((o) => o.id == order.id);
-      if (idx >= 0) {
-        _orders[idx] = _orders[idx].copyWith(step: nextStep.clamp(0, 3));
-      }
-    });
-    widget.prefs.setString(
-        'orders', jsonEncode(_orders.map((o) => o.toJson()).toList()));
-  }
-
   void clearOrders() {
     setState(() => _orders.clear());
     widget.prefs.remove('orders');
@@ -601,7 +590,6 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
                         onToggleFavorite: toggleFavorite,
                         onCreateOrder: addOrder,
                         onPlaceServerOrder: placeServerOrder,
-                        onAdvanceOrder: advanceOrderStep,
                         onClearOrders: clearOrders,
                         onSyncCatalog: () => _syncCatalog(silent: false),
                         onOpenAuth: reopenAuth,
@@ -663,7 +651,6 @@ class ShopHome extends StatefulWidget {
     required String couponCode,
     required String note,
   }) onPlaceServerOrder;
-  final Function(OrderRecord, int) onAdvanceOrder;
   final VoidCallback onClearOrders;
   final Future<void> Function() onSyncCatalog;
   final VoidCallback onOpenAuth;
@@ -693,7 +680,6 @@ class ShopHome extends StatefulWidget {
     required this.onToggleFavorite,
     required this.onCreateOrder,
     required this.onPlaceServerOrder,
-    required this.onAdvanceOrder,
     required this.onClearOrders,
     required this.onSyncCatalog,
     required this.onOpenAuth,
@@ -1129,7 +1115,6 @@ class _ShopHomeState extends State<ShopHome> {
                 shopName: widget.catalog.appName,
                 shopPhone: widget.catalog.phone,
                 onReorder: reorder,
-                onAdvanceStep: widget.onAdvanceOrder,
                 onClear: widget.onClearOrders,
                 onBrowse: _openMenu,
                 catalog: widget.catalog,

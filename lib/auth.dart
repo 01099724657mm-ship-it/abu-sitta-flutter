@@ -612,6 +612,7 @@ class _AuthScreenState extends State<AuthScreen> {
       TextField(
         controller: _otpCtrl,
         keyboardType: TextInputType.number,
+        autofillHints: const [AutofillHints.oneTimeCode],
         textAlign: TextAlign.center,
         maxLength: 6,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],

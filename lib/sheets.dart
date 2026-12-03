@@ -5,6 +5,8 @@ import 'models.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
+bool isConfirmedServerOrder(String? id) => id != null && id.trim().isNotEmpty;
+
 class ProductSheet extends StatefulWidget {
   final Product product;
   final bool isFavorite;
@@ -918,6 +920,14 @@ class _CartSheetState extends State<CartSheet> {
     );
 
     String? serverOrderId;
+    if (widget.catalog.deliveryZones.isEmpty ||
+        widget.catalog.deliveryOptions.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('إعداد مناطق التوصيل غير مكتمل. لم يتم إرسال الطلب')),
+      );
+      return;
+    }
     if (widget.catalog.deliveryZones.isNotEmpty &&
         widget.catalog.deliveryOptions.isNotEmpty) {
       final zone = widget.catalog.deliveryZones.first;
@@ -956,6 +966,9 @@ class _CartSheetState extends State<CartSheet> {
             couponCode: _appliedCoupon?.code ?? '',
             note: _note.text.trim(),
           );
+          if (!isConfirmedServerOrder(serverOrderId)) {
+            throw StateError('server_order_not_confirmed');
+          }
         } catch (error) {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
@@ -963,6 +976,12 @@ class _CartSheetState extends State<CartSheet> {
           );
           return;
         }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('تعذر تحديد منطقة التوصيل. لم يتم إرسال الطلب')),
+        );
+        return;
       }
     }
 
@@ -978,9 +997,9 @@ class _CartSheetState extends State<CartSheet> {
       deliverySlot: slot,
       note: _note.text.trim(),
     );
-    if (serverOrderId != null && serverOrderId!.isNotEmpty) {
-      order = order.copyWith(
-          id: '#${serverOrderId!.substring(0, 8).toUpperCase()}');
+    if (serverOrderId != null && serverOrderId.isNotEmpty) {
+      order =
+          order.copyWith(id: '#${serverOrderId.substring(0, 8).toUpperCase()}');
     }
     final navContext = Navigator.of(context).context;
     widget.onClear();
