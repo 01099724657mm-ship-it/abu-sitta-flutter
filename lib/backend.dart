@@ -46,6 +46,30 @@ class BasitBackend {
     );
   }
 
+  static Future<AuthResponse> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    return client.auth.signInWithPassword(
+      email: email.trim(),
+      password: password,
+    );
+  }
+
+  static Future<AuthResponse> signUpWithEmail({
+    required String email,
+    required String password,
+    required String name,
+  }) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    return client.auth.signUp(
+      email: email.trim(),
+      password: password,
+      data: {'full_name': name.trim()},
+    );
+  }
+
   static Future<void> updateProfile({
     String? name,
     String? contactPhone,

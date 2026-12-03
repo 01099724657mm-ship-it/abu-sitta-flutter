@@ -18,10 +18,19 @@ class AuthResult {
 
 class AuthScreen extends StatefulWidget {
   final Future<bool> Function() onGoogle;
+  final Future<AuthResult> Function({
+    required String email,
+    required String password,
+    required String name,
+    required bool signUp,
+  }) onManualAuth;
+  final ValueChanged<AuthResult> onAuthenticated;
 
   const AuthScreen({
     super.key,
     required this.onGoogle,
+    required this.onManualAuth,
+    required this.onAuthenticated,
   });
 
   @override
@@ -29,8 +38,23 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _manualMode = false;
+  bool _signUp = false;
+  bool _showPassword = false;
   bool _googleBusy = false;
+  bool _manualBusy = false;
   String? _error;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   Future<void> _signInWithGoogle() async {
     if (_googleBusy) return;
@@ -45,15 +69,81 @@ class _AuthScreenState extends State<AuthScreen> {
           _error = 'لم يتم فتح تسجيل الدخول عبر Google. حاول مرة أخرى.';
         });
       }
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      setState(() {
-        _error =
-            'تعذر تسجيل الدخول عبر Google. تحقق من الاتصال بالإنترنت وإعداد الحساب ثم أعد المحاولة.';
-      });
+      setState(() => _error = _friendlyError(error));
     } finally {
       if (mounted) setState(() => _googleBusy = false);
     }
+  }
+
+  Future<void> _submitManual() async {
+    if (_manualBusy) return;
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    final name = _nameController.text.trim();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      setState(() => _error = 'اكتب بريدًا إلكترونيًا صحيحًا.');
+      return;
+    }
+    if (password.length < 6) {
+      setState(() => _error = 'كلمة المرور يجب ألا تقل عن 6 أحرف.');
+      return;
+    }
+    if (_signUp && name.isEmpty) {
+      setState(() => _error = 'اكتب اسمك لإنشاء الحساب.');
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _manualBusy = true;
+      _error = null;
+    });
+    try {
+      final result = await widget.onManualAuth(
+        email: email,
+        password: password,
+        name: name,
+        signUp: _signUp,
+      );
+      if (mounted) widget.onAuthenticated(result);
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _manualBusy = false);
+    }
+  }
+
+  String _friendlyError(Object error) {
+    final raw = error.toString().toLowerCase();
+    if (raw.contains('email_confirmation_required') ||
+        raw.contains('email not confirmed')) {
+      return 'تحقق من بريدك الإلكتروني أولاً، ثم سجّل الدخول.';
+    }
+    if (raw.contains('invalid login credentials') ||
+        raw.contains('invalid_credentials')) {
+      return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+    }
+    if (raw.contains('user already registered') ||
+        raw.contains('already registered')) {
+      return 'هذا البريد مسجّل بالفعل. اختر تسجيل الدخول بدل إنشاء حساب.';
+    }
+    if (raw.contains('password should be') ||
+        raw.contains('password must be')) {
+      return 'كلمة المرور يجب ألا تقل عن 6 أحرف.';
+    }
+    if (raw.contains('over_email_send_rate_limit') ||
+        raw.contains('rate limit')) {
+      return 'محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.';
+    }
+    if (raw.contains('backend_not_configured')) {
+      return 'خدمة الدخول غير مهيأة على هذا الإصدار.';
+    }
+    if (raw.contains('google_not_enabled')) {
+      return 'تسجيل Google غير مفعّل في إعدادات الخدمة.';
+    }
+    return 'تعذر تسجيل الدخول. تحقق من البيانات والاتصال ثم أعد المحاولة.';
   }
 
   @override
@@ -130,7 +220,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       const SizedBox(height: 18),
                       Text(
-                        'أهلاً بك في أبو سته',
+                        _manualMode ? 'الدخول اليدوي' : 'أهلاً بك في أبو سته',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 22,
@@ -140,7 +230,9 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'سجّل الدخول بأمان باستخدام حساب Google للمتابعة إلى المتجر وطلباتك.',
+                        _manualMode
+                            ? 'استخدم بريدك الإلكتروني وكلمة المرور.'
+                            : 'سجّل الدخول بحساب Google أو اختر الدخول اليدوي بالبريد الإلكتروني.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,
@@ -175,54 +267,20 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                         const SizedBox(height: 12),
                       ],
-                      OutlinedButton(
-                        key: const ValueKey('google-sign-in'),
-                        onPressed: _googleBusy ? null : _signInWithGoogle,
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          backgroundColor: dark ? espressoSoft : Colors.white,
-                          side: BorderSide(
-                            color: dark
-                                ? const Color(0xFF4A3A34)
-                                : const Color(0xFFEBDCC9),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
-                          ),
+                      if (_manualMode)
+                        ..._buildManualForm(dark)
+                      else ...[
+                        _googleButton(cs, dark),
+                        const SizedBox(height: 10),
+                        TextButton(
+                          onPressed: () => setState(() {
+                            _manualMode = true;
+                            _error = null;
+                          }),
+                          child:
+                              const Text('الدخول اليدوي بالبريد وكلمة المرور'),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            if (_googleBusy)
-                              const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            else
-                              const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CustomPaint(
-                                  painter: _GoogleLogoPainter(),
-                                ),
-                              ),
-                            const SizedBox(width: 10),
-                            Text(
-                              _googleBusy
-                                  ? 'جارٍ فتح Google…'
-                                  : 'المتابعة بحساب Google',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                color: cs.onSurface,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -241,6 +299,160 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _googleButton(ColorScheme cs, bool dark) => OutlinedButton(
+        key: const ValueKey('google-sign-in'),
+        onPressed: _googleBusy ? null : _signInWithGoogle,
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 15),
+          backgroundColor: dark ? espressoSoft : Colors.white,
+          side: BorderSide(
+            color: dark ? const Color(0xFF4A3A34) : const Color(0xFFEBDCC9),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (_googleBusy)
+              const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else
+              const SizedBox(
+                width: 20,
+                height: 20,
+                child: CustomPaint(painter: _GoogleLogoPainter()),
+              ),
+            const SizedBox(width: 10),
+            Text(
+              _googleBusy ? 'جارٍ فتح Google…' : 'المتابعة بحساب Google',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                color: cs.onSurface,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      );
+
+  List<Widget> _buildManualForm(bool dark) => [
+        if (_signUp) ...[
+          _field(
+            controller: _nameController,
+            hint: 'الاسم',
+            icon: Icons.person_outline_rounded,
+            autofillHints: const [AutofillHints.name],
+          ),
+          const SizedBox(height: 10),
+        ],
+        AutofillGroup(
+          child: Column(
+            children: [
+              _field(
+                controller: _emailController,
+                hint: 'البريد الإلكتروني',
+                icon: Icons.email_outlined,
+                keyboardType: TextInputType.emailAddress,
+                textDirection: TextDirection.ltr,
+                autofillHints: const [AutofillHints.email],
+              ),
+              const SizedBox(height: 10),
+              _field(
+                controller: _passwordController,
+                hint: 'كلمة المرور',
+                icon: Icons.lock_outline_rounded,
+                obscureText: !_showPassword,
+                textDirection: TextDirection.ltr,
+                autofillHints: [
+                  _signUp ? AutofillHints.newPassword : AutofillHints.password,
+                ],
+                suffixIcon: IconButton(
+                  onPressed: () =>
+                      setState(() => _showPassword = !_showPassword),
+                  icon: Icon(
+                    _showPassword
+                        ? Icons.visibility_rounded
+                        : Icons.visibility_off_rounded,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            key: const ValueKey('manual-auth-submit'),
+            onPressed: _manualBusy ? null : _submitManual,
+            child: _manualBusy
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(_signUp ? 'إنشاء حساب بالبريد' : 'تسجيل الدخول'),
+          ),
+        ),
+        TextButton(
+          onPressed: _manualBusy
+              ? null
+              : () => setState(() {
+                    _signUp = !_signUp;
+                    _error = null;
+                  }),
+          child: Text(
+            _signUp ? 'لديك حساب؟ تسجيل الدخول' : 'إنشاء حساب جديد',
+          ),
+        ),
+        TextButton(
+          onPressed: _manualBusy
+              ? null
+              : () => setState(() {
+                    _manualMode = false;
+                    _signUp = false;
+                    _error = null;
+                  }),
+          child: const Text('العودة لتسجيل الدخول بحساب Google'),
+        ),
+      ];
+
+  Widget _field({
+    required TextEditingController controller,
+    required String hint,
+    required IconData icon,
+    TextInputType? keyboardType,
+    TextDirection? textDirection,
+    Iterable<String>? autofillHints,
+    bool obscureText = false,
+    Widget? suffixIcon,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return TextField(
+      controller: controller,
+      keyboardType: keyboardType,
+      textDirection: textDirection,
+      textAlign:
+          textDirection == TextDirection.ltr ? TextAlign.left : TextAlign.right,
+      autofillHints: autofillHints,
+      obscureText: obscureText,
+      decoration: InputDecoration(
+        hintText: hint,
+        prefixIcon: Icon(icon, size: 20),
+        suffixIcon: suffixIcon,
+        filled: true,
+        fillColor: dark ? espressoSoft : const Color(0xFFFAF2E7),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       ),
     );
   }

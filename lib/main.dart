@@ -69,15 +69,12 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     );
     _catalog = _loadCachedCatalog();
     _authMethod = widget.prefs.getString('authMethod') ?? 'guest';
-    // Signing in is mandatory: a stored "guest" session no longer opens the app.
-    // A cached preference is not proof of identity. Only Google-authenticated
-    // Supabase sessions may enter the store.
     final authUser =
         BasitBackend.isConfigured ? BasitBackend.client.auth.currentUser : null;
-    final googleSession = authUser?.appMetadata['provider'] == 'google';
-    _signedIn = googleSession;
-    if (authUser != null && !googleSession) {
-      unawaited(BasitBackend.signOut());
+    _signedIn = authUser != null;
+    if (authUser != null) {
+      _authMethod =
+          authUser.appMetadata['provider'] == 'google' ? 'google' : 'email';
     }
     _customerName = widget.prefs.getString('customerName') ?? '';
     _customerPhone = widget.prefs.getString('customerPhone') ?? '';
@@ -130,13 +127,9 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
           }
           return;
         }
-        if (user.appMetadata['provider'] != 'google') {
-          unawaited(BasitBackend.signOut());
-          return;
-        }
         final meta = user.userMetadata ?? const {};
         completeAuth(AuthResult(
-          method: 'google',
+          method: user.appMetadata['provider'] == 'google' ? 'google' : 'email',
           name: (meta['full_name'] ?? meta['name'] ?? '').toString(),
           phone: user.phone ?? '',
           email: user.email ?? '',
@@ -150,7 +143,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
   Future<void> _hydrateFromSession() async {
     if (!BasitBackend.isConfigured) return;
     final user = BasitBackend.client.auth.currentUser;
-    if (user == null || user.appMetadata['provider'] != 'google') return;
+    if (user == null) return;
     final meta = user.userMetadata ?? const {};
     final name = (meta['full_name'] ?? meta['name'] ?? '').toString();
     if (name.isNotEmpty) _customerName = name;
@@ -522,6 +515,38 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
                         onGoogle: () async {
                           return BasitBackend.signInWithGoogle();
                         },
+                        onManualAuth: ({
+                          required email,
+                          required password,
+                          required name,
+                          required signUp,
+                        }) async {
+                          final response = signUp
+                              ? await BasitBackend.signUpWithEmail(
+                                  email: email,
+                                  password: password,
+                                  name: name,
+                                )
+                              : await BasitBackend.signInWithEmail(
+                                  email: email,
+                                  password: password,
+                                );
+                          final user = response.user;
+                          if (user == null || response.session == null) {
+                            throw StateError('email_confirmation_required');
+                          }
+                          final metadata = user.userMetadata ?? const {};
+                          return AuthResult(
+                            method: 'email',
+                            name: (metadata['full_name'] ??
+                                    metadata['name'] ??
+                                    name)
+                                .toString(),
+                            phone: user.phone ?? '',
+                            email: user.email ?? email,
+                          );
+                        },
+                        onAuthenticated: completeAuth,
                       )
                     : ShopHome(
                         catalog: _catalog,
