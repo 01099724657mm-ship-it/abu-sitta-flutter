@@ -12,3 +12,9 @@ android/gradlew.bat
 
 
 artifacts/
+.flutter-plugins-dependencies
+.secrets/
+android/gradle/
+android/local.properties
+app-release/
+downloads/
