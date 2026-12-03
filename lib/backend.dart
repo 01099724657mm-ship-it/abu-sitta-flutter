@@ -149,13 +149,16 @@ class BasitBackend {
     );
   }
 
-  static Future<void> updateProfile({String? name, String? phone}) async {
+  static Future<void> updateProfile({
+    String? name,
+    String? contactPhone,
+  }) async {
     if (!isConfigured || client.auth.currentUser == null) return;
     await client.auth.updateUser(
       UserAttributes(
         data: {
           if (name != null && name.isNotEmpty) 'full_name': name,
-          if (phone != null && phone.isNotEmpty) 'phone': phone,
+          if (contactPhone != null) 'contact_phone': contactPhone,
         },
       ),
     );

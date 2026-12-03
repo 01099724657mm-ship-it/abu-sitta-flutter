@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -41,6 +42,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
   late String _customerName;
   late String _customerPhone;
   late String _customerEmail;
+  late String _customerPhotoPath;
   late String _address;
   late String _selectedSlot;
   late String _lastSynced;
@@ -79,6 +81,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     _customerName = widget.prefs.getString('customerName') ?? '';
     _customerPhone = widget.prefs.getString('customerPhone') ?? '';
     _customerEmail = widget.prefs.getString('customerEmail') ?? '';
+    _customerPhotoPath = widget.prefs.getString(_profilePhotoPrefsKey) ?? '';
     _address = widget.prefs.getString('address') ?? '';
     _selectedSlot = widget.prefs.getString('selectedSlot') ??
         (_catalog.deliverySlots.isNotEmpty
@@ -150,7 +153,14 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     final meta = user.userMetadata ?? const {};
     final name = (meta['full_name'] ?? meta['name'] ?? '').toString();
     if (name.isNotEmpty) _customerName = name;
-    if ((user.phone ?? '').isNotEmpty) _customerPhone = user.phone!;
+    if (_customerPhone.isEmpty) {
+      final contactPhone = (meta['contact_phone'] ?? '').toString();
+      if (contactPhone.isNotEmpty) {
+        _customerPhone = contactPhone;
+      } else if ((user.phone ?? '').isNotEmpty) {
+        _customerPhone = user.phone!;
+      }
+    }
     if ((user.email ?? '').isNotEmpty && _customerEmail.isEmpty) {
       final email = user.email!;
       if (email.endsWith('@phone.abusitta.app')) {
@@ -305,7 +315,10 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       _signedIn = true;
       _authMethod = res.method;
       if (res.name.isNotEmpty && res.name != 'زائر') _customerName = res.name;
-      if (res.phone.isNotEmpty) _customerPhone = res.phone;
+      if (_customerPhone.isEmpty && res.phone.isNotEmpty) {
+        _customerPhone = res.phone;
+      }
+      _customerPhotoPath = widget.prefs.getString(_profilePhotoPrefsKey) ?? '';
       if (res.email.isNotEmpty && !res.email.endsWith('@phone.abusitta.app')) {
         _customerEmail = res.email;
       }
@@ -316,6 +329,58 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
       ..setString('customerName', _customerName)
       ..setString('customerPhone', _customerPhone)
       ..setString('customerEmail', _customerEmail);
+  }
+
+  String get _profilePhotoOwnerId {
+    final userId = BasitBackend.isConfigured
+        ? BasitBackend.client.auth.currentUser?.id
+        : null;
+    return (userId ?? 'local').replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+  }
+
+  String get _profilePhotoPrefsKey => 'customerPhotoPath_$_profilePhotoOwnerId';
+
+  Future<void> savePersonalInfo({
+    required String name,
+    required String contactPhone,
+  }) async {
+    if (BasitBackend.isConfigured &&
+        BasitBackend.client.auth.currentUser != null) {
+      await BasitBackend.updateProfile(
+        name: name,
+        contactPhone: contactPhone,
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _customerName = name;
+      _customerPhone = contactPhone;
+    });
+    await widget.prefs.setString('customerName', name);
+    await widget.prefs.setString('customerPhone', contactPhone);
+  }
+
+  Future<void> saveProfilePhoto(String? sourcePath) async {
+    final documents = await getApplicationDocumentsDirectory();
+    final profileDirectory = Directory('${documents.path}/profile');
+    await profileDirectory.create(recursive: true);
+    final photoFile =
+        File('${profileDirectory.path}/avatar_$_profilePhotoOwnerId');
+
+    if (sourcePath == null) {
+      if (await photoFile.exists()) await photoFile.delete();
+      await widget.prefs.remove(_profilePhotoPrefsKey);
+      if (mounted) setState(() => _customerPhotoPath = '');
+      return;
+    }
+
+    final source = File(sourcePath);
+    if (!await source.exists()) {
+      throw FileSystemException('الصورة المحددة غير موجودة');
+    }
+    await source.copy(photoFile.path);
+    await widget.prefs.setString(_profilePhotoPrefsKey, photoFile.path);
+    if (mounted) setState(() => _customerPhotoPath = photoFile.path);
   }
 
   Future<void> reopenAuth() async {
@@ -519,6 +584,9 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
                         customerName: _customerName,
                         customerPhone: _customerPhone,
                         customerEmail: _customerEmail,
+                        customerPhotoPath: _customerPhotoPath,
+                        onSavePersonalInfo: savePersonalInfo,
+                        onSaveProfilePhoto: saveProfilePhoto,
                         address: _address,
                         selectedSlot: _selectedSlot,
                         lastSynced: _lastSynced,
@@ -552,6 +620,12 @@ class ShopHome extends StatefulWidget {
   final String customerName;
   final String customerPhone;
   final String customerEmail;
+  final String customerPhotoPath;
+  final Future<void> Function({
+    required String name,
+    required String contactPhone,
+  }) onSavePersonalInfo;
+  final Future<void> Function(String? path) onSaveProfilePhoto;
   final String address;
   final String selectedSlot;
   final String lastSynced;
@@ -602,6 +676,9 @@ class ShopHome extends StatefulWidget {
     required this.customerName,
     required this.customerPhone,
     required this.customerEmail,
+    required this.customerPhotoPath,
+    required this.onSavePersonalInfo,
+    required this.onSaveProfilePhoto,
     required this.address,
     required this.selectedSlot,
     required this.lastSynced,
@@ -1070,6 +1147,7 @@ class _ShopHomeState extends State<ShopHome> {
                 customerName: widget.customerName,
                 customerPhone: widget.customerPhone,
                 customerEmail: widget.customerEmail,
+                customerPhotoPath: widget.customerPhotoPath,
                 address: widget.address,
                 selectedSlot: widget.selectedSlot,
                 lastSynced: widget.lastSynced,
@@ -1077,6 +1155,8 @@ class _ShopHomeState extends State<ShopHome> {
                 orders: widget.orders,
                 onThemeChanged: widget.onThemeChanged,
                 onEditDelivery: _openDeliverySetup,
+                onSavePersonalInfo: widget.onSavePersonalInfo,
+                onSaveProfilePhoto: widget.onSaveProfilePhoto,
                 onSyncCatalog: widget.onSyncCatalog,
                 onOpenAuth: widget.onOpenAuth,
                 onOpenNotifications: _openAnnouncements,

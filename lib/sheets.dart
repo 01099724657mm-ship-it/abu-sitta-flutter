@@ -32,6 +32,7 @@ class _ProductSheetState extends State<ProductSheet> {
   int _prepIdx = 0;
   int _imageIndex = 0;
   late final TextEditingController _qtyController;
+  late final TextEditingController _customWeightController;
 
   static const _weights = [
     '250 جرام',
@@ -41,6 +42,7 @@ class _ProductSheetState extends State<ProductSheet> {
     '2 كيلو'
   ];
   static const _mults = [0.25, 0.5, 0.75, 1.0, 2.0];
+  static const _maxCustomWeightKg = 100.0;
 
   List<String> get _prepOptions {
     final category = widget.product.category;
@@ -69,29 +71,80 @@ class _ProductSheetState extends State<ProductSheet> {
     super.initState();
     _fav = widget.isFavorite;
     _qtyController = TextEditingController(text: '1');
+    _customWeightController = TextEditingController();
   }
 
   @override
   void dispose() {
     _qtyController.dispose();
+    _customWeightController.dispose();
     super.dispose();
   }
 
   bool get _soldByWeight => productBaseWeightKg(widget.product.unit) != null;
 
-  double get _selectedWeightKg => _mults[_weightIdx];
+  bool get _customWeightSelected => _weightIdx == _weights.length;
+
+  double? get _customWeightKg {
+    if (!_customWeightSelected) return null;
+    final value = double.tryParse(
+      _customWeightController.text.trim().replaceAll(',', '.'),
+    );
+    if (value == null ||
+        !value.isFinite ||
+        value < 0.001 ||
+        value > _maxCustomWeightKg ||
+        value > widget.remainingOrderWeightKg) {
+      return null;
+    }
+    return value;
+  }
+
+  String _formatWeight(double value) =>
+      value.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
+
+  String? get _customWeightError {
+    if (!_customWeightSelected || _customWeightController.text.trim().isEmpty) {
+      return null;
+    }
+    final value = double.tryParse(
+      _customWeightController.text.trim().replaceAll(',', '.'),
+    );
+    if (value == null || !value.isFinite || value < 0.001) {
+      return 'أقل وزن ممكن هو ١ جرام';
+    }
+    if (value > _maxCustomWeightKg) {
+      return 'أقصى وزن مخصص هو ١٠٠ كجم';
+    }
+    if (value > widget.remainingOrderWeightKg) {
+      return 'المتاح في الطلب ${_formatWeight(widget.remainingOrderWeightKg)} كجم فقط';
+    }
+    return null;
+  }
+
+  double get _selectedWeightKg =>
+      _customWeightSelected ? (_customWeightKg ?? 0) : _mults[_weightIdx];
 
   int get _maxQty {
     if (!_soldByWeight) return maxOrderUnits;
+    if (_selectedWeightKg <= 0) return 0;
     return (widget.remainingOrderWeightKg / _selectedWeightKg)
         .floor()
         .clamp(0, maxOrderUnits * 4)
         .toInt();
   }
 
-  int get _unitPrice => _soldByWeight
-      ? productPriceForSelection(widget.product, _weights[_weightIdx])
-      : widget.product.price;
+  String get _selectedWeightLabel => _customWeightSelected
+      ? '${_formatWeight(_customWeightKg ?? 0)} كيلو'
+      : _weights[_weightIdx];
+
+  int get _unitPrice {
+    if (!_soldByWeight) return widget.product.price;
+    if (_customWeightSelected && _customWeightKg == null) {
+      return widget.product.price;
+    }
+    return productPriceForSelection(widget.product, _selectedWeightLabel);
+  }
 
   void _setQty(int value) {
     final maxQty = _maxQty;
@@ -117,6 +170,14 @@ class _ProductSheetState extends State<ProductSheet> {
       return;
     }
     setState(() => _qty = parsed);
+  }
+
+  void _onCustomWeightChanged(String _) {
+    if (_customWeightKg == null) {
+      _setQty(0);
+      return;
+    }
+    _setQty(_qty == 0 ? 1 : _qty);
   }
 
   @override
@@ -318,27 +379,72 @@ class _ProductSheetState extends State<ProductSheet> {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: List.generate(_weights.length, (i) {
-                  final sel = _weightIdx == i;
-                  return ChoiceChip(
-                    label: Text(_weights[i]),
-                    selected: sel,
+                children: [
+                  ...List.generate(_weights.length, (i) {
+                    final sel = _weightIdx == i;
+                    return ChoiceChip(
+                      label: Text(_weights[i]),
+                      selected: sel,
+                      onSelected: (_) {
+                        setState(() => _weightIdx = i);
+                        _setQty(_qty == 0 ? 1 : _qty);
+                      },
+                      selectedColor: cs.primary,
+                      labelStyle: TextStyle(
+                        color: sel ? cs.onPrimary : cs.onSurface,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11.5,
+                      ),
+                    );
+                  }),
+                  ChoiceChip(
+                    label: const Text('وزن مخصص +'),
+                    selected: _customWeightSelected,
                     onSelected: (_) {
-                      setState(() => _weightIdx = i);
+                      setState(() => _weightIdx = _weights.length);
                       _setQty(_qty == 0 ? 1 : _qty);
                     },
                     selectedColor: cs.primary,
                     labelStyle: TextStyle(
-                      color: sel ? cs.onPrimary : cs.onSurface,
+                      color:
+                          _customWeightSelected ? cs.onPrimary : cs.onSurface,
                       fontWeight: FontWeight.w800,
                       fontSize: 11.5,
                     ),
-                  );
-                }),
+                  ),
+                ],
               ),
+              if (_customWeightSelected) ...[
+                const SizedBox(height: 10),
+                TextField(
+                  key: const ValueKey('custom-weight-input'),
+                  controller: _customWeightController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.start,
+                  inputFormatters: [
+                    TextInputFormatter.withFunction((oldValue, newValue) {
+                      final valid = newValue.text.isEmpty ||
+                          RegExp(r'^\d{0,3}(?:[.,]\d{0,3})?$')
+                              .hasMatch(newValue.text);
+                      return valid ? newValue : oldValue;
+                    }),
+                  ],
+                  onChanged: _onCustomWeightChanged,
+                  decoration: InputDecoration(
+                    labelText: 'اكتب الوزن الذي تريده',
+                    hintText: 'مثال: 1.5',
+                    suffixText: 'كجم',
+                    prefixIcon: const Icon(Icons.scale_outlined),
+                    helperText: 'من ٠٫٠٠١ إلى ١٠٠ كجم',
+                    errorText: _customWeightError,
+                  ),
+                ),
+              ],
               const SizedBox(height: 5),
               Text(
-                'حد الطلب ٣٠٬٠٠٠ كجم إجمالاً · المتاح في السلة ${widget.remainingOrderWeightKg.toStringAsFixed(0)} كجم',
+                'حد الطلب ٣٠٬٠٠٠ كجم إجمالاً · المتاح في السلة ${_formatWeight(widget.remainingOrderWeightKg)} كجم',
                 style: TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant),
               ),
             ],
@@ -441,7 +547,7 @@ class _ProductSheetState extends State<ProductSheet> {
                   ? null
                   : () {
                       final opt = _soldByWeight
-                          ? '${_weights[_weightIdx]} · ${preps[_prepIdx]}'
+                          ? '$_selectedWeightLabel · ${preps[_prepIdx]}'
                           : preps[_prepIdx];
                       widget.onAdd(p,
                           qty: _qty, option: opt, unitPrice: _unitPrice);
