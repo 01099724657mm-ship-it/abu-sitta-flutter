@@ -14,12 +14,14 @@ delivery. Meta may charge delivered authentication messages, and your phone
 number/template must pass WhatsApp approval before unrestricted production use.
 There is no legitimate free production SMS route for Egypt.
 
-1. In Twilio, enable a production SMS sender and a WhatsApp sender for the
-   business. Create and obtain approval for a WhatsApp **Authentication**
-   content template with a Copy Code button and a five-minute expiry. Its OTP
-   placeholder must be variable `1` (`{{1}}`). WhatsApp requires an approved
-   authentication template for these outbound OTP messages.
-2. Add these secrets to the Supabase project (never to Flutter or Git):
+1. For WhatsApp-only delivery, create a Meta WhatsApp Cloud API app and
+   configure a WhatsApp **Authentication** template with a Copy Code button
+   and a five-minute expiry. Its OTP placeholder must be variable `1`
+   (`{{1}}`). WhatsApp requires an approved authentication template for these
+   outbound OTP messages. SMS delivery is optional and needs a separate
+   provider such as a production Twilio SMS sender.
+2. Add the secrets for the channel(s) you configure to the Supabase project
+   (never to Flutter or Git):
 
    Preferred WhatsApp-only setup (no Twilio required):
 
@@ -32,6 +34,8 @@ There is no legitimate free production SMS route for Egypt.
    - `SEND_SMS_HOOK_SECRET`: a fresh Standard Webhooks secret in Supabase's
      `v1,whsec_...` format. Use the same value for the Auth Hook and Edge
      Function.
+   Optional Twilio delivery:
+
    - `TWILIO_ACCOUNT_SID`
    - `TWILIO_AUTH_TOKEN`
    - `TWILIO_SMS_FROM`: the SMS-enabled sender in E.164 format.
@@ -43,10 +47,12 @@ There is no legitimate free production SMS route for Egypt.
    secrets, then deploy the `send-sms` Edge Function with JWT verification
    disabled. Auth Hook requests are verified using the Standard Webhooks
    signature instead.
-4. Push the Auth settings from `config.toml`, then check Supabase Authentication
-   settings: Phone sign-in must be enabled; OTP length must be 6, expiry 300
-   seconds, minimum resend interval 60 seconds, and **Send SMS** must point to
-   the deployed function URL with the same hook secret.
+4. Configure Supabase Authentication: enable Phone sign-in; set OTP length to
+   6, expiry to 300 seconds, and minimum resend interval to 60 seconds; then
+   point **Send SMS** to the deployed function URL and use the same hook secret.
+   The project's Auth dashboard must be configured and saved; `config.toml`
+   documents the desired settings but does not update a hosted project by
+   itself.
 
    With Supabase CLI authenticated, deployment is:
 
@@ -72,8 +78,8 @@ to the code screen. Delivery results are logged without phone numbers or OTPs.
 
 ## Verification before release
 
-- Confirm the Twilio SMS message and WhatsApp authentication template both
-  arrive on the same real E.164 number and carry the same six-digit code.
+- Confirm each configured channel delivers the same six-digit code to the
+  intended real E.164 number; WhatsApp-only setups do not require Twilio.
 - Confirm the code is rejected after five minutes and cannot be reused.
 - Confirm resend is blocked for 60 seconds, invalid codes are rejected, and
   Supabase's Auth rate limits reject repeated sends/verifications.

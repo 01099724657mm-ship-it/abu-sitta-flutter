@@ -175,6 +175,20 @@ class _AuthScreenState extends State<AuthScreen> {
           'سنحاول إرسال الرمز عبر SMS وWhatsApp. إذا تعطلت قناة، استخدم الرمز الذي يصلك عبر الأخرى.');
     } catch (e) {
       if (!mounted) return;
+      final raw = e.toString();
+      if (raw.contains('sms_not_enabled') ||
+          raw.contains('hook_not_configured') ||
+          raw.contains('send_sms_hook') ||
+          raw.contains('otp_delivery_failed') ||
+          raw.contains('sms_send_failed')) {
+        setState(() {
+          _method = _Method.email;
+          _awaitingOtp = false;
+        });
+        _toast(
+            'دخول الهاتف غير متاح حاليًا بسبب إعداد الرسائل. يمكنك المتابعة بالبريد الإلكتروني أو إنشاء حساب جديد.');
+        return;
+      }
       _toast(_friendlyError(e,
           hint:
               'تعذر إرسال رمز SMS. راجع تفعيل خدمة الرسائل على الخادم ثم حاول مجددًا.'));
@@ -282,7 +296,7 @@ class _AuthScreenState extends State<AuthScreen> {
       return 'الخدمة غير مهيأة على هذا الجهاز';
     }
     if (raw.contains('sms_not_enabled')) {
-      return 'خدمة تأكيد الرقم ليست مفعلة على الخادم بعد. أبلغ الإدارة، ولا يُقبل رمز غير موثّق.';
+      return 'الدخول برقم الهاتف غير متاح حاليًا. اختر «بريد إلكتروني» لتسجيل الدخول أو إنشاء حساب؛ لن نقبل رمزًا غير موثّق.';
     }
     if (raw.contains('phone_not_verified')) {
       return 'لم يتم تأكيد الرقم. أدخل الرمز الصحيح لنفس رقم الهاتف.';
