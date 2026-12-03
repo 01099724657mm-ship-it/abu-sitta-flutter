@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
@@ -24,6 +26,8 @@ class AuthScreen extends StatefulWidget {
     required String name,
     required bool signUp,
   }) onManualAuth;
+  final Future<void> Function(String phone)? onSendPhoneOtp;
+  final Future<AuthResult> Function(String phone, String code)? onVerifyPhoneOtp;
   final ValueChanged<AuthResult> onAuthenticated;
   final String? authError;
 
@@ -32,6 +36,8 @@ class AuthScreen extends StatefulWidget {
     required this.onGoogle,
     required this.onManualAuth,
     required this.onAuthenticated,
+    this.onSendPhoneOtp,
+    this.onVerifyPhoneOtp,
     this.authError,
   });
 
@@ -43,18 +49,30 @@ class _AuthScreenState extends State<AuthScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _otpController = TextEditingController();
   bool _manualMode = false;
   bool _signUp = false;
   bool _showPassword = false;
   bool _googleBusy = false;
   bool _manualBusy = false;
+  bool _phoneBusy = false;
+  bool _otpBusy = false;
+  bool _otpStage = false;
+  String? _otpPhone;
+  DateTime? _resendDeadline;
+  int _resendSeconds = 0;
+  Timer? _resendTimer;
   String? _error;
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _phoneController.dispose();
+    _otpController.dispose();
     super.dispose();
   }
 
@@ -117,6 +135,92 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  bool get _canResendCode => _resendSeconds <= 0 && !_phoneBusy && !_otpBusy;
+
+  void _startResendTimer() {
+    _resendTimer?.cancel();
+    _resendTimer = null;
+    if (_resendSeconds <= 0) return;
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) {
+        _stopResendTimer();
+        return;
+      }
+      final left = _resendDeadline?.difference(DateTime.now()).inSeconds ?? 0;
+      final remaining = left < 0 ? 0 : left;
+      if (remaining <= 0) {
+        _stopResendTimer();
+        if (mounted) setState(() => _resendSeconds = 0);
+        return;
+      }
+      if (mounted) setState(() => _resendSeconds = remaining);
+    });
+  }
+
+  void _stopResendTimer() {
+    _resendTimer?.cancel();
+    _resendTimer = null;
+  }
+
+  Future<void> _sendPhoneOtp() async {
+    if (_phoneBusy || _otpBusy) return;
+    final phone = _phoneController.text.trim();
+    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length < 8) {
+      setState(() => _error = 'اكتب رقم هاتف صحيح مع كود الدولة، مثل +201099724657.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _phoneBusy = true;
+      _error = null;
+      _otpStage = true;
+      _otpPhone = phone;
+    });
+    try {
+      await widget.onSendPhoneOtp!(phone);
+      if (mounted) {
+        setState(() {
+          _resendSeconds = 60;
+          _resendDeadline = DateTime.now().add(const Duration(seconds: 60));
+        });
+        _startResendTimer();
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _otpStage = false;
+          _error = _friendlyError(error);
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _phoneBusy = false);
+    }
+  }
+
+  Future<void> _verifyPhoneOtp() async {
+    if (_otpBusy) return;
+    final phone = _otpPhone ?? _phoneController.text.trim();
+    final code = _otpController.text.trim();
+    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+      setState(() => _error = 'اكتب كود التحقق المكوّن من 6 أرقام.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _otpBusy = true;
+      _error = null;
+    });
+    try {
+      final result = await widget.onVerifyPhoneOtp!(phone, code);
+      if (mounted) widget.onAuthenticated(result);
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _otpBusy = false);
+    }
+  }
+
   String _friendlyError(Object error) {
     final raw = error.toString().toLowerCase();
     if (raw.contains('email_confirmation_required') ||
@@ -136,11 +240,18 @@ class _AuthScreenState extends State<AuthScreen> {
       return 'كلمة المرور يجب ألا تقل عن 6 أحرف.';
     }
     if (raw.contains('over_email_send_rate_limit') ||
+        raw.contains('over_sms_send_rate_limit') ||
         raw.contains('rate limit')) {
-      return 'محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.';
+      return 'محاولات كثيرة. انتظر قبل إعادة الإرسال ثم حاول مجددًا.';
     }
     if (raw.contains('backend_not_configured')) {
       return 'خدمة الدخول غير مهيأة على هذا الإصدار.';
+    }
+    if (raw.contains('hook_not_configured')) {
+      return 'خدمة التحقق برقم الهاتف غير مهيأة بعد. أكمل إعداد مزوّر الرسائل أولًا.';
+    }
+    if (raw.contains('invalid otp') || raw.contains('otp invalid')) {
+      return 'كود التحقق غير صحيح أو منتهٍ الصلاحية. اطلب كودًا جديدًا.';
     }
     if (raw.contains('google_not_enabled')) {
       return 'تسجيل Google غير مفعّل في إعدادات الخدمة.';
@@ -283,6 +394,8 @@ class _AuthScreenState extends State<AuthScreen> {
                           child:
                               const Text('الدخول اليدوي بالبريد وكلمة المرور'),
                         ),
+                        const SizedBox(height: 10),
+                        _phoneButton(cs, dark),
                       ],
                     ],
                   ),
@@ -346,6 +459,92 @@ class _AuthScreenState extends State<AuthScreen> {
           ],
         ),
       );
+
+  Widget _phoneButton(ColorScheme cs, bool dark) {
+    if (!_otpStage) {
+      return OutlinedButton(
+        key: const ValueKey('phone-sign-in'),
+        onPressed: _phoneBusy ? null : _sendPhoneOtp,
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 15),
+          backgroundColor: dark ? espressoSoft : Colors.white,
+          side: BorderSide(
+            color: dark ? const Color(0xFF4A3A34) : const Color(0xFFEBDCC9),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (_phoneBusy)
+              const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else
+              const SizedBox(
+                width: 20,
+                height: 20,
+                child: Icon(Icons.phone_outlined, size: 20),
+              ),
+            const SizedBox(width: 10),
+            Text(
+              _phoneBusy ? 'جارٍ الإرسال…' : 'المتابعة برقم الهاتف (SMS / WhatsApp)',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                color: cs.onSurface,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _field(
+          controller: _phoneController,
+          hint: 'رقم الهاتف مع كود الدولة (مثال: +201099724657)',
+          icon: Icons.phone_outlined,
+          keyboardType: TextInputType.phone,
+          textDirection: TextDirection.ltr,
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            key: const ValueKey('phone-otp-submit'),
+            onPressed: _otpBusy ? null : _verifyPhoneOtp,
+            child: _otpBusy
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('تأكيد كود التحقق'),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            key: const ValueKey('phone-otp-resend'),
+            onPressed: _canResendCode ? _sendPhoneOtp : null,
+            child: Text(
+              _resendSeconds > 0
+                  ? 'إعادة الإرسال بعد ${_resendSeconds} ث'
+                  : 'إعادة إرسال الكود',
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   List<Widget> _buildManualForm(bool dark) => [
         if (_signUp) ...[

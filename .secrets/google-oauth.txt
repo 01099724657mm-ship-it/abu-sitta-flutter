@@ -1,0 +1,5 @@
+project=gen-lang-client-0325541907
+client_id=175450383356-ts59glviu4d6rsk2s5n26oh8e9lach9l.apps.googleusercontent.com
+client_secret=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
+redirect=https://onrdqknebxzjteudekti.supabase.co/auth/v1/callback
+created=2026-12-03

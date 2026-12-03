@@ -50,6 +50,31 @@ class BasitBackend {
     );
   }
 
+  // ------------------------------------------------------------------ Phone
+  static Future<void> sendPhoneOtp({
+    required String phone,
+    OtpChannel channel = OtpChannel.sms,
+  }) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    await client.auth.signInWithOtp(
+      phone: phone,
+      channel: channel,
+      shouldCreateUser: true,
+    );
+  }
+
+  static Future<AuthResponse> verifyPhoneOtp({
+    required String phone,
+    required String token,
+  }) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    return client.auth.verifyOTP(
+      phone: phone,
+      token: token,
+      type: OtpType.sms,
+    );
+  }
+
   static Future<AuthResponse> signInWithEmail({
     required String email,
     required String password,
