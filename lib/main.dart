@@ -70,14 +70,15 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     _catalog = _loadCachedCatalog();
     _authMethod = widget.prefs.getString('authMethod') ?? 'guest';
     // Signing in is mandatory: a stored "guest" session no longer opens the app.
-    // A cached preference is not proof of identity. Require an active
-    // Supabase session on every launch; all phone sessions are OTP verified.
+    // A cached preference is not proof of identity. Only Google-authenticated
+    // Supabase sessions may enter the store.
     final authUser =
         BasitBackend.isConfigured ? BasitBackend.client.auth.currentUser : null;
-    final legacyPhonePasswordSession =
-        BasitBackend.isLegacyPhonePasswordUser(authUser);
-    _signedIn = authUser != null && !legacyPhonePasswordSession;
-    if (legacyPhonePasswordSession) unawaited(BasitBackend.signOut());
+    final googleSession = authUser?.appMetadata['provider'] == 'google';
+    _signedIn = googleSession;
+    if (authUser != null && !googleSession) {
+      unawaited(BasitBackend.signOut());
+    }
     _customerName = widget.prefs.getString('customerName') ?? '';
     _customerPhone = widget.prefs.getString('customerPhone') ?? '';
     _customerEmail = widget.prefs.getString('customerEmail') ?? '';
@@ -129,13 +130,13 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
           }
           return;
         }
-        if (BasitBackend.isLegacyPhonePasswordUser(user)) {
+        if (user.appMetadata['provider'] != 'google') {
           unawaited(BasitBackend.signOut());
           return;
         }
         final meta = user.userMetadata ?? const {};
         completeAuth(AuthResult(
-          method: user.appMetadata['provider'] == 'google' ? 'google' : 'phone',
+          method: 'google',
           name: (meta['full_name'] ?? meta['name'] ?? '').toString(),
           phone: user.phone ?? '',
           email: user.email ?? '',
@@ -149,7 +150,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
   Future<void> _hydrateFromSession() async {
     if (!BasitBackend.isConfigured) return;
     final user = BasitBackend.client.auth.currentUser;
-    if (user == null || BasitBackend.isLegacyPhonePasswordUser(user)) return;
+    if (user == null || user.appMetadata['provider'] != 'google') return;
     final meta = user.userMetadata ?? const {};
     final name = (meta['full_name'] ?? meta['name'] ?? '').toString();
     if (name.isNotEmpty) _customerName = name;
@@ -163,12 +164,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
     }
     if ((user.email ?? '').isNotEmpty && _customerEmail.isEmpty) {
       final email = user.email!;
-      if (email.endsWith('@phone.abusitta.app')) {
-        final digits = email.split('@').first.replaceAll(RegExp(r'[^0-9]'), '');
-        if (digits.isNotEmpty) _customerPhone = '+$digits';
-      } else {
-        _customerEmail = email;
-      }
+      _customerEmail = email;
     }
     if (mounted) setState(() {});
   }
@@ -319,7 +315,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
         _customerPhone = res.phone;
       }
       _customerPhotoPath = widget.prefs.getString(_profilePhotoPrefsKey) ?? '';
-      if (res.email.isNotEmpty && !res.email.endsWith('@phone.abusitta.app')) {
+      if (res.email.isNotEmpty) {
         _customerEmail = res.email;
       }
     });
@@ -523,47 +519,8 @@ class _AbuSittaAppState extends State<AbuSittaApp> {
                 ? const SplashScreen()
                 : !_signedIn
                     ? AuthScreen(
-                        theme: _theme,
-                        onThemeChanged: setTheme,
-                        onAuthenticated: completeAuth,
-                        onSendPhoneOtp: (phone) async {
-                          if (!await BasitBackend.phoneOtpEnabled()) {
-                            throw StateError('sms_not_enabled');
-                          }
-                          await BasitBackend.sendPhoneOtp(phone);
-                        },
-                        onVerifyPhoneOtp: (phone, code) async {
-                          await BasitBackend.verifyPhoneOtp(
-                              phone: phone, code: code);
-                        },
                         onGoogle: () async {
-                          if (!await BasitBackend.googleSignInEnabled()) {
-                            throw StateError('google_not_enabled');
-                          }
                           return BasitBackend.signInWithGoogle();
-                        },
-                        onEmailPassword: ({
-                          required email,
-                          required password,
-                          required name,
-                          required signUp,
-                        }) async {
-                          if (signUp) {
-                            final res = await BasitBackend.signUpWithEmail(
-                              email: email,
-                              password: password,
-                              name: name,
-                            );
-                            if (res.session == null) {
-                              throw StateError(
-                                  'تم إنشاء الحساب — افتح رسالة التفعيل في بريدك ثم سجّل الدخول');
-                            }
-                          } else {
-                            await BasitBackend.signInWithEmail(
-                              email: email,
-                              password: password,
-                            );
-                          }
                         },
                       )
                     : ShopHome(
