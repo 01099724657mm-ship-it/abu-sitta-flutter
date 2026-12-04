@@ -455,10 +455,14 @@ int _offerPercent(Offer o) => o.oldPrice > o.price
 class _OfferCard extends StatelessWidget {
   final Offer offer;
   final VoidCallback onAdd;
+  final VoidCallback? onOpen;
   final bool poster;
 
   const _OfferCard(
-      {required this.offer, required this.onAdd, this.poster = false});
+      {required this.offer,
+      required this.onAdd,
+      this.onOpen,
+      this.poster = false});
 
   @override
   Widget build(BuildContext context) {
@@ -496,6 +500,15 @@ class _OfferCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
+          Positioned.fill(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onOpen,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.all(9),
             child: Row(
@@ -658,6 +671,15 @@ class _OfferCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
+          Positioned.fill(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onOpen,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
           Positioned(right: 0, top: 0, bottom: 0, width: 172, child: photo),
           Positioned(
             right: 146,
@@ -959,6 +981,7 @@ class _HomePageState extends State<HomePage> {
                           itemBuilder: (_, i) => _OfferCard(
                             offer: offers[i],
                             poster: true,
+                            onOpen: () => widget.onAddOffer(offers[i]),
                             onAdd: () => widget.onAddOffer(offers[i]),
                           ),
                         ),
@@ -3348,6 +3371,7 @@ class _OffersPageState extends State<OffersPage> {
                       ...offers.map(
                         (offer) => _OfferCard(
                           offer: offer,
+                          onOpen: () => widget.onAddOffer(offer),
                           onAdd: () => widget.onAddOffer(offer),
                         ),
                       ),
