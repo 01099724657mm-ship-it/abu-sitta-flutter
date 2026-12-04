@@ -173,7 +173,7 @@ class _AuthScreenState extends State<AuthScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Image.asset(
-                  'assets/design/login_header.jpg',
+                  'assets/design/login_hero.jpg',
                   width: double.infinity,
                   fit: BoxFit.fitWidth,
                   errorBuilder: (_, __, ___) => Container(
@@ -210,64 +210,77 @@ class _AuthScreenState extends State<AuthScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Center(
-                        child: Container(
-                          width: 46,
-                          height: 3.5,
-                          decoration: BoxDecoration(
-                            color: brandRed,
-                            borderRadius: BorderRadius.circular(99),
+                      Transform.translate(
+                        offset: const Offset(0, -46),
+                        child: Center(
+                          child: Container(
+                            width: 64,
+                            height: 64,
+                            decoration: BoxDecoration(
+                              color: brandRed,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                  color: Colors.white, width: 3),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: .3),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.storefront_rounded,
+                              color: Colors.white,
+                              size: 34,
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 18),
-                      Image.asset(
-                        'assets/design/login_logo.png',
-                        width: 78,
-                        height: 78,
-                        errorBuilder: (_, __, ___) => Container(
-                          width: 78,
-                          height: 78,
-                          decoration: BoxDecoration(
-                            color: brandRed,
-                            borderRadius: BorderRadius.circular(24),
-                            boxShadow: [
-                              BoxShadow(
-                                color: brandRed.withValues(alpha: .35),
-                                blurRadius: 18,
-                                offset: const Offset(0, 8),
+                      Transform.translate(
+                        offset: const Offset(0, -30),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Center(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 26, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: brandRed,
+                                  borderRadius: BorderRadius.circular(99),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color:
+                                          brandRed.withValues(alpha: .35),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
+                                ),
+                                child: const Text(
+                                  'أهلاً بك في أبو سته',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                  ),
+                                ),
                               ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.storefront_rounded,
-                            color: Colors.white,
-                            size: 42,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'أهلاً بك في أبو سته',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 23,
-                          fontWeight: FontWeight.w900,
-                          color: cs.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'سجّل الدخول بحساب Google أو ببريدك الإلكتروني للمتابعة',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.6,
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      if (visibleError != null) ...[
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'سجّل الدخول بحساب Google أو ببريدك الإلكتروني للمتابعة',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.6,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            if (visibleError != null) ...[
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -298,8 +311,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: Divider(
-                              thickness: 1,
+                            child: Container(
+                              height: 1,
                               color: dark
                                   ? const Color(0xFF4A3A34)
                                   : const Color(0xFFE9DCC9),
@@ -307,18 +320,26 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10),
-                            child: Text(
-                              'أو سجّل ببريدك الإلكتروني',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                                color: cs.onSurfaceVariant,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: brandRed,
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: const Text(
+                                'أو سجّل ببريدك الإلكتروني',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ),
                           Expanded(
-                            child: Divider(
-                              thickness: 1,
+                            child: Container(
+                              height: 1,
                               color: dark
                                   ? const Color(0xFF4A3A34)
                                   : const Color(0xFFE9DCC9),
@@ -328,13 +349,16 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       const SizedBox(height: 16),
                       ..._buildManualForm(dark),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 18),
                 if (!dark)
                   Image.asset(
-                    'assets/design/login_footer.png',
+                    'assets/design/login_footer_v2.jpg',
                     width: double.infinity,
                     fit: BoxFit.fitWidth,
                     errorBuilder: (_, __, ___) => const SizedBox(height: 40),
@@ -438,26 +462,36 @@ class _AuthScreenState extends State<AuthScreen> {
         const SizedBox(height: 14),
         SizedBox(
           width: double.infinity,
-          child: FilledButton(
+          child: FilledButton.icon(
             key: const ValueKey('manual-auth-submit'),
             onPressed: _manualBusy ? null : _submitManual,
-            child: _manualBusy
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: _manualBusy
                 ? const SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Text(_signUp ? 'إنشاء حساب بالبريد' : 'تسجيل الدخول'),
+                : const Icon(Icons.login_rounded, size: 20),
+            label: Text(_signUp ? 'إنشاء حساب بالبريد' : 'تسجيل الدخول'),
           ),
         ),
-        TextButton(
+        TextButton.icon(
           onPressed: _manualBusy
               ? null
               : () => setState(() {
                     _signUp = !_signUp;
                     _error = null;
                   }),
-          child: Text(
+          icon: Icon(_signUp
+              ? Icons.login_rounded
+              : Icons.person_add_alt_1_rounded),
+          label: Text(
             _signUp ? 'لديك حساب؟ تسجيل الدخول' : 'إنشاء حساب جديد',
           ),
         ),
