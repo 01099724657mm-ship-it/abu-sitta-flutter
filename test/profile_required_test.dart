@@ -10,6 +10,7 @@ void main() {
         required String address,
         required double latitude,
         required double longitude,
+        String? photoPath,
       })? onConfirm}) async {
     await tester.pumpWidget(MaterialApp(
       home: ProfileRequiredScreen(
@@ -22,7 +23,8 @@ void main() {
                 required phone,
                 required address,
                 required latitude,
-                required longitude}) async {},
+                required longitude,
+                String? photoPath}) async {},
       ),
     ));
     await tester.pumpAndSettle();
@@ -35,13 +37,15 @@ void main() {
         required phone,
         required address,
         required latitude,
-        required longitude}) async {
+        required longitude,
+        String? photoPath}) async {
       confirmed = true;
     });
 
     await tester.enterText(find.byType(TextField).at(1), '12345');
     await tester.enterText(find.byType(TextField).at(2), 'قصيرة');
-    await tester.ensureVisible(find.byKey(const ValueKey('profile-required-next')));
+    await tester
+        .ensureVisible(find.byKey(const ValueKey('profile-required-next')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('profile-required-next')));
     await tester.pumpAndSettle();
@@ -58,7 +62,8 @@ void main() {
         required phone,
         required address,
         required latitude,
-        required longitude}) async {
+        required longitude,
+        String? photoPath}) async {
       saved = {'name': name, 'phone': phone, 'address': address};
     });
 
@@ -66,7 +71,8 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), '01012345678');
     await tester.enterText(find.byType(TextField).at(2),
         'المنصورة، شارع الجمهورية، عمارة 5، الدور 3');
-    await tester.ensureVisible(find.byKey(const ValueKey('profile-required-next')));
+    await tester
+        .ensureVisible(find.byKey(const ValueKey('profile-required-next')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('profile-required-next')));
     await tester.pumpAndSettle();
@@ -90,7 +96,8 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), '+201099724657');
     await tester.enterText(
         find.byType(TextField).at(2), 'أسيوط، شارع الهلالي، عمارة 12');
-    await tester.ensureVisible(find.byKey(const ValueKey('profile-required-next')));
+    await tester
+        .ensureVisible(find.byKey(const ValueKey('profile-required-next')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('profile-required-next')));
     await tester.pumpAndSettle();

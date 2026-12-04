@@ -44,7 +44,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(offersCalled, hasLength(1),
-        reason: 'tapping the card body (not the button) must open the offer details');
+        reason:
+            'tapping the card body (not the button) must open the offer details');
   });
 
   testWidgets('tapping the quantity button still opens the product details',

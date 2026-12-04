@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'theme.dart';
@@ -18,6 +21,7 @@ class ProfileRequiredScreen extends StatefulWidget {
     required String address,
     required double latitude,
     required double longitude,
+    String? photoPath,
   }) onConfirm;
 
   const ProfileRequiredScreen({
@@ -49,6 +53,52 @@ class _ProfileRequiredScreenState extends State<ProfileRequiredScreen> {
   bool _locating = false;
   String? _mapAddress;
   bool _geocoding = false;
+  XFile? _photoFile;
+
+  Future<void> _pickPhoto({required bool fromCamera}) async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: fromCamera ? ImageSource.camera : ImageSource.gallery,
+        maxWidth: 1024,
+        imageQuality: 85,
+      );
+      if (picked != null && mounted) setState(() => _photoFile = picked);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'تعذر اختيار الصورة. حاول مرة أخرى.');
+      }
+    }
+  }
+
+  void _choosePhotoSource() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('اختيار من الصور'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _pickPhoto(fromCamera: false);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('التقاط صورة'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _pickPhoto(fromCamera: true);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -191,6 +241,7 @@ class _ProfileRequiredScreenState extends State<ProfileRequiredScreen> {
         address: _addressController.text.trim(),
         latitude: _selectedLocation.latitude,
         longitude: _selectedLocation.longitude,
+        photoPath: _photoFile?.path,
       );
     } catch (error) {
       if (!mounted) return;
@@ -293,6 +344,59 @@ class _ProfileRequiredScreenState extends State<ProfileRequiredScreen> {
           'أكمل بياناتك للمتابعة',
           'لازم نعرف رقم موبايل وعنوان التوصيل قبل إتمام أي طلب.',
         ),
+        Center(
+          child: GestureDetector(
+            onTap: _choosePhotoSource,
+            child: Stack(
+              children: [
+                Container(
+                  width: 96,
+                  height: 96,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: brandGold, width: 3),
+                  ),
+                  child: CircleAvatar(
+                    backgroundColor:
+                        dark ? espressoSoft : const Color(0xFFFAF2E7),
+                    backgroundImage: _photoFile != null
+                        ? FileImage(File(_photoFile!.path))
+                        : null,
+                    child: _photoFile == null
+                        ? Icon(Icons.person_rounded,
+                            size: 48, color: cs.onSurfaceVariant)
+                        : null,
+                  ),
+                ),
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  child: Material(
+                    color: brandRed,
+                    shape: const CircleBorder(),
+                    child: const Padding(
+                      padding: EdgeInsets.all(7),
+                      child: Icon(Icons.camera_alt_rounded,
+                          color: Colors.white, size: 18),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'صورتك الشخصية (اختياري)',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: cs.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 14),
         _field(
           controller: _nameController,
           hint: 'الاسم (اختياري)',

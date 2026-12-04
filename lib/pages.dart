@@ -2184,6 +2184,7 @@ class SettingsPage extends StatefulWidget {
   final VoidCallback onOpenNotifications;
   final int unreadAnnouncements;
   final VoidCallback onOpenFavorites;
+  final bool profileVerified;
 
   const SettingsPage({
     super.key,
@@ -2208,6 +2209,7 @@ class SettingsPage extends StatefulWidget {
     required this.onOpenNotifications,
     required this.unreadAnnouncements,
     required this.onOpenFavorites,
+    required this.profileVerified,
   });
 
   @override
@@ -2668,15 +2670,37 @@ class _SettingsPageState extends State<SettingsPage> {
                             ],
                           ),
                           const SizedBox(height: 8),
-                          Text(
-                            displayName,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 23,
-                              fontWeight: FontWeight.w900,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  displayName,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 23,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (widget.profileVerified) ...[
+                                const SizedBox(width: 6),
+                                const Icon(
+                                  Icons.verified_rounded,
+                                  color: brandGold,
+                                  size: 22,
+                                  shadows: [
+                                    Shadow(
+                                      color: Colors.black38,
+                                      blurRadius: 6,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
                           ),
                           InkWell(
                             onTap: _showAccountDetails,

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -232,6 +233,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
       _customerEmail = email;
     }
     if (mounted) setState(() {});
+    unawaited(_restoreAvatarFromServer());
   }
 
   @override
@@ -416,6 +418,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
     required String address,
     required double latitude,
     required double longitude,
+    String? photoPath,
   }) async {
     try {
       await savePersonalInfo(
@@ -428,6 +431,12 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
     } catch (_) {
       // Server profile update is best-effort; the local values below are
       // what the order flow uses.
+    }
+    if (photoPath != null && photoPath.isNotEmpty) {
+      try {
+        await saveProfilePhoto(photoPath);
+      } catch (_) {}
+      unawaited(_uploadAvatarToServer(photoPath));
     }
     if (!mounted) return;
     saveDelivery(
@@ -448,6 +457,66 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
         behavior: SnackBarBehavior.floating,
       ),
     );
+  }
+
+  /// Compresses the avatar and stores it in Supabase Storage under the
+  /// signed-in user's id, so it survives reinstalling the app.
+  Future<void> _uploadAvatarToServer(String sourcePath) async {
+    if (!BasitBackend.isConfigured) return;
+    final user = BasitBackend.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      final bytes = await File(sourcePath).readAsBytes();
+      var image = img.decodeImage(bytes);
+      if (image == null) return;
+      if (image.width > 512) {
+        image = img.copyResize(image, width: 512);
+      }
+      final jpeg = img.encodeJpg(image, quality: 85);
+      try {
+        await BasitBackend.client.storage.createBucket(
+          'avatars',
+          BucketOptions(public: true),
+        );
+      } catch (_) {
+        // Bucket already exists, or creation is not allowed for the anon key;
+        // the upload below decides whether it works.
+      }
+      await BasitBackend.client.storage.from('avatars').uploadBinary(
+            '${user.id}/avatar.jpg',
+            jpeg,
+            fileOptions: const FileOptions(
+              upsert: true,
+              contentType: 'image/jpeg',
+            ),
+          );
+    } catch (_) {
+      // Server avatar is best-effort; the local photo still works.
+    }
+  }
+
+  /// Restores the avatar from Supabase Storage after a reinstall.
+  Future<void> _restoreAvatarFromServer() async {
+    if (!BasitBackend.isConfigured) return;
+    if (_customerPhotoPath.isNotEmpty) return;
+    final user = BasitBackend.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      final bytes = await BasitBackend.client.storage.from('avatars').download(
+            '${user.id}/avatar.jpg',
+          );
+      if (bytes.isEmpty) return;
+      final documents = await getApplicationDocumentsDirectory();
+      final dir = Directory('${documents.path}/profile');
+      await dir.create(recursive: true);
+      final file = File('${dir.path}/avatar_server_$_profilePhotoOwnerId.jpg');
+      await file.writeAsBytes(bytes);
+      if (!mounted) return;
+      setState(() => _customerPhotoPath = file.path);
+      await widget.prefs.setString(_profilePhotoPrefsKey, file.path);
+    } catch (_) {
+      // No server avatar yet; the local photo or placeholder is used.
+    }
   }
 
   Future<void> savePersonalInfo({
@@ -1283,6 +1352,8 @@ class _ShopHomeState extends State<ShopHome> {
                   _categoryFilter.value = 'المفضلة';
                   _openMenu();
                 },
+                profileVerified: widget.customerPhone.isNotEmpty &&
+                    widget.address.isNotEmpty,
               ),
             ],
           ),

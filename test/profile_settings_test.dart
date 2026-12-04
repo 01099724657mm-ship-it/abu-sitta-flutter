@@ -38,6 +38,7 @@ Widget _settingsPage({
           onOpenAuth: () {},
           onOpenNotifications: () {},
           unreadAnnouncements: 0,
+          profileVerified: true,
           onOpenFavorites: () {},
         ),
       ),
