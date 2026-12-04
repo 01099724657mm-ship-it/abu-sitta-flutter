@@ -214,7 +214,7 @@ class _AuthScreenState extends State<AuthScreen> {
         clipBehavior: Clip.none,
         children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(8, 44, 8, 14),
+            padding: const EdgeInsets.fromLTRB(8, 50, 8, 14),
             decoration: BoxDecoration(
               color: dark ? espressoCard : const Color(0xFFFFFDFB),
               borderRadius: BorderRadius.circular(34),
@@ -475,34 +475,39 @@ class _AuthScreenState extends State<AuthScreen> {
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
-            child: Stack(
-              alignment: Alignment.center,
+            child: Row(
               children: [
-                Text(
-                  _signUp ? 'إنشاء حساب' : 'تسجيل الدخول',
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                SizedBox(
+                  width: 56,
+                  child: Center(
+                    child: _manualBusy
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: Colors.white,
+                            size: 22,
+                          ),
                   ),
                 ),
-                Positioned(
-                  right: 18,
-                  child: _manualBusy
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(
-                          Icons.arrow_forward_rounded,
-                          color: Colors.white,
-                          size: 22,
-                        ),
+                Expanded(
+                  child: Text(
+                    _signUp ? 'إنشاء حساب' : 'تسجيل الدخول',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
+                const SizedBox(width: 56),
               ],
             ),
           ),
