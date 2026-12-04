@@ -214,6 +214,19 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
         _customerPhone = user.phone!;
       }
     }
+    // Restore the confirmed delivery profile tied to this account, so a
+    // returning customer (even after reinstalling) skips the profile step.
+    final serverAddress = (meta['delivery_address'] ?? '').toString();
+    if (serverAddress.isNotEmpty && _address.isEmpty) {
+      _address = serverAddress;
+      await widget.prefs.setString('address', serverAddress);
+    }
+    final lat = (meta['address_lat'] as num?)?.toDouble();
+    final lng = (meta['address_lng'] as num?)?.toDouble();
+    if (lat != null && lng != null) {
+      await widget.prefs.setDouble('addressLat', lat);
+      await widget.prefs.setDouble('addressLng', lng);
+    }
     if ((user.email ?? '').isNotEmpty && _customerEmail.isEmpty) {
       final email = user.email!;
       _customerEmail = email;
@@ -381,6 +394,9 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
       ..setString('customerName', _customerName)
       ..setString('customerPhone', _customerPhone)
       ..setString('customerEmail', _customerEmail);
+    // Pull any profile details already saved on the server for this account
+    // (e.g. the customer reinstalled and signed in with the same email).
+    _hydrateFromSession();
   }
 
   String get _profilePhotoOwnerId {
@@ -402,7 +418,13 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
     required double longitude,
   }) async {
     try {
-      await savePersonalInfo(name: name, contactPhone: phone);
+      await savePersonalInfo(
+        name: name,
+        contactPhone: phone,
+        address: address,
+        latitude: latitude,
+        longitude: longitude,
+      );
     } catch (_) {
       // Server profile update is best-effort; the local values below are
       // what the order flow uses.
@@ -431,12 +453,18 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
   Future<void> savePersonalInfo({
     required String name,
     required String contactPhone,
+    String? address,
+    double? latitude,
+    double? longitude,
   }) async {
     if (BasitBackend.isConfigured &&
         BasitBackend.client.auth.currentUser != null) {
       await BasitBackend.updateProfile(
         name: name,
         contactPhone: contactPhone,
+        address: address,
+        latitude: latitude,
+        longitude: longitude,
       );
     }
     if (!mounted) return;

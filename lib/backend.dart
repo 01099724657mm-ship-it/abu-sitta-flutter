@@ -102,6 +102,9 @@ class BasitBackend {
   static Future<void> updateProfile({
     String? name,
     String? contactPhone,
+    String? address,
+    double? latitude,
+    double? longitude,
   }) async {
     if (!isConfigured || client.auth.currentUser == null) return;
     await client.auth.updateUser(
@@ -109,6 +112,10 @@ class BasitBackend {
         data: {
           if (name != null && name.isNotEmpty) 'full_name': name,
           if (contactPhone != null) 'contact_phone': contactPhone,
+          if (address != null && address.isNotEmpty)
+            'delivery_address': address,
+          if (latitude != null) 'address_lat': latitude,
+          if (longitude != null) 'address_lng': longitude,
         },
       ),
     );
