@@ -14,6 +14,7 @@ import 'auth.dart';
 import 'backend.dart';
 import 'models.dart';
 import 'pages.dart';
+import 'profile_required.dart';
 import 'sheets.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -78,10 +79,6 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
     if (authUser != null) {
       _authMethod =
           authUser.appMetadata['provider'] == 'google' ? 'google' : 'email';
-    } else {
-      // Allow browsing products without forcing login.
-      _signedIn = true;
-      _authMethod = 'guest';
     }
     _customerName = widget.prefs.getString('customerName') ?? '';
     _customerPhone = widget.prefs.getString('customerPhone') ?? '';
@@ -395,6 +392,28 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
 
   String get _profilePhotoPrefsKey => 'customerPhotoPath_$_profilePhotoOwnerId';
 
+  bool get _needsProfileDetails => _customerPhone.isEmpty || _address.isEmpty;
+
+  Future<void> _confirmProfileDetails({
+    required String name,
+    required String phone,
+    required String address,
+  }) async {
+    try {
+      await savePersonalInfo(name: name, contactPhone: phone);
+    } catch (_) {
+      // Server profile update is best-effort; the local values below are
+      // what the order flow uses.
+    }
+    if (!mounted) return;
+    saveDelivery(
+      customerName: name,
+      customerPhone: phone,
+      address: address,
+      selectedSlot: _selectedSlot,
+    );
+  }
+
   Future<void> savePersonalInfo({
     required String name,
     required String contactPhone,
@@ -633,34 +652,42 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
                         },
                         onAuthenticated: completeAuth,
                       )
-                    : ShopHome(
-                        catalog: _catalog,
-                        theme: _theme,
-                        authMethod: _authMethod,
-                        customerName: _customerName,
-                        customerPhone: _customerPhone,
-                        customerEmail: _customerEmail,
-                        customerPhotoPath: _customerPhotoPath,
-                        onSavePersonalInfo: savePersonalInfo,
-                        onSaveProfilePhoto: saveProfilePhoto,
-                        address: _address,
-                        selectedSlot: _selectedSlot,
-                        lastSynced: _lastSynced,
-                        syncing: _syncing,
-                        favorites: _favorites,
-                        orders: _orders,
-                        announcements: _announcements,
-                        unreadAnnouncements: _unreadAnnouncements,
-                        onMarkAnnouncementsRead: markAnnouncementsRead,
-                        onThemeChanged: setTheme,
-                        onSaveDelivery: saveDelivery,
-                        onToggleFavorite: toggleFavorite,
-                        onCreateOrder: addOrder,
-                        onPlaceServerOrder: placeServerOrder,
-                        onClearOrders: clearOrders,
-                        onSyncCatalog: () => _syncCatalog(silent: false),
-                        onOpenAuth: reopenAuth,
-                      ),
+                    : _needsProfileDetails
+                        ? ProfileRequiredScreen(
+                            key: const ValueKey('profile-required'),
+                            initialName: _customerName,
+                            initialPhone: _customerPhone,
+                            initialAddress: _address,
+                            onConfirm: _confirmProfileDetails,
+                          )
+                        : ShopHome(
+                            catalog: _catalog,
+                            theme: _theme,
+                            authMethod: _authMethod,
+                            customerName: _customerName,
+                            customerPhone: _customerPhone,
+                            customerEmail: _customerEmail,
+                            customerPhotoPath: _customerPhotoPath,
+                            onSavePersonalInfo: savePersonalInfo,
+                            onSaveProfilePhoto: saveProfilePhoto,
+                            address: _address,
+                            selectedSlot: _selectedSlot,
+                            lastSynced: _lastSynced,
+                            syncing: _syncing,
+                            favorites: _favorites,
+                            orders: _orders,
+                            announcements: _announcements,
+                            unreadAnnouncements: _unreadAnnouncements,
+                            onMarkAnnouncementsRead: markAnnouncementsRead,
+                            onThemeChanged: setTheme,
+                            onSaveDelivery: saveDelivery,
+                            onToggleFavorite: toggleFavorite,
+                            onCreateOrder: addOrder,
+                            onPlaceServerOrder: placeServerOrder,
+                            onClearOrders: clearOrders,
+                            onSyncCatalog: () => _syncCatalog(silent: false),
+                            onOpenAuth: reopenAuth,
+                          ),
           ),
         );
       }),
