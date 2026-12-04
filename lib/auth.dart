@@ -243,28 +243,33 @@ class _AuthScreenState extends State<AuthScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Center(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 26, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: brandRed,
-                                  borderRadius: BorderRadius.circular(99),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color:
-                                          brandRed.withValues(alpha: .35),
-                                      blurRadius: 14,
-                                      offset: const Offset(0, 6),
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 6),
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(
+                                      vertical: 13),
+                                  decoration: BoxDecoration(
+                                    color: brandRed,
+                                    borderRadius: BorderRadius.circular(18),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color:
+                                            brandRed.withValues(alpha: .35),
+                                        blurRadius: 14,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Text(
+                                    'أهلاً بك في أبو سته',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
                                     ),
-                                  ],
-                                ),
-                                child: const Text(
-                                  'أهلاً بك في أبو سته',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.white,
                                   ),
                                 ),
                               ),
@@ -353,6 +358,26 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                         ),
                     ],
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: _manualBusy
+                      ? null
+                      : () => setState(() {
+                            _signUp = !_signUp;
+                            _error = null;
+                          }),
+                  style: TextButton.styleFrom(
+                    foregroundColor:
+                        dark ? Colors.white : const Color(0xFFFFE9C9),
+                  ),
+                  icon: Icon(_signUp
+                      ? Icons.login_rounded
+                      : Icons.person_add_alt_1_rounded),
+                  label: Text(
+                    _signUp ? 'لديك حساب؟ تسجيل الدخول' : 'إنشاء حساب جديد',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w900, fontSize: 14),
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -481,20 +506,6 @@ class _AuthScreenState extends State<AuthScreen> {
             label: Text(_signUp ? 'إنشاء حساب بالبريد' : 'تسجيل الدخول'),
           ),
         ),
-        TextButton.icon(
-          onPressed: _manualBusy
-              ? null
-              : () => setState(() {
-                    _signUp = !_signUp;
-                    _error = null;
-                  }),
-          icon: Icon(_signUp
-              ? Icons.login_rounded
-              : Icons.person_add_alt_1_rounded),
-          label: Text(
-            _signUp ? 'لديك حساب؟ تسجيل الدخول' : 'إنشاء حساب جديد',
-          ),
-        ),
       ];
 
   Widget _field({
@@ -518,12 +529,25 @@ class _AuthScreenState extends State<AuthScreen> {
       obscureText: obscureText,
       decoration: InputDecoration(
         hintText: hint,
-        prefixIcon: Icon(icon, size: 20),
+        hintStyle: TextStyle(
+          color: dark ? const Color(0xFF9C8A80) : const Color(0xFF9A8F86),
+          fontSize: 13.5,
+          fontWeight: FontWeight.w800,
+        ),
+        prefixIcon: Icon(icon, size: 20, color: brandRed),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: dark ? espressoSoft : const Color(0xFFFAF2E7),
+        fillColor: dark ? espressoSoft : const Color(0xFFF4F1ED),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+        enabledBorder: OutlineInputBorder(
+          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: brandRed.withValues(alpha: .55)),
+          borderRadius: BorderRadius.circular(16),
+        ),
       ),
     );
   }
