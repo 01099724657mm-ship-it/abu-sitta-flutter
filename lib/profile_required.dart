@@ -84,7 +84,14 @@ class _ProfileRequiredScreenState extends State<ProfileRequiredScreen> {
               .group(1)!
               .replaceAll(r'\u061f', '؟')
               .replaceAll(r'\"', '"');
-          setState(() => _mapAddress = decoded);
+          setState(() {
+            _mapAddress = decoded;
+            // Auto-fill the address from the map so the user doesn't have to
+            // type it; manual edits are preserved.
+            if (_addressController.text.trim().isEmpty) {
+              _addressController.text = decoded;
+            }
+          });
         }
       }
     } catch (_) {
