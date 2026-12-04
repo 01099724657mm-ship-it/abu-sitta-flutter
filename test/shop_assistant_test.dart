@@ -73,6 +73,31 @@ void main() {
         reason: 'the assistant logo must appear (header and messages)');
   });
 
+  testWidgets('assistant screen shows the white FAQ layout at phone size',
+      (tester) async {
+    tester.view.physicalSize = const Size(824, 1830);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_settingsPage());
+    await _openAssistant(tester);
+
+    expect(find.text('الأسئلة الشائعة'), findsOneWidget);
+    expect(find.text('ما الذي تحب تسأل عنه؟'), findsOneWidget);
+    expect(find.text('أسعار المنتجات'), findsOneWidget);
+    expect(find.text('اكتب رسالتك هنا'), findsOneWidget);
+    expect(find.text('لم تجد إجابتك؟'), findsOneWidget);
+    expect(find.text('تواصل معنا'), findsWidgets);
+    expect(tester.takeException(), isNull,
+        reason: 'the assistant layout must not overflow on a phone screen');
+
+    await tester.tap(find.text('أسعار المنتجات'));
+    await tester.pumpAndSettle();
+    expect(find.text('الأسئلة الشائعة'), findsNothing,
+        reason: 'the FAQ card goes away once the chat starts');
+  });
+
   testWidgets('assistant greets with salam and replies to it', (tester) async {
     await tester.pumpWidget(_settingsPage());
 
