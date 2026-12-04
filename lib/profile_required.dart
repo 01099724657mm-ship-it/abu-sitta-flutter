@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
 
 import 'theme.dart';
 
@@ -12,6 +16,8 @@ class ProfileRequiredScreen extends StatefulWidget {
     required String name,
     required String phone,
     required String address,
+    required double latitude,
+    required double longitude,
   }) onConfirm;
 
   const ProfileRequiredScreen({
@@ -37,12 +43,93 @@ class _ProfileRequiredScreenState extends State<ProfileRequiredScreen> {
   bool _saving = false;
   String? _error;
 
+  static const _defaultCenter = LatLng(27.1809, 31.1837); // أسيوط
+  late final MapController _mapController = MapController();
+  LatLng _selectedLocation = _defaultCenter;
+  bool _locating = false;
+  String? _mapAddress;
+  bool _geocoding = false;
+
   @override
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
     _addressController.dispose();
     super.dispose();
+  }
+
+  Future<void> _onMapMoved(MapCamera camera) async {
+    _selectedLocation = camera.center;
+    await _reverseGeocode(camera.center);
+  }
+
+  Future<void> _reverseGeocode(LatLng point) async {
+    if (_geocoding) return;
+    _geocoding = true;
+    try {
+      final uri = Uri.parse(
+        'https://nominatim.openstreetmap.org/reverse?lat=${point.latitude}'
+        '&lon=${point.longitude}&format=json&accept-language=ar&zoom=18',
+      );
+      final response = await http.get(uri, headers: {
+        'User-Agent': 'com.buddyapps.abositta_flutter'
+      }).timeout(const Duration(seconds: 8));
+      if (response.statusCode == 200) {
+        final data = response.body;
+        final nameMatch =
+            RegExp('"display_name"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"')
+                .firstMatch(data);
+        if (nameMatch != null && mounted) {
+          final decoded = nameMatch
+              .group(1)!
+              .replaceAll(r'\u061f', '؟')
+              .replaceAll(r'\"', '"');
+          setState(() => _mapAddress = decoded);
+        }
+      }
+    } catch (_) {
+      // Reverse geocoding is best-effort; the manual address field stays
+      // authoritative.
+    } finally {
+      _geocoding = false;
+    }
+  }
+
+  Future<void> _useCurrentLocation() async {
+    if (_locating) return;
+    setState(() {
+      _locating = true;
+      _error = null;
+    });
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        if (mounted) {
+          setState(() => _error =
+              'اسمح للتطبيق بالوصول لموقعك من إعدادات الهاتف، أو حدد مكانك على الخريطة يدويًا.');
+        }
+        return;
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings:
+            const LocationSettings(accuracy: LocationAccuracy.high),
+      );
+      final target = LatLng(position.latitude, position.longitude);
+      _mapController.move(target, 17);
+      setState(() => _selectedLocation = target);
+      await _reverseGeocode(target);
+    } catch (_) {
+      if (mounted) {
+        setState(() =>
+            _error = 'تعذر تحديد موقعك الحالي. حدد مكانك على الخريطة يدويًا.');
+      }
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
   }
 
   String? _phoneError(String raw) {
@@ -95,6 +182,8 @@ class _ProfileRequiredScreenState extends State<ProfileRequiredScreen> {
         name: _nameController.text.trim(),
         phone: _phoneController.text.trim(),
         address: _addressController.text.trim(),
+        latitude: _selectedLocation.latitude,
+        longitude: _selectedLocation.longitude,
       );
     } catch (error) {
       if (!mounted) return;
@@ -224,6 +313,8 @@ class _ProfileRequiredScreenState extends State<ProfileRequiredScreen> {
           dark: dark,
           maxLines: 3,
         ),
+        const SizedBox(height: 12),
+        _buildMapPicker(cs, dark),
         if (_error != null) ...[
           const SizedBox(height: 12),
           Text(
@@ -293,6 +384,16 @@ class _ProfileRequiredScreenState extends State<ProfileRequiredScreen> {
           label: 'عنوان التوصيل',
           value: address,
         ),
+        const SizedBox(height: 10),
+        _summaryTile(
+          cs,
+          dark,
+          icon: Icons.map_outlined,
+          label: 'الموقع على الخريطة',
+          value: _mapAddress ??
+              'خط عرض ${_selectedLocation.latitude.toStringAsFixed(5)}، '
+                  'خط طول ${_selectedLocation.longitude.toStringAsFixed(5)}',
+        ),
         if (_error != null) ...[
           const SizedBox(height: 12),
           Text(
@@ -337,6 +438,126 @@ class _ProfileRequiredScreenState extends State<ProfileRequiredScreen> {
                     _error = null;
                   }),
           child: const Text('تعديل البيانات'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMapPicker(ColorScheme cs, bool dark) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: SizedBox(
+            height: 190,
+            child: Stack(
+              children: [
+                FlutterMap(
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter: _selectedLocation,
+                    initialZoom: 15,
+                    minZoom: 5,
+                    maxZoom: 19,
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.drag |
+                          InteractiveFlag.pinchZoom |
+                          InteractiveFlag.doubleTapZoom,
+                    ),
+                    onMapEvent: (event) {
+                      if (event is MapEventMoveEnd ||
+                          event is MapEventFlingAnimationEnd) {
+                        _onMapMoved(event.camera);
+                      }
+                    },
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.buddyapps.abositta_flutter',
+                    ),
+                  ],
+                ),
+                IgnorePointer(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.location_on_rounded,
+                          size: 40,
+                          color: brandRed,
+                          shadows: [
+                            Shadow(
+                              color: Colors.black.withValues(alpha: .35),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 22),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 8,
+                  left: 8,
+                  child: Material(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(99),
+                    elevation: 2,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(99),
+                      onTap: _useCurrentLocation,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _locating
+                                ? const SizedBox(
+                                    width: 15,
+                                    height: 15,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
+                                  )
+                                : const Icon(Icons.my_location_rounded,
+                                    size: 16, color: brandRed),
+                            const SizedBox(width: 6),
+                            Text(
+                              'موقعي الحالي',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.grey.shade900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _mapAddress != null
+              ? (_geocoding ? 'جارٍ تحديد العنوان من الخريطة…' : _mapAddress!)
+              : 'اسحب الخريطة لتضع الدبوس على بابك بدقة، أو اضغط «موقعي الحالي».',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 11.5,
+            height: 1.5,
+            fontWeight: FontWeight.w700,
+            color: cs.onSurfaceVariant,
+          ),
         ),
       ],
     );

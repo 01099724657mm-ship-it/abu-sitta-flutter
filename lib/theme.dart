@@ -149,22 +149,26 @@ ThemeData buildTheme(Brightness brightness) {
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-        textStyle: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w900, fontSize: 13),
+        textStyle: const TextStyle(
+            fontFamily: 'Cairo', fontWeight: FontWeight.w900, fontSize: 13),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: dark ? brandGoldSoft : brandRed,
-        side: BorderSide(color: dark ? const Color(0xFF4A3A34) : const Color(0xFFE8D9C6)),
+        side: BorderSide(
+            color: dark ? const Color(0xFF4A3A34) : const Color(0xFFE8D9C6)),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-        textStyle: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800, fontSize: 12.5),
+        textStyle: const TextStyle(
+            fontFamily: 'Cairo', fontWeight: FontWeight.w800, fontSize: 12.5),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: dark ? brandGoldSoft : brandRed,
-        textStyle: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800, fontSize: 12),
+        textStyle: const TextStyle(
+            fontFamily: 'Cairo', fontWeight: FontWeight.w800, fontSize: 12),
       ),
     ),
     dividerTheme: DividerThemeData(
@@ -187,5 +191,8 @@ IconData themeIcon(ThemeMode m) => m == ThemeMode.light
         ? Icons.dark_mode_outlined
         : Icons.brightness_auto_outlined;
 
-String themeLabel(ThemeMode m) =>
-    m == ThemeMode.light ? 'فاتح' : m == ThemeMode.dark ? 'غامق' : 'تلقائي';
+String themeLabel(ThemeMode m) => m == ThemeMode.light
+    ? 'فاتح'
+    : m == ThemeMode.dark
+        ? 'غامق'
+        : 'تلقائي';

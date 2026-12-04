@@ -7,12 +7,14 @@ import 'package:url_launcher/url_launcher.dart';
 import 'models.dart';
 import 'theme.dart';
 
-Future<void> openExternalLink(String url, BuildContext context, String errorText) async {
+Future<void> openExternalLink(
+    String url, BuildContext context, String errorText) async {
   try {
     await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   } catch (_) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(errorText)));
     }
   }
 }
@@ -85,7 +87,8 @@ class SectionHeader extends StatelessWidget {
   final String? action;
   final VoidCallback? onAction;
 
-  const SectionHeader({super.key, required this.title, this.badge, this.action, this.onAction});
+  const SectionHeader(
+      {super.key, required this.title, this.badge, this.action, this.onAction});
 
   @override
   Widget build(BuildContext context) {
@@ -95,10 +98,15 @@ class SectionHeader extends StatelessWidget {
         Container(
           width: 4,
           height: 20,
-          decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(4)),
+          decoration: BoxDecoration(
+              color: cs.primary, borderRadius: BorderRadius.circular(4)),
         ),
         const SizedBox(width: 9),
-        Text(title, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: cs.onSurface)),
+        Text(title,
+            style: TextStyle(
+                fontSize: 16.5,
+                fontWeight: FontWeight.w900,
+                color: cs.onSurface)),
         if (badge != null) ...[
           const SizedBox(width: 7),
           Container(
@@ -107,14 +115,22 @@ class SectionHeader extends StatelessWidget {
               color: brandGold.withValues(alpha: .16),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Text(badge!, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: cs.onSurface)),
+            child: Text(badge!,
+                style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: cs.onSurface)),
           ),
         ],
         const Spacer(),
         if (action != null)
           TextButton(
             onPressed: onAction,
-            child: Text(action!, style: TextStyle(color: cs.primary, fontWeight: FontWeight.w800, fontSize: 12)),
+            child: Text(action!,
+                style: TextStyle(
+                    color: cs.primary,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12)),
           ),
       ],
     );
@@ -151,8 +167,10 @@ class QtyPill extends StatelessWidget {
             onTap: onMinus,
             borderRadius: BorderRadius.circular(11),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 9, vertical: 5),
-              child: Icon(Icons.remove, size: compact ? 14 : 16, color: cs.onPrimary),
+              padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 7 : 9, vertical: 5),
+              child: Icon(Icons.remove,
+                  size: compact ? 14 : 16, color: cs.onPrimary),
             ),
           ),
           Text(
@@ -167,8 +185,10 @@ class QtyPill extends StatelessWidget {
             onTap: onPlus,
             borderRadius: BorderRadius.circular(11),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 9, vertical: 5),
-              child: Icon(Icons.add, size: compact ? 14 : 16, color: cs.onPrimary),
+              padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 7 : 9, vertical: 5),
+              child:
+                  Icon(Icons.add, size: compact ? 14 : 16, color: cs.onPrimary),
             ),
           ),
         ],
@@ -237,14 +257,18 @@ class ProductCard extends StatelessWidget {
                       top: 7,
                       right: 7,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
                           color: brandGold,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Text(
                           'الأكثر طلباً',
-                          style: TextStyle(color: charcoal, fontSize: 8.5, fontWeight: FontWeight.w900),
+                          style: TextStyle(
+                              color: charcoal,
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w900),
                         ),
                       ),
                     ),
@@ -281,26 +305,36 @@ class ProductCard extends StatelessWidget {
                       product.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: cs.onSurface),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13,
+                          color: cs.onSurface),
                     ),
                     const SizedBox(height: 3),
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
                             color: cs.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             product.unit,
-                            style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: cs.onSurfaceVariant),
+                            style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                color: cs.onSurfaceVariant),
                           ),
                         ),
                         const SizedBox(width: 5),
                         Text(
                           product.category,
-                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: brandGold),
+                          style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: brandGold),
                         ),
                       ],
                     ),
@@ -309,7 +343,10 @@ class ProductCard extends StatelessWidget {
                       product.desc,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 10, height: 1.4, color: cs.onSurfaceVariant),
+                      style: TextStyle(
+                          fontSize: 10,
+                          height: 1.4,
+                          color: cs.onSurfaceVariant),
                     ),
                     const Spacer(),
                     Row(
@@ -319,22 +356,31 @@ class ProductCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             text: TextSpan(
-                              style: TextStyle(fontFamily: 'Cairo', color: cs.primary),
+                              style: TextStyle(
+                                  fontFamily: 'Cairo', color: cs.primary),
                               children: [
                                 TextSpan(
                                   text: '${product.price} ',
-                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15.5),
                                 ),
                                 const TextSpan(
                                   text: 'ج.م',
-                                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 10.5),
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 10.5),
                                 ),
                               ],
                             ),
                           ),
                         ),
                         if (cartQty > 0)
-                          QtyPill(qty: cartQty, onMinus: onRemove, onPlus: onAdd, compact: true)
+                          QtyPill(
+                              qty: cartQty,
+                              onMinus: onRemove,
+                              onPlus: onAdd,
+                              compact: true)
                         else
                           InkWell(
                             onTap: onAdd,
@@ -346,7 +392,8 @@ class ProductCard extends StatelessWidget {
                                 color: cs.primary,
                                 borderRadius: BorderRadius.circular(11),
                               ),
-                              child: Icon(Icons.add, size: 18, color: cs.onPrimary),
+                              child: Icon(Icons.add,
+                                  size: 18, color: cs.onPrimary),
                             ),
                           ),
                       ],
@@ -420,14 +467,18 @@ class WideProductCard extends StatelessWidget {
                     top: 8,
                     right: 8,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
                         color: charcoal.withValues(alpha: .78),
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: Text(
                         '${product.category} · ${product.unit}',
-                        style: const TextStyle(color: brandGoldSoft, fontSize: 10, fontWeight: FontWeight.w800),
+                        style: const TextStyle(
+                            color: brandGoldSoft,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800),
                       ),
                     ),
                   ),
@@ -464,17 +515,25 @@ class WideProductCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           product.name,
-                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: cs.onSurface),
+                          style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 15.5,
+                              color: cs.onSurface),
                         ),
                       ),
                       if (product.popular)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: brandGold.withValues(alpha: .18),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Text('مميز', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: brandGold)),
+                          child: const Text('مميز',
+                              style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: brandGold)),
                         ),
                     ],
                   ),
@@ -483,18 +542,23 @@ class WideProductCard extends StatelessWidget {
                     product.desc,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, height: 1.5, color: cs.onSurfaceVariant),
+                    style: TextStyle(
+                        fontSize: 12, height: 1.5, color: cs.onSurfaceVariant),
                   ),
                   const SizedBox(height: 11),
                   Row(
                     children: [
                       Text(
                         '${product.price} ج.م',
-                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: cs.primary),
+                        style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 18,
+                            color: cs.primary),
                       ),
                       Text(
                         ' / ${product.unit}',
-                        style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                        style:
+                            TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                       ),
                       const Spacer(),
                       if (cartQty > 0)
@@ -505,7 +569,8 @@ class WideProductCard extends StatelessWidget {
                           icon: const Icon(Icons.add_shopping_cart, size: 16),
                           label: const Text('اختر الكمية'),
                           style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 8),
                           ),
                         ),
                     ],
@@ -632,7 +697,8 @@ class _NavItem extends StatelessWidget {
                       color: dark ? espressoSoft : const Color(0xFFE7E7E7),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: dark ? cs.outlineVariant : const Color(0xFFB8B8B8),
+                        color:
+                            dark ? cs.outlineVariant : const Color(0xFFB8B8B8),
                         width: 1,
                       ),
                       boxShadow: const [
@@ -800,7 +866,8 @@ class ShopBanner extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: brandGold,
                         borderRadius: BorderRadius.circular(20),
@@ -821,7 +888,8 @@ class ShopBanner extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 3),
-                          const Icon(Icons.chevron_left_rounded, size: 15, color: charcoal),
+                          const Icon(Icons.chevron_left_rounded,
+                              size: 15, color: charcoal),
                         ],
                       ),
                     ),

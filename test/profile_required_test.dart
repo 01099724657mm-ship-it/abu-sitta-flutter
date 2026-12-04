@@ -8,6 +8,8 @@ void main() {
         required String name,
         required String phone,
         required String address,
+        required double latitude,
+        required double longitude,
       })? onConfirm}) async {
     await tester.pumpWidget(MaterialApp(
       home: ProfileRequiredScreen(
@@ -15,7 +17,12 @@ void main() {
         initialPhone: '',
         initialAddress: '',
         onConfirm: onConfirm ??
-            ({required name, required phone, required address}) async {},
+            (
+                {required name,
+                required phone,
+                required address,
+                required latitude,
+                required longitude}) async {},
       ),
     ));
     await tester.pumpAndSettle();
@@ -23,12 +30,19 @@ void main() {
 
   testWidgets('rejects an invalid phone and empty address', (tester) async {
     var confirmed = false;
-    await pumpScreen(tester, onConfirm: ({required name, required phone, required address}) async {
+    await pumpScreen(tester, onConfirm: (
+        {required name,
+        required phone,
+        required address,
+        required latitude,
+        required longitude}) async {
       confirmed = true;
     });
 
     await tester.enterText(find.byType(TextField).at(1), '12345');
     await tester.enterText(find.byType(TextField).at(2), 'قصيرة');
+    await tester.ensureVisible(find.byKey(const ValueKey('profile-required-next')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('profile-required-next')));
     await tester.pumpAndSettle();
 
@@ -36,16 +50,24 @@ void main() {
     expect(confirmed, isFalse);
   });
 
-  testWidgets('shows a confirmation summary and fires onConfirm', (tester) async {
+  testWidgets('shows a confirmation summary and fires onConfirm',
+      (tester) async {
     Map<String, String>? saved;
-    await pumpScreen(tester, onConfirm: ({required name, required phone, required address}) async {
+    await pumpScreen(tester, onConfirm: (
+        {required name,
+        required phone,
+        required address,
+        required latitude,
+        required longitude}) async {
       saved = {'name': name, 'phone': phone, 'address': address};
     });
 
     await tester.enterText(find.byType(TextField).at(0), 'محمود');
     await tester.enterText(find.byType(TextField).at(1), '01012345678');
-    await tester.enterText(
-        find.byType(TextField).at(2), 'المنصورة، شارع الجمهورية، عمارة 5، الدور 3');
+    await tester.enterText(find.byType(TextField).at(2),
+        'المنصورة، شارع الجمهورية، عمارة 5، الدور 3');
+    await tester.ensureVisible(find.byKey(const ValueKey('profile-required-next')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('profile-required-next')));
     await tester.pumpAndSettle();
 
@@ -58,8 +80,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(saved?['phone'], '01012345678');
-    expect(saved?['address'],
-        'المنصورة، شارع الجمهورية، عمارة 5، الدور 3');
+    expect(saved?['address'], 'المنصورة، شارع الجمهورية، عمارة 5، الدور 3');
     expect(saved?['name'], 'محمود');
   });
 
@@ -67,7 +88,10 @@ void main() {
     await pumpScreen(tester);
 
     await tester.enterText(find.byType(TextField).at(1), '+201099724657');
-    await tester.enterText(find.byType(TextField).at(2), 'أسيوط، شارع الهلالي، عمارة 12');
+    await tester.enterText(
+        find.byType(TextField).at(2), 'أسيوط، شارع الهلالي، عمارة 12');
+    await tester.ensureVisible(find.byKey(const ValueKey('profile-required-next')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('profile-required-next')));
     await tester.pumpAndSettle();
 

@@ -398,6 +398,8 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
     required String name,
     required String phone,
     required String address,
+    required double latitude,
+    required double longitude,
   }) async {
     try {
       await savePersonalInfo(name: name, contactPhone: phone);
@@ -411,6 +413,18 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
       customerPhone: phone,
       address: address,
       selectedSlot: _selectedSlot,
+    );
+    widget.prefs
+      ..setDouble('addressLat', latitude)
+      ..setDouble('addressLng', longitude);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'تم تأكيد بياناتك. أهلاً بك في ${_catalog.appName}!',
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -1322,19 +1336,49 @@ class _ShopHomeState extends State<ShopHome> {
 /* Splash screen (shown as-is on first open)                            */
 /* ------------------------------------------------------------------ */
 
-class SplashScreen extends StatelessWidget {
+class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 950),
+  )..forward();
+  late final Animation<double> _fade = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOut,
+  );
+  late final Animation<double> _scale = Tween(begin: .92, end: 1.0).animate(
+    CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Container(
       color: creamBg,
       alignment: Alignment.center,
-      child: Image.asset(
-        'assets/splash/welcome.jpg',
-        fit: BoxFit.cover,
-        width: double.infinity,
-        height: double.infinity,
+      child: FadeTransition(
+        opacity: _fade,
+        child: ScaleTransition(
+          scale: _scale,
+          child: Image.asset(
+            'assets/splash/welcome.jpg',
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+          ),
+        ),
       ),
     );
   }
