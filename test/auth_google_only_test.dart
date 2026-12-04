@@ -36,18 +36,16 @@ void main() {
     expect(find.text('المتابعة بحساب Google'), findsOneWidget);
     expect(find.text('رقم الموبايل'), findsNothing);
     expect(find.text('رمز التحقق'), findsNothing);
-    expect(find.byType(TextField), findsNothing);
+    expect(find.byKey(const ValueKey('phone-sign-in')), findsNothing);
+    expect(find.byType(TextField), findsNWidgets(2));
 
     await tester.ensureVisible(find.byKey(const ValueKey('google-sign-in')));
     await tester.tap(find.byKey(const ValueKey('google-sign-in')));
     await tester.pumpAndSettle();
     expect(googleRequested, isTrue);
 
-    await tester.ensureVisible(find.text('الدخول اليدوي بالبريد وكلمة المرور'));
-    await tester.tap(find.text('الدخول اليدوي بالبريد وكلمة المرور'));
-    await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsNWidgets(2));
-    expect(find.text('إنشاء حساب جديد'), findsOneWidget);
+    await tester.ensureVisible(find.text('إنشاء حساب جديد'));
+    expect(find.text('تسجيل الدخول'), findsOneWidget);
     expect(manualRequested, isFalse);
     expect(authenticated, isNull);
   });
@@ -81,9 +79,6 @@ void main() {
         onAuthenticated: (result) => authenticated = result,
       ),
     ));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('الدخول اليدوي بالبريد وكلمة المرور'));
-    await tester.tap(find.text('الدخول اليدوي بالبريد وكلمة المرور'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('إنشاء حساب جديد'));
     await tester.tap(find.text('إنشاء حساب جديد'));

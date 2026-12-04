@@ -600,25 +600,6 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
                             rethrow;
                           }
                         },
-                        onSendPhoneOtp: (phone) => BasitBackend.sendPhoneOtp(phone: phone),
-                        onVerifyPhoneOtp: (phone, code) async {
-                          final response =
-                              await BasitBackend.verifyPhoneOtp(phone: phone, token: code);
-                          final user = response.user;
-                          if (user == null || response.session == null) {
-                            throw StateError('phone_otp_not_verified');
-                          }
-                          final metadata = user.userMetadata ?? const {};
-                          return AuthResult(
-                            method: 'phone',
-                            name: (metadata['full_name'] ??
-                                    metadata['name'] ??
-                                    '')
-                                .toString(),
-                            phone: user.phone ?? phone,
-                            email: user.email ?? '',
-                          );
-                        },
                         onManualAuth: ({
                           required email,
                           required password,
