@@ -204,7 +204,7 @@ class _StoreTopBar extends StatelessWidget {
                 ),
                 const SizedBox(height: 1),
                 Text(
-                  'المدبولي . أسيوط',
+                  'أسيوط . الميدوب',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
