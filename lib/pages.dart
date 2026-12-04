@@ -500,125 +500,123 @@ class _OfferCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          Positioned.fill(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onOpen,
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(9),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ProductImage(
-                  image: offer.image,
-                  width: imageW,
-                  height: 146,
-                  borderRadius: BorderRadius.circular(17),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          offer.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 16,
-                            height: 1.25,
-                            fontWeight: FontWeight.w900,
-                            color: cs.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          offer.desc,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10,
-                            height: 1.4,
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsets.all(9),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ProductImage(
+                      image: offer.image,
+                      width: imageW,
+                      height: 146,
+                      borderRadius: BorderRadius.circular(17),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (offer.oldPrice > offer.price) ...[
-                              Text(
-                                '${offer.oldPrice} ج.م',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  color: cs.onSurfaceVariant,
-                                  decoration: TextDecoration.lineThrough,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                            ],
                             Text(
-                              '${offer.price} ج.م',
-                              style: const TextStyle(
-                                fontSize: 20,
+                              offer.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 16,
+                                height: 1.25,
                                 fontWeight: FontWeight.w900,
-                                color: brandRed,
-                                height: 1.05,
+                                color: cs.onSurface,
                               ),
                             ),
-                            const SizedBox(width: 4),
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 2),
-                              child: Text(
-                                '/ باقة',
-                                style: TextStyle(
-                                    fontSize: 9, color: cs.onSurfaceVariant),
+                            const SizedBox(height: 3),
+                            Text(
+                              offer.desc,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10,
+                                height: 1.4,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                if (offer.oldPrice > offer.price) ...[
+                                  Text(
+                                    '${offer.oldPrice} ج.م',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: cs.onSurfaceVariant,
+                                      decoration: TextDecoration.lineThrough,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Text(
+                                  '${offer.price} ج.م',
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w900,
+                                    color: brandRed,
+                                    height: 1.05,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 2),
+                                  child: Text(
+                                    '/ باقة',
+                                    style: TextStyle(
+                                        fontSize: 9,
+                                        color: cs.onSurfaceVariant),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Material(
+                              color: brandRed,
+                              borderRadius: BorderRadius.circular(99),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(99),
+                                onTap: onAdd,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 13, vertical: 8),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.shopping_cart_outlined,
+                                          size: 15, color: Colors.white),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        'اختر الكمية',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        Material(
-                          color: brandRed,
-                          borderRadius: BorderRadius.circular(99),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(99),
-                            onTap: onAdd,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 13, vertical: 8),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.shopping_cart_outlined,
-                                      size: 15, color: Colors.white),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    'اختر الكمية',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
           Positioned(
@@ -671,15 +669,6 @@ class _OfferCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          Positioned.fill(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onOpen,
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ),
           Positioned(right: 0, top: 0, bottom: 0, width: 172, child: photo),
           Positioned(
             right: 146,
@@ -696,53 +685,68 @@ class _OfferCard extends StatelessWidget {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(
-                left: 62, right: 176, top: 10, bottom: 52),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  offer.name,
-                  textAlign: TextAlign.right,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16,
-                    height: 1.2,
-                    fontWeight: FontWeight.w900,
-                    color: dark
-                        ? const Color(0xFFF6EFE7)
-                        : const Color(0xFF2A1A17),
-                  ),
+          Positioned.fill(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onOpen,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsets.only(
+                    left: 62, right: 176, top: 10, bottom: 52),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      offer.name,
+                      textAlign: TextAlign.right,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        height: 1.2,
+                        fontWeight: FontWeight.w900,
+                        color: dark
+                            ? const Color(0xFFF6EFE7)
+                            : const Color(0xFF2A1A17),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      offer.desc,
+                      textAlign: TextAlign.right,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        height: 1.3,
+                        color: dark
+                            ? const Color(0xFFBBAFA4)
+                            : const Color(0xFF7C5A46),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${offer.price} ج.م',
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        color: brandRed,
+                        height: 1.1,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  offer.desc,
-                  textAlign: TextAlign.right,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    height: 1.3,
-                    color: dark
-                        ? const Color(0xFFBBAFA4)
-                        : const Color(0xFF7C5A46),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${offer.price} ج.م',
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                    color: brandRed,
-                    height: 1.1,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           Positioned(
