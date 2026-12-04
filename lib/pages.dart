@@ -3030,7 +3030,7 @@ class _SettingsPageState extends State<SettingsPage> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      clipBehavior: Clip.antiAlias,
       backgroundColor: Theme.of(context).colorScheme.surface,
       builder: (sheetContext) => _ShopAssistantSheet(
         catalog: widget.catalog,
@@ -3060,11 +3060,13 @@ class _ShopAssistantSheet extends StatefulWidget {
 }
 
 class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
+  static const _assistantLogo = 'assets/design/support_logo.jpg';
+
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final List<_AssistantMessage> _messages = [
     const _AssistantMessage(
-      'أهلاً بيك في أبو سته 👋 أنا مساعد المتجر، بجاوب على أي سؤال عن المنتجات والأسعار والعروض والتوصيل، وبساعدك تحل أي مشكلة في الطلب أو حسابك. اسألني أو اختار من الأزرار.',
+      'السلام عليكم ورحمة الله وبركاته 🌟 أهلاً بيك في خدمة عملاء أبو سته. أنا مساعدك الآلي وبيرد عليك فورًا — اسألني عن المنتجات والأسعار والعروض والتوصيل، أو قولي «عندي مشكلة» وهنحلها مع بعض خطوة بخطوة.',
     ),
   ];
 
@@ -3132,6 +3134,11 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
   String _answer(String raw) {
     final nq = _normalize(raw);
     bool has(List<String> keys) => keys.any(nq.contains);
+
+    // Religious greeting gets a full, polite reply.
+    if (has(['السلام عليكم', 'سلام عليكم'])) {
+      return 'وعليكم السلام ورحمة الله وبركاته 🌟\nنورت خدمة عملاء أبو سته، وتحت أمرك في أي وقت.\nاسألني عن أي حاجة: المنتجات والأسعار، العروض والكوبونات، التوصيل، طريقة الطلب، أو قولي «عندي مشكلة» وهنساعدك فورًا.';
+    }
 
     // A named product: price, availability and its details.
     final matches = _findProducts(nq);
@@ -3384,7 +3391,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
     }
 
     if (has(['شكرا', 'تسلم', 'تمام', 'جزاك الله'])) {
-      return 'العفو! تحت أمرك في أي وقت، ولو محتاج حاجة تانية اسألني أو كلم موظف المتجر من الأزرار تحت.';
+      return 'العفو، تحت أمرك دايمًا 🌟\nلو احتجت أي حاجة تانية أنا موجود، ولو الموضوع محتاج موظف عندك أزرار واتساب واتصال تحت.';
     }
 
     if (has(['سلام', 'باي', 'مع السلامه'])) {
@@ -3392,11 +3399,11 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
     }
 
     if (has(['انت مين', 'انت ايه', 'بوت', 'روبوت', 'ذكاء'])) {
-      return 'أنا المساعد الرسمي لمتجر أبو سته، شغال جوه التطبيق وبجاوب من بيانات المتجر الحقيقية (المنتجات والعروض والتوصيل) وبساعدك تحل أي مشكلة في الطلب أو الحساب. ولو الموضوع محتاج موظف، عندك أزرار واتساب واتصال تحت.';
+      return 'أنا المساعد الرسمي لخدمة عملاء أبو سته، شغال جوه التطبيق وبجاوب من بيانات المتجر الحقيقية — المنتجات والعروض والتوصيل — وبساعدك تحل أي مشكلة في الطلب أو الحساب خطوة بخطوة. ولو الموضوع محتاج موظف، عندك أزرار واتساب واتصال تحت.';
     }
 
     if (has(['اهلا', 'سلام', 'هاي', 'مرحبا', 'ازيك', 'عامل ايه', 'صباح', 'مساء'])) {
-      return 'أهلاً بيك! اسألني عن أي حاجة: الأسعار، العروض، الكوبونات، التوصيل، طريقة الطلب — أو قولي «عندي مشكلة» وأنا أساعدك تحلها.';
+      return 'السلام عليكم ورحمة الله! نورت خدمة عملاء أبو سته 🌟\nاسألني عن أي حاجة: الأسعار، العروض، الكوبونات، التوصيل، طريقة الطلب — أو قولي «عندي مشكلة» وأنا أساعدك تحلها خطوة بخطوة.';
     }
 
     return 'أنا بجاوب على كل حاجة عن المتجر: المنتجات والأسعار والأوزان، العروض والكوبونات، التوصيل والمناطق، طريقة الطلب، حالات الطلبات، بيانات حسابك، تسجيل الدخول، وحل المشاكل الشائعة.\nاكتب سؤالك بتفصيل (مثلاً: «بكام الفراخ»، «إزاي ألغي طلب»، «الطلب متأخر»)، أو كلم موظف المتجر من الأزرار تحت.';
@@ -3420,35 +3427,15 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).viewInsets.bottom;
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 4, 16, 12 + bottom),
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height * .78,
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              CircleAvatar(
-                  backgroundColor: brandRed,
-                  child: const Icon(Icons.support_agent_rounded,
-                      color: Colors.white)),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    const Text('مساعد أبو سته',
-                        style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.w900)),
-                    Text('موجود لمساعدتك',
-                        style: TextStyle(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                            fontSize: 12)),
-                  ])),
-            ]),
-            const SizedBox(height: 14),
-            Wrap(spacing: 7, runSpacing: 2, children: [
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom),
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * .84,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _buildHeader(context),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+            child: Wrap(spacing: 7, runSpacing: 2, children: [
               for (final prompt in [
                 'أسعار المنتجات',
                 'العروض',
@@ -3457,43 +3444,19 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
               ])
                 ActionChip(label: Text(prompt), onPressed: () => _send(prompt)),
             ]),
-            const Divider(height: 18),
-            Expanded(
-                child: ListView.builder(
-              controller: _scroll,
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                final message = _messages[index];
-                final mine = message.fromUser;
-                return Align(
-                  alignment:
-                      mine ? Alignment.centerLeft : Alignment.centerRight,
-                  child: Container(
-                    constraints: BoxConstraints(
-                        maxWidth: MediaQuery.of(context).size.width * .8),
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 13, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: mine
-                          ? brandRed
-                          : Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(17),
-                    ),
-                    child: Text(message.text,
-                        textDirection: TextDirection.rtl,
-                        style: TextStyle(
-                            color: mine
-                                ? Colors.white
-                                : Theme.of(context).colorScheme.onSurface,
-                            height: 1.35)),
-                  ),
-                );
-              },
-            )),
-            Row(children: [
+          ),
+          const Divider(height: 18),
+          Expanded(
+              child: ListView.builder(
+            controller: _scroll,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemCount: _messages.length,
+            itemBuilder: (context, index) =>
+                _messageTile(context, _messages[index]),
+          )),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+            child: Row(children: [
               Expanded(
                   child: TextField(
                 controller: _input,
@@ -3502,38 +3465,155 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
                 decoration: InputDecoration(
                     hintText: 'اكتب سؤالك...',
                     isDense: true,
+                    filled: true,
+                    fillColor:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
                     border: OutlineInputBorder(
+                        borderSide: BorderSide.none,
                         borderRadius: BorderRadius.circular(24))),
               )),
+              const SizedBox(width: 8),
               IconButton.filled(
                   onPressed: _send,
                   icon: const Icon(Icons.send_rounded),
                   tooltip: 'إرسال'),
             ]),
-            const SizedBox(height: 4),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              TextButton.icon(
-                onPressed: widget.phoneDigits.isEmpty
-                    ? null
-                    : () => openExternalLink(
-                        'https://wa.me/${widget.phoneDigits}',
-                        context,
-                        'تعذر فتح واتساب'),
-                icon: const Icon(Icons.chat_rounded, size: 18),
-                label: const Text('موظف على واتساب'),
-              ),
-              TextButton.icon(
-                onPressed: widget.phoneDigits.isEmpty
-                    ? null
-                    : () => openExternalLink(
-                        'tel:+${widget.phoneDigits}', context, 'تعذر الاتصال'),
-                icon: const Icon(Icons.call_rounded, size: 18),
-                label: const Text('اتصال'),
-              ),
-            ]),
+          ),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            TextButton.icon(
+              onPressed: widget.phoneDigits.isEmpty
+                  ? null
+                  : () => openExternalLink(
+                      'https://wa.me/${widget.phoneDigits}',
+                      context,
+                      'تعذر فتح واتساب'),
+              icon: const Icon(Icons.chat_rounded, size: 18),
+              label: const Text('موظف على واتساب'),
+            ),
+            TextButton.icon(
+              onPressed: widget.phoneDigits.isEmpty
+                  ? null
+                  : () => openExternalLink(
+                      'tel:+${widget.phoneDigits}', context, 'تعذر الاتصال'),
+              icon: const Icon(Icons.call_rounded, size: 18),
+              label: const Text('اتصال'),
+            ),
           ]),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [brandRed, Color.lerp(brandRed, Colors.black, .35)!],
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
         ),
       ),
+      child: SafeArea(
+        bottom: false,
+        child: Column(children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 42,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.white70,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            child: Row(children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                  boxShadow: const [
+                    BoxShadow(color: Colors.black38, blurRadius: 8),
+                  ],
+                ),
+                child: ClipOval(
+                  child: Image.asset(_assistantLogo,
+                      width: 52, height: 52, fit: BoxFit.cover),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    const Text('خدمة عملاء أبو سته',
+                        textDirection: TextDirection.rtl,
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 3),
+                    Row(children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                            color: Color(0xFF4ADE80), shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 5),
+                      const Text('متصل الآن • بيرد فورًا',
+                          textDirection: TextDirection.rtl,
+                          style: TextStyle(
+                              color: Colors.white70, fontSize: 12)),
+                    ]),
+                  ])),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _messageTile(BuildContext context, _AssistantMessage message) {
+    final mine = message.fromUser;
+    final bubble = Container(
+      constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * .76),
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: mine
+            ? brandRed
+            : Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(18),
+          topRight: const Radius.circular(18),
+          bottomLeft: Radius.circular(mine ? 18 : 4),
+          bottomRight: Radius.circular(mine ? 4 : 18),
+        ),
+      ),
+      child: Text(message.text,
+          textDirection: TextDirection.rtl,
+          style: TextStyle(
+              color: mine
+                  ? Colors.white
+                  : Theme.of(context).colorScheme.onSurface,
+              height: 1.4)),
+    );
+    if (mine) {
+      return Align(alignment: Alignment.centerLeft, child: bubble);
+    }
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment:
+          CrossAxisAlignment.end, children: [
+        ClipOval(
+            child: Image.asset(_assistantLogo,
+                width: 26, height: 26, fit: BoxFit.cover)),
+        const SizedBox(width: 6),
+        Flexible(child: bubble),
+      ]),
     );
   }
 }

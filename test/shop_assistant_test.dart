@@ -65,9 +65,29 @@ void main() {
 
     await _openAssistant(tester);
 
-    expect(find.text('مساعد أبو سته'), findsOneWidget);
+    expect(find.text('خدمة عملاء أبو سته'), findsOneWidget);
+    expect(find.text('متصل الآن • بيرد فورًا'), findsOneWidget);
     expect(find.text('موظف على واتساب'), findsOneWidget);
     expect(find.text('اتصال'), findsOneWidget);
+    expect(find.byType(Image), findsWidgets,
+        reason: 'the assistant logo must appear (header and messages)');
+  });
+
+  testWidgets('assistant greets with salam and replies to it', (tester) async {
+    await tester.pumpWidget(_settingsPage());
+
+    await _openAssistant(tester);
+
+    expect(find.textContaining('السلام عليكم ورحمة الله وبركاته'),
+        findsOneWidget,
+        reason: 'the assistant must open with the salam greeting');
+
+    await tester.enterText(find.byType(TextField), 'السلام عليكم');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('وعليكم السلام ورحمة الله وبركاته'),
+        findsOneWidget);
   });
 
   testWidgets('assistant answers product prices from the catalog',
