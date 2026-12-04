@@ -5,6 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 ShopCatalog _catalog() => ShopCatalog.fromJson(const {
       'phone': '01000000000',
+      'location': 'أسيوط - المنصوبة',
+      'deliveryTime': '60 دقيقة',
+      'deliveryFee': 10,
+      'freeDeliveryAbove': 500,
+      'coupons': [
+        {'code': 'ABO10', 'label': 'خصم ترحيبي', 'discountPercent': 10},
+      ],
       'products': [
         {
           'id': 'p1',
@@ -90,5 +97,74 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('دجاجة كاملة طازجة'), findsOneWidget);
+  });
+
+  testWidgets('assistant answers coupon questions from the catalog',
+      (tester) async {
+    await tester.pumpWidget(_settingsPage());
+
+    await _openAssistant(tester);
+
+    await tester.enterText(find.byType(TextField), 'فيه كوبون خصم؟');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('ABO10'), findsWidgets);
+  });
+
+  testWidgets('assistant answers delivery fees from the catalog',
+      (tester) async {
+    await tester.pumpWidget(_settingsPage());
+
+    await _openAssistant(tester);
+
+    await tester.enterText(find.byType(TextField), 'رسوم التوصيل كام');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('10 جنيه'), findsOneWidget);
+    expect(find.textContaining('500'), findsOneWidget);
+  });
+
+  testWidgets('assistant walks the user through an order problem',
+      (tester) async {
+    await tester.pumpWidget(_settingsPage());
+
+    await _openAssistant(tester);
+
+    await tester.enterText(
+        find.byType(TextField), 'عندي مشكله الطلب اتاخر ومش وصل');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('الطلبات'), findsOneWidget);
+    expect(find.textContaining('رقم الطلب'), findsOneWidget);
+  });
+
+  testWidgets('assistant helps with login problems', (tester) async {
+    await tester.pumpWidget(_settingsPage());
+
+    await _openAssistant(tester);
+
+    await tester.enterText(
+        find.byType(TextField), 'مشكله في تسجيل الدخول بجوجل');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Google'), findsOneWidget);
+    expect(find.textContaining('اقفل التطبيق'), findsOneWidget);
+  });
+
+  testWidgets('assistant keeps answering outside catalog topics',
+      (tester) async {
+    await tester.pumpWidget(_settingsPage());
+
+    await _openAssistant(tester);
+
+    await tester.enterText(find.byType(TextField), 'انت مين');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('المساعد الرسمي'), findsOneWidget);
   });
 }

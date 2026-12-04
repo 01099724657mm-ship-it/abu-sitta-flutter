@@ -3046,8 +3046,10 @@ class _AssistantMessage {
   const _AssistantMessage(this.text, {this.fromUser = false});
 }
 
-/// A lightweight, on-device shop helper. It answers only from the catalog and
-/// offers WhatsApp/call escalation when a question needs a real person.
+/// A lightweight, on-device shop assistant. It answers questions from the
+/// live catalog and the app flows (products, offers, coupons, delivery,
+/// orders, account, sign-in), walks the user through fixing common problems,
+/// and escalates to WhatsApp/call when a real person is needed.
 class _ShopAssistantSheet extends StatefulWidget {
   final ShopCatalog catalog;
   final String phoneDigits;
@@ -3062,7 +3064,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
   final _scroll = ScrollController();
   final List<_AssistantMessage> _messages = [
     const _AssistantMessage(
-      'أهلاً بيك في أبو سته 👋 أنا مساعد المتجر. اسألني عن المنتجات والأسعار والعروض أو الطلبات، ولو محتاج موظف هساعدك تتواصل مع المحل.',
+      'أهلاً بيك في أبو سته 👋 أنا مساعد المتجر، بجاوب على أي سؤال عن المنتجات والأسعار والعروض والتوصيل، وبساعدك تحل أي مشكلة في الطلب أو حسابك. اسألني أو اختار من الأزرار.',
     ),
   ];
 
@@ -3073,94 +3075,331 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
     super.dispose();
   }
 
+  static String _normalize(String input) {
+    var s = input.toLowerCase();
+    s = s.replaceAll(RegExp(r'[\u0640\u064B-\u065F]'), '');
+    for (final entry in {
+      'أ': 'ا',
+      'إ': 'ا',
+      'آ': 'ا',
+      'ى': 'ي',
+      'ة': 'ه',
+      'ؤ': 'و',
+      'ئ': 'ي',
+    }.entries) {
+      s = s.replaceAll(entry.key, entry.value);
+    }
+    s = s.replaceAll(RegExp(r'[^0-9a-z\u0621-\u064A ]'), ' ');
+    return s.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  List<Product> _findProducts(String nq) {
+    final qTokens =
+        nq.split(' ').where((t) => t.length >= 3).toSet().toList();
+    if (qTokens.isEmpty) return const [];
+    final scored = <MapEntry<Product, int>>[];
+    for (final p in widget.catalog.products) {
+      final nameTokens = _normalize(p.name)
+          .split(' ')
+          .where((t) => t.length >= 3)
+          .toSet();
+      if (nameTokens.isEmpty) continue;
+      final score = nameTokens
+          .where((t) => qTokens.any((qt) =>
+              qt == t || (qt.length > t.length && qt.contains(t))))
+          .length;
+      if (score > 0) scored.add(MapEntry(p, score));
+    }
+    scored.sort((a, b) => b.value.compareTo(a.value));
+    return scored.take(3).map((e) => e.key).toList();
+  }
+
+  String get _contactHint =>
+      '\nولو محتاج موظف، استخدم زر «موظف على واتساب» أو «اتصال» تحت.';
+
+  String _loginHelp() =>
+      'لتسجيل الدخول:\n1) اضغط «المتابعة بحساب Google» واختار حسابك، أو\n2) استخدم البريد الإلكتروني وكلمة المرور في نفس الشاشة.\nلو الدخول مش ماشي:\n• اتأكد إن النت شغال.\n• اقفل التطبيق من الخلف وافتحه تاني.\n• لو نسيت كلمة المرور، جرّب «إنشاء حساب جديد» بنفس البريد أو كلم المحل.\n$_contactHint';
+
+  String _orderIssueHelp() =>
+      'لو فيه مشكلة في طلبك:\n1) افتح تبويب «الطلبات» وشوف حالته (قيد التحضير / في الطريق / تم التسليم).\n2) لو الطلب متأخر عن المدة المعتادة (${widget.catalog.deliveryTime}) كلم المحل فورًا وابعت رقم الطلب.\n3) لو اتحسب منك مرتين أو فيه بند غلط، ابعت لقطة من تفاصيل الطلب للمحل وهيتظبط.\n4) لو الطلب وصل ناقص أو مختلف، صوّره وابعتها للمحل وهيتعوض أو يترجع الفرق.';
+
+  String _performanceHelp() =>
+      'لو التطبيق بطيء أو بيقفل:\n1) اقفل التطبيق من الخلف وافتحه تاني.\n2) اتأكد من قوة النت.\n3) امسح بعض المساحة من الهاتف لو ممتلئة.\n4) لو المشكلة مستمرة كلم المحل وهيتوصل بنسخة محدّثة.';
+
+  String _damagedHelp() =>
+      'لو الطلب وصل فيه مشكلة (تالف، مختلف، ناقص):\n1) متستهلكش من المنتج وصوّره أول حاجة.\n2) كلم المحل فورًا من زر «موظف على واتساب» تحت وابعت الصورة ورقم الطلب.\n3) هيتحدد معاك الاستبدال أو رجوع الفرق — والدفع كاش، فأي تصحيح بيتم مباشرة.';
+
   String _answer(String raw) {
-    final q = raw.toLowerCase();
-    final products = widget.catalog.products;
-    final matches = products
-        .where(
-            (p) => p.name.trim().length > 2 && q.contains(p.name.toLowerCase()))
-        .take(4)
-        .toList();
+    final nq = _normalize(raw);
+    bool has(List<String> keys) => keys.any(nq.contains);
+
+    // A named product: price, availability and its details.
+    final matches = _findProducts(nq);
     if (matches.isNotEmpty) {
-      return matches
-          .map((p) =>
-              '${p.name}: ${p.available ? '${p.price} جنيه / ${p.unit}' : 'غير متاح حالياً'}${p.desc.isEmpty ? '' : '\n${p.desc}'}')
-          .join('\n\n');
-    }
-    if (q.contains('سعر') ||
-        q.contains('بكام') ||
-        q.contains('كام') ||
-        q.contains('منتج')) {
-      final available = products.where((p) => p.available).take(6).toList();
-      if (available.isNotEmpty) {
-        return 'دي بعض المنتجات المتاحة وأسعارها الآن:\n${available.map((p) => '• ${p.name} — ${p.price} جنيه / ${p.unit}').join('\n')}\n\nاكتب اسم المنتج عشان أقولك تفاصيله.';
+      final p = matches.first;
+      if (has(['مكونات', 'محشو', 'تتبيله'])) {
+        return '${p.name} — المكونات:\n${p.ingredients.isEmpty ? 'اسأل المحل عن المكونات بالتفصيل من الأزرار تحت.' : p.ingredients}';
       }
-      return 'مش قادر أوصل لقائمة المنتجات حالياً. افتح قسم المنتجات داخل التطبيق أو تواصل مع المحل.';
+      if (has(['تخزين', 'تلاجه', 'فريزر', 'حفظ'])) {
+        return '${p.name} — طريقة التخزين:\n${p.storageInstructions.isEmpty ? 'يفضل حفظه في الثلاجة، واسأل المحل لأي تفاصيل تخزين خاصة.' : p.storageInstructions}';
+      }
+      if (has(['صلاحيه', 'تاريخ', 'انتهاء', 'انتاج', 'طازه'])) {
+        return '${p.name} — الصلاحية:\n${p.expiryDate.isEmpty ? 'المنتجات بتتحضر طازة يوم التوصيل، واسأل المحل عن أي تفاصيل.' : 'الإنتاج: ${p.productionDate} — ينتهي: ${p.expiryDate}'}';
+      }
+      if (has(['حساسيه', 'مكسرات', 'جلوتين'])) {
+        return '${p.name} — مسببات الحساسية:\n${p.allergens.isEmpty ? 'مش مسجل مسببات حساسية له، واسأل المحل قبل الطلب لو عندك حساسية.' : p.allergens}';
+      }
+      if (has(['وزن', 'كيلو', 'جرام'])) {
+        return 'تقدر تختار وزن ${p.name} بنفسك من شاشة المنتج: أوزان جاهزة أو وزن مخصص بالجرام، والسعر بيتحسب بالوزن المختار.';
+      }
+      final details = matches.length > 1
+          ? '\n\n${matches.skip(1).map((m) => '${m.name}: ${m.available ? '${m.price} جنيه / ${m.unit}' : 'غير متاح حالياً'}').join('\n')}'
+          : '';
+      return '${p.name}: ${p.available ? '${p.price} جنيه / ${p.unit}' : 'غير متاح حالياً'}${p.desc.isEmpty ? '' : '\n${p.desc}'}$details\nاسألني عن المكونات أو التخزين أو الصلاحية لو حابب، أو افتح المنتج من التطبيق لاختيار الوزن والكمية.';
     }
-    if (q.contains('عرض') || q.contains('خصم') || q.contains('تخفيض')) {
-      final offers = widget.catalog.offers;
-      if (offers.isEmpty)
-        return 'مفيش عروض ظاهرة حالياً. راجع صفحة العروض داخل التطبيق عشان تشوف آخر تحديث.';
-      return 'العروض المتاحة حالياً:\n${offers.take(5).map((o) => '• ${o.name} — ${o.price} جنيه${o.desc.isEmpty ? '' : '\n  ${o.desc}'}').join('\n')}\nافتح العرض من صفحة العروض لمشاهدة التفاصيل كاملة.';
+
+    // Problem solving — specific causes first.
+    if (has([
+      'مشكله',
+      'مش شغال',
+      'مش راضي',
+      'مش بيمشي',
+      'موش',
+      'بيقفل',
+      'تهنج',
+      'بطي',
+      'بظ',
+      'خطا',
+      'غلط',
+      'تالف',
+      'فساد',
+      'اتخر',
+      'ناقص',
+      'مرتين',
+      'مشكلتي',
+      'حل',
+      'عطل',
+      'مسحوب',
+    ])) {
+      if (has([
+        'تسجيل',
+        'دخول',
+        'جوجل',
+        'بريد',
+        'حساب',
+        'كلمه السر',
+        'ايميل',
+        'باسورد',
+      ])) {
+        return _loginHelp();
+      }
+      if (has([
+        'طلب',
+        'وصل',
+        'فين',
+        'فلوس',
+        'دفع',
+        'مبلغ',
+      ])) {
+        return _orderIssueHelp();
+      }
+      if (has(['بطي', 'تهنج', 'بيقفل', 'بظ', 'يقل', 'نت'])) {
+        return _performanceHelp();
+      }
+      if (has(['تالف', 'فساد', 'غلط', 'مختلف', 'كبه', 'ناقص', 'مسحوب'])) {
+        return _damagedHelp();
+      }
+      if (has([
+        'خريطه',
+        'خرايط',
+        'موقعي',
+        'gps',
+        'موقع',
+        'بن',
+        'دبوس',
+      ])) {
+        return 'لو تحديد المكان على الخريطة مش شغال:\n1) افتح «حسابي» ثم «تعديل بيانات التوصيل».\n2) اسمح للتطبيق بصلاحية الموقع لما يسألك (ده بيخلّي زر «موقعي الحالي» يشتغل).\n3) اسحب الخريطة بحرص والدبوس هيتحرك، والعنوان هيتكتب تلقائي.\n4) لو الخريطة فضيت (سودا)، ده غالبًا نت ضعيف — جرّب واي فاي أو شوف التطبيق تاني بعد شوية.\n$_contactHint';
+      }
+      if (has(['اشعار', 'اشعارات', 'تنبيه', 'الجرس'])) {
+        return 'لو الإشعارات مش بتوصلك:\n1) افتح إعدادات الهاتف > التطبيقات > أبو سته > فعّل الإشعارات.\n2) افتح جرس الإشعارات جوه التطبيق، تأكيد الطلب وتغيّر حالته بيظهر هناك دايمًا حتى لو الإشعارات مقفولة.\n$_contactHint';
+      }
+      if (has(['سله', 'عربه', 'بيضيف', 'مش بضيف', 'بضيف'])) {
+        return 'لو منتج مش بيضيف للسلة:\n1) اتأكد إنك اخترت الوزن أو الكمية من شاشة المنتج نفسها (الزر بيفتحها).\n2) اقفل التطبيق من الخلف وافتحه تاني.\n3) لو السلة فضيت فجأة، ده ممكن يحصل بعد تحديث البيانات — المنتجات ثابتة والأسعار هي نفسها، أضفها تاني.\n$_contactHint';
+      }
+      return 'قولي تفاصيل المشكلة وأنا هوجهك للحل:\n• مشكلة في طلب (متأخر / ناقص / غلط / اتحسب مرتين)؟\n• مشكلة في تسجيل الدخول؟\n• التطبيق بطيء أو بيقفل؟\n• مشكلة في السلة أو الخريطة أو الإشعارات؟\nاكتب نوع المشكلة، أو كلم موظف المحل مباشرة من الأزرار تحت.';
     }
-    if (q.contains('كوبون') || q.contains('كود خصم') || q.contains('ABO10')) {
+
+    // Coupons (before offers: «كود» is more specific).
+    if (has(['كوبون', 'كود', 'خصم اضافي'])) {
       final coupons = widget.catalog.coupons;
       if (coupons.isEmpty)
         return 'مفيش كوبونات متاحة حالياً — تابع صفحة العروض، بنضيف خصومات باستمرار.';
       return 'الكوبونات المتاحة دلوقتي:\n${coupons.take(4).map((c) => '• ${c.code} — ${c.label} (${c.discountPercent}% خصم)').join('\n')}\nاكتب الكود في صفحة السلة قبل تأكيد الطلب.';
     }
-    if (q.contains('توصيل') || q.contains('شحن') || q.contains('عنوان')) {
+
+    if (has(['عرض', 'عروض', 'اوفر', 'خصم', 'تخفيض', 'بومبه'])) {
+      final offers = widget.catalog.offers;
+      if (offers.isEmpty)
+        return 'مفيش عروض ظاهرة حالياً. راجع صفحة العروض داخل التطبيق عشان تشوف آخر تحديث.';
+      return 'العروض المتاحة حالياً:\n${offers.take(5).map((o) => '• ${o.name} — ${o.price} جنيه${o.desc.isEmpty ? '' : '\n  ${o.desc}'}').join('\n')}\nافتح العرض من صفحة العروض لمشاهدة التفاصيل واختيار الكمية.';
+    }
+
+    if (has(['منطقه', 'مناطق', 'احياء', 'حي ', 'بتوصلوا', 'تغطيه', 'موصلولي'])) {
+      final zones = widget.catalog.deliveryZones;
+      if (zones.isEmpty)
+        return 'بنوصل في أسيوط والمناطق المحيطة. اكتب منطقتك في العنوان عند الطلب أو كلم المحل يتأكدلك. $_contactHint';
+      return 'مناطق التوصيل والرسوم:\n${zones.map((z) => '• ${z.name}: ${z.fee} جنيه (أقل طلب ${z.minimumOrder} جنيه)').join('\n')}\nحدد مكانك على الخريطة في «حسابي» والمندوب هيوصلك.';
+    }
+
+    if (has([
+      'توصيل',
+      'شحن',
+      'دليفري',
+      'رسوم',
+      'مجاني',
+      'وصول',
+      'مدة',
+      'ميعاد',
+      'يلحق',
+    ])) {
       final fee = widget.catalog.deliveryFee;
       final freeAbove = widget.catalog.freeDeliveryAbove;
       final feeText = fee <= 0
           ? 'التوصيل مجاني حالياً'
           : 'رسوم التوصيل $fee جنيه${freeAbove > 0 ? '، ومجاني للطلبات فوق $freeAbove جنيه' : ''}';
-      return '$feeText.\nمدة التوصيل المعتادة: ${widget.catalog.deliveryTime}.\nتقدر تحدد عنوانك وميعاد وصول المندوب من «حسابي» قبل تأكيد الطلب.';
+      return '$feeText.\nمدة التوصيل: ${widget.catalog.deliveryTime}.\nتحدد عنوانك ومكانك على الخريطة من «حسابي» قبل تأكيد الطلب، وتقدر تختار ميعاد التوصيل المناسب.';
     }
-    if (q.contains('فين') ||
-        q.contains('مكان') ||
-        q.contains('عنوان المحل') ||
-        q.contains('موقع المحل')) {
+
+    if (has([
+      'دفع',
+      'كاش',
+      'فيزا',
+      'محفظه',
+      'انستا باي',
+      'محفظة',
+      'فلوس',
+    ])) {
+      return 'الدفع حالياً كاش عند الاستلام (الدفع للمندوب).\nمفيش أي مبلغ بيتحاسب أونلاين، ولو اتحسب منك غلط كلم المحل فورًا وهيترد المبلغ.';
+    }
+
+    if (has([
+      'ازاي اطلب',
+      'اطلب',
+      'اطلوب',
+      'اوردر',
+      'اشتري',
+      'سله',
+      'عربه',
+      'خطوات',
+      'شراء',
+    ])) {
+      return 'الطلب بياخد دقيقة:\n1) اختار المنتج من الرئيسية أو الأقسام واضغط عليه.\n2) حدد الوزن أو الكمية من شاشة المنتج واضغط «إضافة للسلة».\n3) افتح السلة، اكتب كود الخصم لو عندك، واضغط إتمام الطلب.\n4) اتأكد من عنوانك وميعاد التوصيل وأكّد — والدفع كاش عند الاستلام.';
+    }
+
+    if (has([
+      'طلبي',
+      'طلباتي',
+      'حاله',
+      'تتبع',
+      'مين واصل',
+      'الغاء',
+      'الغي',
+      'تعديل طلب',
+    ])) {
+      return 'طلباتك كلها في تبويب «الطلبات» تحت: الحالة بتتحدث (قيد التحضير، في الطريق، تم التسليم)، وتقدر تفتح أي طلب تشوف تفاصيله بالكامل.\nللإلغاء أو التعديل كلم المحل من الأزرار تحت مع رقم الطلب وهنظبطها.';
+    }
+
+    if (has([
+      'حسابي',
+      'بياناتي',
+      'تعديل',
+      'رقمي',
+      'عنواني',
+      'صورتي',
+      'توثيق',
+      'موثق',
+      'بروفايل',
+      'ملف',
+    ])) {
+      return 'من «حسابي» تقدر:\n• تعدّل اسمك ورقم موبايلك (اضغط على اسمك في الأعلى).\n• تغيّر عنوانك وتحدد مكانك على الخريطة بدقة من «تعديل بيانات التوصيل».\n• تضيف أو تغيّر صورتك الشخصية، وبعد إكمال بياناتك بياخد اسمك علامة التوثيق ✓.\nبياناتك محفوظة على حسابك — حتى لو مسحت التطبيق ونزلته من جديد هترجع تلقائي بدون إعادة إدخال.';
+    }
+
+    if (has([
+      'تسجيل',
+      'دخول',
+      'جوجل',
+      'بريد',
+      'كلمه السر',
+      'ايميل',
+      'باسورد',
+      'انشاء حساب',
+    ])) {
+      return _loginHelp();
+    }
+
+    if (has([
+      'فينكم',
+      'مكانكم',
+      'مكان',
+      'عنوان المحل',
+      'موقع المحل',
+      'فين',
+      'مقر',
+    ])) {
       final location = widget.catalog.location;
-      if (location.isEmpty)
-        return 'المحل في المنصوبة - أسيوط. تقدر تتواصل مع المحل من الأزرار تحت لأي استفسار.';
-      return 'مكاننا: $location.\nتقدر تطلب أونلاين والتوصيل يوصلك لحد البيت.';
+      return location.isEmpty
+          ? 'المحل في أسيوط. تقدر تتواصل مع المحل من الأزرار تحت لأي استفسار.'
+          : 'مكاننا: $location.\nنشتغل أونلاين طول اليوم، والتوصيل يوصلك لحد البيت خلال ${widget.catalog.deliveryTime}.';
     }
-    if (q.contains('مواعيد') ||
-        q.contains('ساعات') ||
-        q.contains('بتفتحوا') ||
-        q.contains('مسكرين')) {
+
+    if (has(['مواعيد', 'ساعات', 'بتفتحوا', 'مسكرين', 'شغالين', 'وقت العمل'])) {
       return 'المحل بيستقبل طلبات أونلاين طول اليوم، والطلبات بتتجهز وتتوصّل خلال ${widget.catalog.deliveryTime}.\nلأي حالة خاصة تواصل مع المحل من الأزرار تحت.';
     }
-    if (q.contains('دفع') ||
-        q.contains('كاش') ||
-        q.contains('فيزا') ||
-        q.contains('محفظة')) {
-      return 'الدفع حالياً كاش عند الاستلام (الدفع للمندوب).\nمفيش أي مبلغ بيتحاسب أونلاين.';
+
+    if (has(['مفضله', 'القلب', 'محفوظات'])) {
+      return 'اضغط على القلب في أي منتج عشان يتحفظ في «المفضلة» من صفحة حسابي، وتلاقيه هناك في أي وقت بضغطة واحدة.';
     }
-    if (q.contains('وزن') || q.contains('كيلو')) {
-      return 'تقدر تختار وزن المنتج بنفسك من شاشة المنتج: أوزان جاهزة أو وزن مخصص بالجرام، والسعر بيتحسب بالوزن المختار.';
+
+    if (has(['اشعار', 'اشعارات', 'تنبيه', 'الجرس'])) {
+      return 'الإشعارات بتوصلك جوه التطبيق من جرس الإشعارات فوق: تأكيد الطلب، تغيّر حالته، والعروض الجديدة.\nلو مش بتوصلك، فعّل إشعارات التطبيق من إعدادات الهاتف.';
     }
-    if (q.contains('طلب') ||
-        q.contains('اوردر') ||
-        q.contains('أوردر') ||
-        q.contains('طلباتي')) {
-      return 'تقدر تراجع طلباتك من تبويب «طلباتي». حالة الطلب بتظهر هناك، وللاستفسار عن طلب محدد تواصل مع المحل مباشرة.';
+
+    final available =
+        widget.catalog.products.where((p) => p.available).take(8).toList();
+    if (has([
+      'اسعار',
+      'سعر',
+      'بكام',
+      'كام',
+      'منتجات',
+      'قايمه',
+      'منيو',
+      'غالي',
+      'رخيص',
+      'ايه عندكم',
+      'متوفر',
+    ]) &&
+        available.isNotEmpty) {
+      return 'دي بعض المنتجات المتاحة وأسعارها الآن:\n${available.map((p) => '• ${p.name} — ${p.price} جنيه / ${p.unit}').join('\n')}\n\nاكتب اسم المنتج عشان أقولك تفاصيله كاملة.';
     }
-    if (q.contains('شكرا') ||
-        q.contains('شكراً') ||
-        q.contains('تسلم') ||
-        q.contains('تمام')) {
+
+    if (has(['شكرا', 'تسلم', 'تمام', 'جزاك الله'])) {
       return 'العفو! تحت أمرك في أي وقت، ولو محتاج حاجة تانية اسألني أو كلم موظف المتجر من الأزرار تحت.';
     }
-    if (q.contains('أهلا') ||
-        q.contains('اهلا') ||
-        q.contains('سلام') ||
-        q.contains('هاي') ||
-        q.contains('مرحبا')) {
-      return 'أهلاً بيك! اسألني عن أي حاجة: الأسعار، العروض، التوصيل، أو طريقة الطلب.';
+
+    if (has(['سلام', 'باي', 'مع السلامه'])) {
+      return 'في أمان الله، ولو احتجت أي حاجة أنا موجود، وطلباتك على طول من التطبيق.';
     }
-    return 'أقدر أساعدك في أسعار المنتجات والعروض والتوصيل والطلبات. اكتب سؤالك بطريقة تانية، أو تواصل مع موظف المتجر من الأزرار تحت.';
+
+    if (has(['انت مين', 'انت ايه', 'بوت', 'روبوت', 'ذكاء'])) {
+      return 'أنا المساعد الرسمي لمتجر أبو سته، شغال جوه التطبيق وبجاوب من بيانات المتجر الحقيقية (المنتجات والعروض والتوصيل) وبساعدك تحل أي مشكلة في الطلب أو الحساب. ولو الموضوع محتاج موظف، عندك أزرار واتساب واتصال تحت.';
+    }
+
+    if (has(['اهلا', 'سلام', 'هاي', 'مرحبا', 'ازيك', 'عامل ايه', 'صباح', 'مساء'])) {
+      return 'أهلاً بيك! اسألني عن أي حاجة: الأسعار، العروض، الكوبونات، التوصيل، طريقة الطلب — أو قولي «عندي مشكلة» وأنا أساعدك تحلها.';
+    }
+
+    return 'أنا بجاوب على كل حاجة عن المتجر: المنتجات والأسعار والأوزان، العروض والكوبونات، التوصيل والمناطق، طريقة الطلب، حالات الطلبات، بيانات حسابك، تسجيل الدخول، وحل المشاكل الشائعة.\nاكتب سؤالك بتفصيل (مثلاً: «بكام الفراخ»، «إزاي ألغي طلب»، «الطلب متأخر»)، أو كلم موظف المتجر من الأزرار تحت.';
   }
 
   void _send([String? suggested]) {
@@ -3214,7 +3453,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
                 'أسعار المنتجات',
                 'العروض',
                 'التوصيل',
-                'طلباتي'
+                'مشكلة في الطلب',
               ])
                 ActionChip(label: Text(prompt), onPressed: () => _send(prompt)),
             ]),
