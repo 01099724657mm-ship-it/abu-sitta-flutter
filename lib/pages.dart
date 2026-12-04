@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
-import 'backend.dart';
 import 'models.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -3065,7 +3064,6 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
 
   final _input = TextEditingController();
   final _scroll = ScrollController();
-  bool _thinking = false;
   final List<_AssistantMessage> _messages = [
     const _AssistantMessage(
       'السلام عليكم ورحمة الله وبركاته 🌟 أهلاً بيك في خدمة عملاء أبو سته. أنا مساعدك الآلي وبيرد عليك فورًا — اسألني عن المنتجات والأسعار والعروض والتوصيل، أو قولي «عندي مشكلة» وهنحلها مع بعض خطوة بخطوة.',
@@ -3411,85 +3409,19 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
     return 'أنا بجاوب على كل حاجة عن المتجر: المنتجات والأسعار والأوزان، العروض والكوبونات، التوصيل والمناطق، طريقة الطلب، حالات الطلبات، بيانات حسابك، تسجيل الدخول، وحل المشاكل الشائعة.\nاكتب سؤالك بتفصيل (مثلاً: «بكام الفراخ»، «إزاي ألغي طلب»، «الطلب متأخر»)، أو كلم موظف المتجر من الأزرار تحت.';
   }
 
-  void _scrollDown() {
+  void _send([String? suggested]) {
+    final text = (suggested ?? _input.text).trim();
+    if (text.isEmpty) return;
+    setState(() {
+      _messages.add(_AssistantMessage(text, fromUser: true));
+      _messages.add(_AssistantMessage(_answer(text)));
+      _input.clear();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients)
         _scroll.animateTo(_scroll.position.maxScrollExtent,
             duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
     });
-  }
-
-  Map<String, dynamic> _catalogSummary() => {
-        'store': 'أبو سته للحوم والدواجن - أسيوط',
-        'location': widget.catalog.location,
-        'phone': widget.phoneDigits,
-        'delivery_time': widget.catalog.deliveryTime,
-        'delivery_fee': widget.catalog.deliveryFee,
-        'free_delivery_above': widget.catalog.freeDeliveryAbove,
-        'payment': 'كاش عند الاستلام',
-        'products': [
-          for (final p in widget.catalog.products.take(60))
-            {
-              'name': p.name,
-              'price': p.price,
-              'unit': p.unit,
-              'available': p.available,
-              'desc': p.desc,
-            },
-        ],
-        'offers': [
-          for (final o in widget.catalog.offers.take(20))
-            {'name': o.name, 'price': o.price, 'desc': o.desc},
-        ],
-        'coupons': [
-          for (final c in widget.catalog.coupons)
-            {'code': c.code, 'percent': c.discountPercent, 'label': c.label},
-        ],
-      };
-
-  /// Asks the server-side AI model (grounded on the live catalog). Throws on
-  /// any failure so the caller can fall back to the on-device answers.
-  Future<String> _remoteAnswer(String text) async {
-    if (!BasitBackend.isConfigured || !BasitBackend.hasSession) {
-      throw StateError('ai_unavailable');
-    }
-    final history = <Map<String, String>>[
-      for (final m in _messages)
-        {'role': m.fromUser ? 'user' : 'assistant', 'content': m.text},
-      {'role': 'user', 'content': text},
-    ];
-    final result = await BasitBackend.client.functions.invoke(
-      'ai-assistant',
-      body: {'messages': history, 'catalog': _catalogSummary()},
-    );
-    final reply = (result.data is Map ? result.data['reply'] : null) as String?;
-    if (reply == null || reply.trim().isEmpty) {
-      throw StateError('empty_reply');
-    }
-    return reply.trim();
-  }
-
-  Future<void> _send([String? suggested]) async {
-    final text = (suggested ?? _input.text).trim();
-    if (text.isEmpty || _thinking) return;
-    setState(() {
-      _messages.add(_AssistantMessage(text, fromUser: true));
-      _input.clear();
-      _thinking = true;
-    });
-    _scrollDown();
-    String reply;
-    try {
-      reply = await _remoteAnswer(text);
-    } catch (_) {
-      reply = _answer(text);
-    }
-    if (!mounted) return;
-    setState(() {
-      _thinking = false;
-      _messages.add(_AssistantMessage(reply));
-    });
-    _scrollDown();
   }
 
   @override
@@ -3518,43 +3450,9 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
               child: ListView.builder(
             controller: _scroll,
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            itemCount: _messages.length + (_thinking ? 1 : 0),
-            itemBuilder: (context, index) {
-              if (index == _messages.length) {
-                return Align(
-                  alignment: Alignment.centerRight,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    ClipOval(
-                        child: Image.asset(_assistantLogo,
-                            width: 26, height: 26, fit: BoxFit.cover)),
-                    const SizedBox(width: 6),
-                    Container(
-                      margin: const EdgeInsets.symmetric(vertical: 5),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: const SizedBox(
-                        width: 26,
-                        height: 16,
-                        child: Row(children: [
-                          _TypingDot(delay: Duration(milliseconds: 0)),
-                          SizedBox(width: 4),
-                          _TypingDot(delay: Duration(milliseconds: 180)),
-                          SizedBox(width: 4),
-                          _TypingDot(delay: Duration(milliseconds: 360)),
-                        ]),
-                      ),
-                    ),
-                  ]),
-                );
-              }
-              return _messageTile(context, _messages[index]);
-            },
+            itemCount: _messages.length,
+            itemBuilder: (context, index) =>
+                _messageTile(context, _messages[index]),
           )),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
@@ -3716,54 +3614,6 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
         const SizedBox(width: 6),
         Flexible(child: bubble),
       ]),
-    );
-  }
-}
-
-class _TypingDot extends StatefulWidget {
-  final Duration delay;
-  const _TypingDot({required this.delay});
-
-  @override
-  State<_TypingDot> createState() => _TypingDotState();
-}
-
-class _TypingDotState extends State<_TypingDot>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(period: const Duration(milliseconds: 1100));
-
-  @override
-  void initState() {
-    super.initState();
-    Future.delayed(widget.delay, () {
-      if (mounted) _controller.forward();
-    });
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: Tween<double>(begin: .25, end: 1).animate(
-        CurvedAnimation(
-            parent: _controller, curve: const Interval(0, .5)),
-      ),
-      child: Container(
-        width: 6,
-        height: 6,
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-          shape: BoxShape.circle,
-        ),
-      ),
     );
   }
 }
