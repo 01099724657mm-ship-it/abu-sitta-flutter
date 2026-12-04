@@ -589,7 +589,7 @@ class _OfferCard extends StatelessWidget {
                                       size: 15, color: Colors.white),
                                   const SizedBox(width: 5),
                                   Text(
-                                    'أضف للسلة',
+                                    'اختر الكمية',
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 11.5,
@@ -742,7 +742,7 @@ class _OfferCard extends StatelessWidget {
                           size: 15, color: Colors.white),
                       SizedBox(width: 5),
                       Text(
-                        'اطلب الآن',
+                        'حدد الكمية',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 12,
@@ -1036,7 +1036,7 @@ class _HomePageState extends State<HomePage> {
                                 isFavorite: widget.favorites.contains(p.name),
                                 onFavorite: () =>
                                     widget.onToggleFavorite(p.name),
-                                onAdd: () => widget.onAdd(p),
+                                onAdd: () => widget.onOpen(p),
                                 onRemove: () => widget.onRemove(p),
                                 onOpen: () => widget.onOpen(p),
                               ),
@@ -1621,7 +1621,7 @@ class _ProductsPageState extends State<ProductsPage> {
                           cartQty: widget.cartQtyByName[p.name] ?? 0,
                           isFavorite: widget.favorites.contains(p.name),
                           onFavorite: () => widget.onToggleFavorite(p.name),
-                          onAdd: () => widget.onAdd(p),
+                          onAdd: () => widget.onOpen(p),
                           onRemove: () => widget.onRemove(p),
                           onOpen: () => widget.onOpen(p),
                         );
@@ -1652,7 +1652,7 @@ class _ProductsPageState extends State<ProductsPage> {
                               cartQty: widget.cartQtyByName[p.name] ?? 0,
                               isFavorite: widget.favorites.contains(p.name),
                               onFavorite: () => widget.onToggleFavorite(p.name),
-                              onAdd: () => widget.onAdd(p),
+                              onAdd: () => widget.onOpen(p),
                               onRemove: () => widget.onRemove(p),
                               onOpen: () => widget.onOpen(p),
                             );

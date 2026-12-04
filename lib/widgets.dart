@@ -503,7 +503,7 @@ class WideProductCard extends StatelessWidget {
                         FilledButton.icon(
                           onPressed: onAdd,
                           icon: const Icon(Icons.add_shopping_cart, size: 16),
-                          label: const Text('أضف للسلة'),
+                          label: const Text('اختر الكمية'),
                           style: FilledButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                           ),

@@ -944,7 +944,7 @@ class _ShopHomeState extends State<ShopHome> {
   }
 
   void addOfferToCart(Offer o) {
-    addToCart(Product(
+    openProduct(Product(
       id: o.id,
       name: o.name,
       desc: o.desc,
@@ -953,9 +953,6 @@ class _ShopHomeState extends State<ShopHome> {
       price: o.price,
       image: o.image,
     ));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('أُضيف عرض ${o.name} إلى السلة')),
-    );
   }
 
   void reorder(OrderRecord order) {
