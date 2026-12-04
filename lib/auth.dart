@@ -149,26 +149,26 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final visibleError = _error ?? widget.authError;
-    final background = dark
-        ? const [Color(0xFF1A1110), Color(0xFF2A1512)]
-        : const [Color(0xFF3F0202), Color(0xFF6E0204)];
 
     return Scaffold(
-      backgroundColor: dark ? espressoBg : const Color(0xFF4C0203),
+      backgroundColor: const Color(0xFF150706),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: background,
+            colors: dark
+                ? const [Color(0xFF1C1211), Color(0xFF100908)]
+                : const [Color(0xFF430302), Color(0xFF150706)],
+            stops: const [0, .62],
           ),
         ),
         child: SafeArea(
           bottom: false,
           child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -177,7 +177,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   width: double.infinity,
                   fit: BoxFit.fitWidth,
                   errorBuilder: (_, __, ___) => Container(
-                    height: 200,
+                    height: 220,
                     alignment: Alignment.center,
                     color: brandRedDeep,
                     child: const Icon(
@@ -187,200 +187,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   ),
                 ),
-                Container(
-                  margin: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-                  padding: const EdgeInsets.fromLTRB(18, 22, 18, 22),
-                  decoration: BoxDecoration(
-                    color: dark ? espressoCard : const Color(0xFFFFFCF7),
-                    borderRadius: BorderRadius.circular(32),
-                    border: Border.all(
-                      color: dark
-                          ? const Color(0xFF5A4038)
-                          : const Color(0xFFE3BE79),
-                      width: 1.6,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: dark ? .35 : .22),
-                        blurRadius: 26,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Transform.translate(
-                        offset: const Offset(0, -46),
-                        child: Center(
-                          child: Container(
-                            width: 64,
-                            height: 64,
-                            decoration: BoxDecoration(
-                              color: brandRed,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                  color: Colors.white, width: 3),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: .3),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.storefront_rounded,
-                              color: Colors.white,
-                              size: 34,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Transform.translate(
-                        offset: const Offset(0, -30),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Center(
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 6),
-                                child: Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.symmetric(
-                                      vertical: 13),
-                                  decoration: BoxDecoration(
-                                    color: brandRed,
-                                    borderRadius: BorderRadius.circular(18),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color:
-                                            brandRed.withValues(alpha: .35),
-                                        blurRadius: 14,
-                                        offset: const Offset(0, 6),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Text(
-                                    'أهلاً بك في أبو سته',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w900,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'سجّل الدخول بحساب Google أو ببريدك الإلكتروني للمتابعة',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 13,
-                                height: 1.6,
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            if (visibleError != null) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: brandRed.withValues(alpha: .10),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: brandRed.withValues(alpha: .45),
-                            ),
-                          ),
-                          child: Text(
-                            visibleError,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              height: 1.5,
-                              fontWeight: FontWeight.w800,
-                              color: brandRed,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-                      _googleButton(cs, dark),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              height: 1,
-                              color: dark
-                                  ? const Color(0xFF4A3A34)
-                                  : const Color(0xFFE9DCC9),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 7),
-                              decoration: BoxDecoration(
-                                color: brandRed,
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: const Text(
-                                'أو سجّل ببريدك الإلكتروني',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Container(
-                              height: 1,
-                              color: dark
-                                  ? const Color(0xFF4A3A34)
-                                  : const Color(0xFFE9DCC9),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      ..._buildManualForm(dark),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: _manualBusy
-                      ? null
-                      : () => setState(() {
-                            _signUp = !_signUp;
-                            _error = null;
-                          }),
-                  style: TextButton.styleFrom(
-                    foregroundColor:
-                        dark ? Colors.white : const Color(0xFFFFE9C9),
-                  ),
-                  icon: Icon(_signUp
-                      ? Icons.login_rounded
-                      : Icons.person_add_alt_1_rounded),
-                  label: Text(
-                    _signUp ? 'لديك حساب؟ تسجيل الدخول' : 'إنشاء حساب جديد',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w900, fontSize: 14),
-                  ),
-                ),
-                const SizedBox(height: 18),
+                _card(visibleError, dark),
+                _createAccountLink(),
                 if (!dark)
                   Image.asset(
                     'assets/design/login_footer_v2.jpg',
@@ -389,7 +197,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     errorBuilder: (_, __, ___) => const SizedBox(height: 40),
                   ),
                 SizedBox(
-                  height: dark ? 24 + MediaQuery.of(context).padding.bottom : 8,
+                  height: dark ? 28 + MediaQuery.of(context).padding.bottom : 0,
                 ),
               ],
             ),
@@ -399,17 +207,125 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  Widget _googleButton(ColorScheme cs, bool dark) => OutlinedButton(
+  Widget _card(String? visibleError, bool dark) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 30, 16, 0),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(8, 44, 8, 14),
+            decoration: BoxDecoration(
+              color: dark ? espressoCard : const Color(0xFFFFFDFB),
+              borderRadius: BorderRadius.circular(34),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .38),
+                  blurRadius: 30,
+                  offset: const Offset(0, 14),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _welcomeBanner(),
+                const SizedBox(height: 14),
+                Text(
+                  'سجّل الدخول بحساب Google أو بريدك الإلكتروني للمتابعة',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.65,
+                    fontWeight: FontWeight.w600,
+                    color: dark
+                        ? const Color(0xFFCDBFB4)
+                        : const Color(0xFF6B5A52),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (visibleError != null) ...[
+                  _errorBox(visibleError, dark),
+                  const SizedBox(height: 14),
+                ],
+                _googleButton(dark),
+                const SizedBox(height: 16),
+                _orDivider(dark),
+                const SizedBox(height: 16),
+                ..._buildManualForm(dark),
+              ],
+            ),
+          ),
+          const Positioned(
+            top: -30,
+            left: 0,
+            right: 0,
+            child: Center(child: _StoreBadge()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _welcomeBanner() => Container(
+        height: 58,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFFE41410), Color(0xFFB50404)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFD60D0D).withValues(alpha: .32),
+              blurRadius: 16,
+              offset: const Offset(0, 7),
+            ),
+          ],
+        ),
+        child: const Text(
+          'أهلاً في أبو ستّة',
+          style: TextStyle(
+            fontSize: 21,
+            height: 1.2,
+            fontWeight: FontWeight.w900,
+            color: Colors.white,
+          ),
+        ),
+      );
+
+  Widget _errorBox(String message, bool dark) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: brandRed.withValues(alpha: dark ? .22 : .09),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: brandRed.withValues(alpha: .45)),
+        ),
+        child: Text(
+          message,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.5,
+            fontWeight: FontWeight.w800,
+            color: dark ? const Color(0xFFFFB3AE) : brandRed,
+          ),
+        ),
+      );
+
+  Widget _googleButton(bool dark) => OutlinedButton(
         key: const ValueKey('google-sign-in'),
         onPressed: _googleBusy ? null : _signInWithGoogle,
         style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 15),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
           backgroundColor: dark ? espressoSoft : Colors.white,
           side: BorderSide(
-            color: dark ? const Color(0xFF4A3A34) : const Color(0xFFEBDCC9),
+            color: dark ? const Color(0xFF4A3A34) : const Color(0xFFE9E1DA),
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
         child: Row(
@@ -428,16 +344,76 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: CustomPaint(painter: _GoogleLogoPainter()),
               ),
             const SizedBox(width: 10),
-            Text(
-              _googleBusy ? 'جارٍ فتح Google…' : 'المتابعة بحساب Google',
-              style: TextStyle(
-                fontWeight: FontWeight.w900,
-                color: cs.onSurface,
-                fontSize: 14,
+            Flexible(
+              child: Text(
+                _googleBusy ? 'جارٍ فتح Google…' : 'المتابعة بحساب Google',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  color: dark ? Colors.white : const Color(0xFF1B1512),
+                  fontSize: 14.5,
+                ),
               ),
             ),
           ],
         ),
+      );
+
+  Widget _orDivider(bool dark) {
+    final line = dark ? const Color(0xFF4A3A34) : const Color(0xFFE7DCD5);
+    return Row(
+      children: [
+        Expanded(child: Container(height: 1, color: line)),
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFC40A0C),
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: const Text(
+            'أو سجّل ببريدك الإلكتروني',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+            ),
+          ),
+        ),
+        Expanded(child: Container(height: 1, color: line)),
+      ],
+    );
+  }
+
+  Widget _createAccountLink() => Column(
+        children: [
+          Container(
+            height: 1,
+            margin: const EdgeInsets.fromLTRB(28, 14, 28, 2),
+            color: Colors.white.withValues(alpha: .14),
+          ),
+          TextButton.icon(
+            onPressed: _manualBusy
+                ? null
+                : () => setState(() {
+                      _signUp = !_signUp;
+                      _error = null;
+                    }),
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            ),
+            icon: Icon(
+              _signUp ? Icons.login_rounded : Icons.person_add_alt_1_rounded,
+              size: 18,
+            ),
+            label: Text(
+              _signUp ? 'لديك حساب؟ تسجيل الدخول' : 'إنشاء حساب جديد',
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+            ),
+          ),
+        ],
       );
 
   List<Widget> _buildManualForm(bool dark) => [
@@ -456,7 +432,7 @@ class _AuthScreenState extends State<AuthScreen> {
               _field(
                 controller: _emailController,
                 hint: 'البريد الإلكتروني',
-                icon: Icons.email_outlined,
+                icon: Icons.mail_outline_rounded,
                 keyboardType: TextInputType.emailAddress,
                 textDirection: TextDirection.ltr,
                 autofillHints: const [AutofillHints.email],
@@ -467,7 +443,6 @@ class _AuthScreenState extends State<AuthScreen> {
                 hint: 'كلمة المرور',
                 icon: Icons.lock_outline_rounded,
                 obscureText: !_showPassword,
-                textDirection: TextDirection.ltr,
                 autofillHints: [
                   _signUp ? AutofillHints.newPassword : AutofillHints.password,
                 ],
@@ -478,32 +453,58 @@ class _AuthScreenState extends State<AuthScreen> {
                     _showPassword
                         ? Icons.visibility_rounded
                         : Icons.visibility_off_rounded,
+                    color: brandRed,
+                    size: 20,
                   ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
+          height: 56,
+          child: FilledButton(
             key: const ValueKey('manual-auth-submit'),
             onPressed: _manualBusy ? null : _submitManual,
             style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: EdgeInsets.zero,
+              elevation: 0,
+              backgroundColor: const Color(0xFFD20D0D),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(99),
               ),
             ),
-            icon: _manualBusy
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.login_rounded, size: 20),
-            label: Text(_signUp ? 'إنشاء حساب بالبريد' : 'تسجيل الدخول'),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Text(
+                  _signUp ? 'إنشاء حساب' : 'تسجيل الدخول',
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+                Positioned(
+                  right: 18,
+                  child: _manualBusy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
       ];
@@ -523,31 +524,70 @@ class _AuthScreenState extends State<AuthScreen> {
       controller: controller,
       keyboardType: keyboardType,
       textDirection: textDirection,
-      textAlign:
-          textDirection == TextDirection.ltr ? TextAlign.left : TextAlign.right,
+      textAlign: TextAlign.right,
       autofillHints: autofillHints,
       obscureText: obscureText,
+      style: TextStyle(
+        fontSize: 14.5,
+        fontWeight: FontWeight.w700,
+        color: dark ? Colors.white : ink,
+      ),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: TextStyle(
           color: dark ? const Color(0xFF9C8A80) : const Color(0xFF9A8F86),
           fontSize: 13.5,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
         prefixIcon: Icon(icon, size: 20, color: brandRed),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: dark ? espressoSoft : const Color(0xFFF4F1ED),
+        fillColor: dark ? espressoSoft : const Color(0xFFF4F0ED),
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         enabledBorder: OutlineInputBorder(
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(
+            color: dark ? const Color(0xFF3A2E29) : const Color(0xFFF1E9E3),
+          ),
           borderRadius: BorderRadius.circular(16),
         ),
         focusedBorder: OutlineInputBorder(
           borderSide: BorderSide(color: brandRed.withValues(alpha: .55)),
           borderRadius: BorderRadius.circular(16),
         ),
+      ),
+    );
+  }
+}
+
+class _StoreBadge extends StatelessWidget {
+  const _StoreBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 58,
+      height: 58,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFE41410), Color(0xFFB50404)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 3.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .32),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: const Icon(
+        Icons.storefront_rounded,
+        color: Colors.white,
+        size: 29,
       ),
     );
   }
