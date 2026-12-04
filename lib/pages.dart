@@ -3029,63 +3029,164 @@ class _SettingsPageState extends State<SettingsPage> {
   void _showContact(String digits) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 6, 18, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  'تواصل مع المحل',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-                ),
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      builder: (sheetContext) => _ShopAssistantSheet(
+        catalog: widget.catalog,
+        phoneDigits: digits,
+      ),
+    );
+  }
+}
+
+class _AssistantMessage {
+  final String text;
+  final bool fromUser;
+  const _AssistantMessage(this.text, {this.fromUser = false});
+}
+
+/// A lightweight, on-device shop helper. It answers only from the catalog and
+/// offers WhatsApp/call escalation when a question needs a real person.
+class _ShopAssistantSheet extends StatefulWidget {
+  final ShopCatalog catalog;
+  final String phoneDigits;
+  const _ShopAssistantSheet({required this.catalog, required this.phoneDigits});
+
+  @override
+  State<_ShopAssistantSheet> createState() => _ShopAssistantSheetState();
+}
+
+class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+  final List<_AssistantMessage> _messages = [
+    const _AssistantMessage(
+      'أهلاً بيك في أبو سته 👋 أنا مساعد المتجر. اسألني عن المنتجات والأسعار والعروض أو الطلبات، ولو محتاج موظف هساعدك تتواصل مع المحل.',
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  String _answer(String raw) {
+    final q = raw.toLowerCase();
+    final products = widget.catalog.products;
+    final matches = products.where((p) => p.name.trim().length > 2 && q.contains(p.name.toLowerCase())).take(4).toList();
+    if (matches.isNotEmpty) {
+      return matches.map((p) => '${p.name}: ${p.available ? '${p.price} جنيه / ${p.unit}' : 'غير متاح حالياً'}${p.desc.isEmpty ? '' : '\n${p.desc}'}').join('\n\n');
+    }
+    if (q.contains('سعر') || q.contains('بكام') || q.contains('كام') || q.contains('منتج')) {
+      final available = products.where((p) => p.available).take(6).toList();
+      if (available.isNotEmpty) {
+        return 'دي بعض المنتجات المتاحة وأسعارها الآن:\n${available.map((p) => '• ${p.name} — ${p.price} جنيه / ${p.unit}').join('\n')}\n\nاكتب اسم المنتج عشان أقولك تفاصيله.';
+      }
+      return 'مش قادر أوصل لقائمة المنتجات حالياً. افتح قسم المنتجات داخل التطبيق أو تواصل مع المحل.';
+    }
+    if (q.contains('عرض') || q.contains('خصم') || q.contains('تخفيض')) {
+      final offers = widget.catalog.offers;
+      if (offers.isEmpty) return 'مفيش عروض ظاهرة حالياً. راجع صفحة العروض داخل التطبيق عشان تشوف آخر تحديث.';
+      return 'العروض المتاحة حالياً:\n${offers.take(5).map((o) => '• ${o.name} — ${o.price} جنيه${o.desc.isEmpty ? '' : '\n  ${o.desc}'}').join('\n')}\nافتح العرض من صفحة العروض لمشاهدة التفاصيل كاملة.';
+    }
+    if (q.contains('توصيل') || q.contains('شحن') || q.contains('عنوان')) {
+      return 'اكتب عنوانك وحدد موقعك من صفحة حسابي قبل تأكيد الطلب. تكلفة وموعد التوصيل بيتحددوا حسب بيانات المتجر المتاحة عند إتمام الطلب.';
+    }
+    if (q.contains('طلب') || q.contains('اوردر') || q.contains('أوردر')) {
+      return 'تقدر تراجع طلباتك من تبويب «طلباتي». حالة الطلب بتظهر هناك، وللاستفسار عن طلب محدد تواصل مع المحل مباشرة.';
+    }
+    if (q.contains('دفع') || q.contains('كاش') || q.contains('فلوس')) {
+      return 'طرق الدفع المتاحة بتظهر لك عند تأكيد الطلب، اختار الطريقة المناسبة قبل الإرسال.';
+    }
+    return 'أقدر أساعدك في أسعار المنتجات والعروض والتوصيل والطلبات. اكتب سؤالك بطريقة تانية، أو تواصل مع موظف المتجر من الأزرار تحت.';
+  }
+
+  void _send([String? suggested]) {
+    final text = (suggested ?? _input.text).trim();
+    if (text.isEmpty) return;
+    setState(() {
+      _messages.add(_AssistantMessage(text, fromUser: true));
+      _messages.add(_AssistantMessage(_answer(text)));
+      _input.clear();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 4, 16, 12 + bottom),
+        child: SizedBox(
+          height: MediaQuery.of(context).size.height * .78,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              CircleAvatar(backgroundColor: brandRed, child: const Icon(Icons.support_agent_rounded, color: Colors.white)),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('مساعد أبو سته', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                Text('موجود لمساعدتك', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
+              ])),
+            ]),
+            const SizedBox(height: 14),
+            Wrap(spacing: 7, runSpacing: 2, children: [
+              for (final prompt in ['أسعار المنتجات', 'العروض', 'التوصيل', 'طلباتي'])
+                ActionChip(label: Text(prompt), onPressed: () => _send(prompt)),
+            ]),
+            const Divider(height: 18),
+            Expanded(child: ListView.builder(
+              controller: _scroll,
+              itemCount: _messages.length,
+              itemBuilder: (context, index) {
+                final message = _messages[index];
+                final mine = message.fromUser;
+                return Align(
+                  alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
+                  child: Container(
+                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .8),
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: mine ? brandRed : Theme.of(context).colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(17),
+                    ),
+                    child: Text(message.text, textDirection: TextDirection.rtl,
+                      style: TextStyle(color: mine ? Colors.white : Theme.of(context).colorScheme.onSurface, height: 1.35)),
+                  ),
+                );
+              },
+            )),
+            Row(children: [
+              Expanded(child: TextField(
+                controller: _input,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _send(),
+                decoration: InputDecoration(hintText: 'اكتب سؤالك...', isDense: true,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(24))),
+              )),
+              IconButton.filled(onPressed: _send, icon: const Icon(Icons.send_rounded), tooltip: 'إرسال'),
+            ]),
+            const SizedBox(height: 4),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              TextButton.icon(
+                onPressed: widget.phoneDigits.isEmpty ? null : () => openExternalLink(
+                  'https://wa.me/${widget.phoneDigits}', context, 'تعذر فتح واتساب'),
+                icon: const Icon(Icons.chat_rounded, size: 18), label: const Text('موظف على واتساب'),
               ),
-              const SizedBox(height: 12),
-              ListTile(
-                leading: const Icon(Icons.chat_rounded, color: brandRed),
-                title: const Text('واتساب'),
-                onTap: digits.isEmpty
-                    ? null
-                    : () {
-                        Navigator.pop(context);
-                        openExternalLink(
-                          'https://wa.me/$digits',
-                          context,
-                          'تعذر فتح واتساب',
-                        );
-                      },
+              TextButton.icon(
+                onPressed: widget.phoneDigits.isEmpty ? null : () => openExternalLink(
+                  'tel:+${widget.phoneDigits}', context, 'تعذر الاتصال'),
+                icon: const Icon(Icons.call_rounded, size: 18), label: const Text('اتصال'),
               ),
-              ListTile(
-                leading: const Icon(Icons.call_rounded, color: brandRed),
-                title: const Text('اتصال هاتفي'),
-                onTap: digits.isEmpty
-                    ? null
-                    : () {
-                        Navigator.pop(context);
-                        openExternalLink(
-                          'tel:+$digits',
-                          context,
-                          'تعذر الاتصال',
-                        );
-                      },
-              ),
-              ListTile(
-                leading: const Icon(Icons.facebook_rounded, color: brandRed),
-                title: const Text('فيسبوك'),
-                onTap: () {
-                  Navigator.pop(context);
-                  openExternalLink(
-                    widget.catalog.facebookUrl,
-                    context,
-                    'تعذر فتح فيسبوك',
-                  );
-                },
-              ),
-            ],
-          ),
+            ]),
+          ]),
         ),
       ),
     );
