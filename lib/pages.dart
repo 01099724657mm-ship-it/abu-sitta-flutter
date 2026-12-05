@@ -3466,7 +3466,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
   Widget _buildHeader(BuildContext context) {
     return Container(
       color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Row(
         children: [
           _HeaderCircleButton(
@@ -3474,72 +3474,38 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
             onTap: () => Navigator.of(context).maybePop(),
           ),
           const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white,
-              border: Border.all(
-                color: brandGold.withValues(alpha: .9),
-                width: 1.5,
-              ),
-            ),
-            child: ClipOval(
-              child: Image.asset(
-                _assistantLogo,
-                width: 44,
-                height: 44,
-                fit: BoxFit.cover,
-              ),
+          ClipOval(
+            child: Image.asset(
+              _assistantLogo,
+              width: 40,
+              height: 40,
+              fit: BoxFit.cover,
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'خدمة عملاء أبو سته',
-                  textDirection: TextDirection.rtl,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Color(0xFF231815),
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF2FAE60),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    const Flexible(
-                      child: Text(
-                        'متصل الآن • بيرد فورًا',
-                        textDirection: TextDirection.rtl,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Color(0xFF8C8C8C),
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+          const SizedBox(width: 9),
+          const Flexible(
+            child: Text(
+              'خدمة عملاء أبو سته',
+              textDirection: TextDirection.rtl,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Color(0xFF231815),
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
           const SizedBox(width: 6),
+          Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(
+              color: Color(0xFF2FAE60),
+              shape: BoxShape.circle,
+            ),
+          ),
+          const Spacer(),
           _HeaderCircleButton(
             icon: Icons.call_outlined,
             onTap: () => _openCall(context),
@@ -3592,7 +3558,9 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
     'أسعار المنتجات',
     'العروض والكوبونات',
     'مواعيد التوصيل',
+    'الدفع وطرق السداد',
     'طريقة الطلب',
+    'تعديل أو إلغاء الطلب',
     'مشكلة في الطلب',
     'التواصل مع المحل',
   ];
@@ -3619,7 +3587,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
                 child: InkWell(
                   onTap: () => _send(_faqQuestions[i]),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 17, 16, 17),
+                    padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
                     child: Row(
                       children: [
                         Expanded(
@@ -3628,7 +3596,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
                             textDirection: TextDirection.rtl,
                             style: const TextStyle(
                               color: Color(0xFF3A2822),
-                              fontSize: 13.5,
+                              fontSize: 13,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

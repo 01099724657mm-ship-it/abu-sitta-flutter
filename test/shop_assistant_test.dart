@@ -66,7 +66,6 @@ void main() {
     await _openAssistant(tester);
 
     expect(find.text('خدمة عملاء أبو سته'), findsOneWidget);
-    expect(find.text('متصل الآن • بيرد فورًا'), findsOneWidget);
     expect(find.text('تواصل معنا'), findsWidgets);
     expect(find.text('لم تجد إجابتك؟'), findsOneWidget);
     expect(find.byType(Image), findsWidgets,
