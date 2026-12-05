@@ -4301,6 +4301,12 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
               keyboardType: keyboardType,
               textInputAction: textInputAction,
               textDirection: TextDirection.rtl,
+              cursorColor: _red,
+              style: const TextStyle(
+                color: Color(0xFF241512),
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
               decoration: InputDecoration(
                 hintText: hint,
                 filled: false,
@@ -4310,7 +4316,7 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
                 hintStyle: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: Colors.brown.shade300,
+                  color: const Color(0xFFB29A8D),
                 ),
               ),
             ),
@@ -4373,6 +4379,12 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
                   textDirection: TextDirection.rtl,
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) => _send(),
+                  cursorColor: _red,
+                  style: const TextStyle(
+                    color: Color(0xFF241512),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                   decoration: const InputDecoration(
                     hintText: 'تفاصيل أكثر',
                     filled: false,
@@ -4382,7 +4394,7 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
                     hintStyle: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFFC9B4A8),
+                      color: Color(0xFFB29A8D),
                     ),
                   ),
                 ),
