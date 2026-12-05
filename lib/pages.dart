@@ -3076,7 +3076,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
   final _scroll = ScrollController();
   final List<_AssistantMessage> _messages = [
     const _AssistantMessage(
-      'السلام عليكم ورحمة الله وبركاته 🤝\nأهلاً بك في أبو سته — نسعد بخدمتك والاستماع إلى استفساراتك وملاحظاتك.',
+      'السلام عليكم ورحمة الله وبركاته 👋🏻\nأهلًا بك في أبو ستة — نسعد بخدمتكم ونستقبل استفساراتكم وملاحظاتكم.',
     ),
   ];
 
@@ -3127,7 +3127,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
   }
 
   String get _contactHint =>
-      '\nولو محتاج موظف، استخدم زر «موظف على واتساب» أو «اتصال» تحت.';
+      '\nولو محتاج موظف، اضغط «التواصل مع الدعم الفني» تحت أو أيقونة التليفون فوق.';
 
   String _loginHelp() =>
       'لتسجيل الدخول:\n1) اضغط «المتابعة بحساب Google» واختار حسابك، أو\n2) استخدم البريد الإلكتروني وكلمة المرور في نفس الشاشة.\nلو الدخول مش ماشي:\n• اتأكد إن النت شغال.\n• اقفل التطبيق من الخلف وافتحه تاني.\n• لو نسيت كلمة المرور، جرّب «إنشاء حساب جديد» بنفس البريد أو كلم المحل.\n$_contactHint';
@@ -3139,7 +3139,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
       'لو التطبيق بطيء أو بيقفل:\n1) اقفل التطبيق من الخلف وافتحه تاني.\n2) اتأكد من قوة النت.\n3) امسح بعض المساحة من الهاتف لو ممتلئة.\n4) لو المشكلة مستمرة كلم المحل وهيتوصل بنسخة محدّثة.';
 
   String _damagedHelp() =>
-      'لو الطلب وصل فيه مشكلة (تالف، مختلف، ناقص):\n1) متستهلكش من المنتج وصوّره أول حاجة.\n2) كلم المحل فورًا من زر «موظف على واتساب» تحت وابعت الصورة ورقم الطلب.\n3) هيتحدد معاك الاستبدال أو رجوع الفرق — والدفع كاش، فأي تصحيح بيتم مباشرة.';
+      'لو الطلب وصل فيه مشكلة (تالف، مختلف، ناقص):\n1) متستهلكش من المنتج وصوّره أول حاجة.\n2) كلم المحل فورًا من أيقونة التليفون فوق وابعت الصورة ورقم الطلب.\n3) هيتحدد معاك الاستبدال أو رجوع الفرق — والدفع كاش، فأي تصحيح بيتم مباشرة.';
 
   String _answer(String raw) {
     final nq = _normalize(raw);
@@ -3401,7 +3401,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
     }
 
     if (has(['شكرا', 'تسلم', 'تمام', 'جزاك الله'])) {
-      return 'العفو، تحت أمرك دايمًا 🌟\nلو احتجت أي حاجة تانية أنا موجود، ولو الموضوع محتاج موظف عندك أزرار واتساب واتصال تحت.';
+      return 'العفو، تحت أمرك دايمًا 🌟\nلو احتجت أي حاجة تانية أنا موجود، ولو الموضوع محتاج موظف، اضغط «التواصل مع الدعم الفني» تحت أو أيقونة التليفون فوق.';
     }
 
     if (has(['سلام', 'باي', 'مع السلامه'])) {
@@ -3409,7 +3409,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
     }
 
     if (has(['انت مين', 'انت ايه', 'بوت', 'روبوت', 'ذكاء'])) {
-      return 'أنا المساعد الرسمي لخدمة عملاء أبو سته، شغال جوه التطبيق وبجاوب من بيانات المتجر الحقيقية — المنتجات والعروض والتوصيل — وبساعدك تحل أي مشكلة في الطلب أو الحساب خطوة بخطوة. ولو الموضوع محتاج موظف، عندك أزرار واتساب واتصال تحت.';
+      return 'أنا المساعد الرسمي لخدمة عملاء أبو سته، شغال جوه التطبيق وبجاوب من بيانات المتجر الحقيقية — المنتجات والعروض والتوصيل — وبساعدك تحل أي مشكلة في الطلب أو الحساب خطوة بخطوة. ولو الموضوع محتاج موظف، اضغط «التواصل مع الدعم الفني» تحت أو أيقونة التليفون فوق.';
     }
 
     if (has(['اهلا', 'سلام', 'هاي', 'مرحبا', 'ازيك', 'عامل ايه', 'صباح', 'مساء'])) {
@@ -3432,33 +3432,33 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFFBF7F4),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildHeader(context),
-          Expanded(
-            child: ListView(
-              controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
-              children: [
-                for (final message in _messages)
-                  _messageTile(context, message),
-                if (_messages.length == 1) ..._buildSuggestions(),
-              ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: const Color(0xFFEF1F27),
+        systemNavigationBarColor: const Color(0xFFC31414),
+      ),
+      child: Scaffold(
+        backgroundColor: const Color(0xFFFCFAFC),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildHeader(context),
+            Expanded(
+              child: ListView(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 16),
+                children: [
+                  for (final message in _messages)
+                    _messageTile(context, message),
+                  if (_messages.length == 1) ..._buildSuggestions(),
+                ],
+              ),
             ),
-          ),
-          _buildComposer(context),
-        ],
+            _buildComposer(context),
+          ],
+        ),
       ),
     );
-  }
-
-  void _openWhatsapp(BuildContext context) {
-    if (widget.phoneDigits.isEmpty) return;
-    openExternalLink('https://wa.me/${widget.phoneDigits}', context,
-        'تعذر فتح واتساب');
   }
 
   void _openCall(BuildContext context) {
@@ -3487,7 +3487,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
         _messages.add(const _AssistantMessage(
           'وصلتني الصورة ✅\n'
           'لو دي صورة منتج أو مشكلة في طلب، اكتبلي تفاصيلها (اسم المنتج أو رقم الطلب) وأنا أساعدك.\n'
-          'ولو عايز توصّل الصورة لموظف خدمة العملاء، اضغط «إرسال الصورة للموظف» تحت الصورة واختار واتساب.',
+          'ولو عايز توصّل الصورة لموظف خدمة العملاء، اضغط «إرسال الصورة للموظف» تحت الصورة واختار واتساب، أو كلم المحل من أيقونة التليفون فوق.',
         ));
       });
       _scrollToEnd();
@@ -3558,86 +3558,58 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
   }
 
   Widget _buildHeader(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFDF3A2E), Color(0xFFB3120B)],
-        ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-          child: Row(
+    final topInset = MediaQuery.of(context).padding.top;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final headerH = w * 328 / 1199;
+        return SizedBox(
+          width: w,
+          height: headerH + topInset,
+          child: Stack(
             children: [
-              Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                ),
-                child: ClipOval(
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: Container(
+                  color: const Color(0xFFEF1F27),
+                  padding: EdgeInsets.only(top: topInset),
                   child: Image.asset(
-                    _assistantLogo,
-                    width: 46,
-                    height: 46,
-                    fit: BoxFit.cover,
+                    'assets/design/support_header.jpg',
+                    fit: BoxFit.fitWidth,
+                    alignment: Alignment.topCenter,
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'خدمة عملاء أبو سته',
-                      textDirection: TextDirection.rtl,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'نحن دائمًا في خدمتك',
-                      textDirection: TextDirection.rtl,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Color(0xFFFFDED8),
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+              // Tappable phone circle (top-left corner of the design).
+              Positioned(
+                top: topInset + headerH * 0.32,
+                left: w * 0.03,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _openCall(context),
+                  child: SizedBox(
+                    width: w * 0.16,
+                    height: w * 0.16,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              _HeaderCircleButton(
-                icon: Icons.call_outlined,
-                light: true,
-                onTap: () => _openCall(context),
-              ),
-              const SizedBox(width: 6),
-              _HeaderCircleButton(
-                icon: Icons.close_rounded,
-                light: true,
-                onTap: () => Navigator.of(context).maybePop(),
               ),
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
   List<Widget> _buildSuggestions() {
+    Widget row(String a, String b) => Row(
+          children: [
+            Expanded(child: _faqChip(a)),
+            const SizedBox(width: 10),
+            Expanded(child: _faqChip(b)),
+          ],
+        );
     return [
       Center(
         child: Container(
@@ -3666,38 +3638,23 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
         ),
       ),
       const SizedBox(height: 14),
-      for (var i = 0; i < _faqQuestions.length; i += 2) ...[
-        if (i > 0) const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(child: _faqChip(_faqQuestions[i])),
-            if (i + 1 < _faqQuestions.length) ...[
-              const SizedBox(width: 10),
-              Expanded(child: _faqChip(_faqQuestions[i + 1])),
-            ],
-          ],
-        ),
-      ],
+      row('أسعار المنتجات', 'العروض والكوبونات'),
+      const SizedBox(height: 10),
+      row('العروض الخاصة', 'مواعيد التوصيل'),
+      const SizedBox(height: 10),
+      row('مشكلة في الطلب', 'طريقة الطلب'),
+      const SizedBox(height: 12),
+      _faqChip('التواصل مع الدعم الفني'),
     ];
   }
 
-  static const _faqQuestions = [
-    'أسعار المنتجات',
-    'العروض والكوبونات',
-    'مواعيد التوصيل',
-    'الدفع وطرق السداد',
-    'طريقة الطلب',
-    'مشكلة في الطلب',
-    'التواصل مع الدعم الفني',
-  ];
-
   static const _faqIcons = {
     'أسعار المنتجات': Icons.sell_outlined,
-    'العروض والكوبونات': Icons.local_offer_outlined,
+    'العروض والكوبونات': Icons.redeem_rounded,
+    'العروض الخاصة': Icons.percent_rounded,
     'مواعيد التوصيل': Icons.local_shipping_outlined,
-    'الدفع وطرق السداد': Icons.payments_outlined,
-    'طريقة الطلب': Icons.shopping_cart_outlined,
     'مشكلة في الطلب': Icons.report_problem_outlined,
+    'طريقة الطلب': Icons.shopping_cart_outlined,
     'التواصل مع الدعم الفني': Icons.support_agent_rounded,
   };
 
@@ -3705,24 +3662,40 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
     final icon = _faqIcons[question] ?? Icons.help_outline_rounded;
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(99),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(99),
         onTap: () => _send(question),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(9, 9, 12, 9),
+        child: Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: const Color(0xFFF0C24B), width: 1.6),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x12000000),
+                blurRadius: 6,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
           child: Row(
+            textDirection: TextDirection.rtl,
             children: [
               Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: brandRed,
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFFE33A2B), Color(0xFFB71309)],
+                  ),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 16, color: Colors.white),
+                child: Icon(icon, size: 19, color: Colors.white),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   question,
@@ -3730,12 +3703,13 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Color(0xFF2A1A16),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF241512),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
+              const SizedBox(width: 6),
             ],
           ),
         ),
@@ -3745,152 +3719,124 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
 
   Widget _buildComposer(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFD22A1E), Color(0xFFA80F09)],
-        ),
-      ),
+      color: Colors.white,
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+          child: Row(
+            textDirection: TextDirection.rtl,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsetsDirectional.only(start: 4, end: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(28),
+              // Send (right edge in RTL)
+              Material(
+                color: Colors.transparent,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _send,
+                  child: Ink(
+                    width: 52,
+                    height: 52,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFE33A2B), Color(0xFFB71309)],
                       ),
-                      child: Row(
-                        children: [
-                          Tooltip(
-                            message: 'إضافة صورة',
-                            child: Material(
-                              color: Colors.transparent,
-                              shape: const CircleBorder(),
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: _pickingPhoto ? null : _choosePhotoSource,
-                                child: const SizedBox(
-                                  width: 40,
-                                  height: 40,
-                                  child: Icon(
-                                    Icons.add_photo_alternate_outlined,
-                                    size: 21,
-                                    color: brandRed,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: TextField(
-                              controller: _input,
-                              textInputAction: TextInputAction.send,
-                              onSubmitted: (_) => _send(),
-                              textDirection: TextDirection.rtl,
-                              style: const TextStyle(
-                                  fontSize: 13, color: Color(0xFF2A1A16)),
-                              decoration: const InputDecoration(
-                                hintText: 'اكتب رسالتك هنا',
-                                filled: false,
-                                isDense: true,
-                                border: InputBorder.none,
-                                contentPadding:
-                                    EdgeInsets.symmetric(vertical: 13),
-                                hintStyle: TextStyle(
-                                  fontSize: 12.5,
-                                  color: Color(0xFFADADAD),
-                                ),
-                              ),
-                            ),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Color(0x33C31414),
+                          blurRadius: 8,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Transform.flip(
+                      flipX: true,
+                      child:
+                          const Icon(Icons.send_rounded, color: Colors.white, size: 22),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: const Color(0xFFF0E3DC)),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x14000000),
+                        blurRadius: 8,
+                        offset: Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: TextField(
+                    controller: _input,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _send(),
+                    textDirection: TextDirection.rtl,
+                    cursorColor: brandRed,
+                    style: const TextStyle(
+                        fontSize: 13.5,
+                        color: Color(0xFF241512),
+                        fontWeight: FontWeight.w600),
+                    decoration: const InputDecoration(
+                      hintText: 'اكتب رسالتك هنا',
+                      filled: false,
+                      isDense: true,
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(vertical: 14),
+                      hintStyle: TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFFB29A8D),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Photo (left edge in RTL)
+              Tooltip(
+                message: 'إضافة صورة',
+                child: Material(
+                  color: Colors.transparent,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _pickingPhoto ? null : _choosePhotoSource,
+                    child: Ink(
+                      width: 52,
+                      height: 52,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xFFE33A2B), Color(0xFFB71309)],
+                        ),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x33C31414),
+                            blurRadius: 8,
+                            offset: Offset(0, 3),
                           ),
                         ],
                       ),
+                      child: const Icon(Icons.photo_rounded,
+                          color: Colors.white, size: 22),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Material(
-                    color: Colors.white,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => _send(),
-                      child: const SizedBox(
-                        width: 46,
-                        height: 46,
-                        child: Icon(Icons.send_rounded,
-                            size: 20, color: brandRed),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  _contactLink(
-                    icon: Icons.chat_bubble_outline_rounded,
-                    label: 'واتساب',
-                    onTap: () => _openWhatsapp(context),
-                  ),
-                  const SizedBox(width: 16),
-                  _contactLink(
-                    icon: Icons.call_outlined,
-                    label: 'اتصال',
-                    onTap: () => _openCall(context),
-                  ),
-                  const Spacer(),
-                  const Text(
-                    'لم تجد إجابتك؟',
-                    textDirection: TextDirection.rtl,
-                    style: TextStyle(
-                      color: Color(0xFFFFDED8),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _contactLink({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(99),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: Colors.white),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              textDirection: TextDirection.rtl,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -4459,38 +4405,6 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HeaderCircleButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-  final bool light;
-  const _HeaderCircleButton({
-    required this.icon,
-    required this.onTap,
-    this.light = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: light ? const Color(0x33FFFFFF) : const Color(0xFFF5F5F5),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 38,
-          height: 38,
-          child: Icon(
-            icon,
-            size: 19,
-            color: light ? Colors.white : const Color(0xFF6E5B53),
           ),
         ),
       ),

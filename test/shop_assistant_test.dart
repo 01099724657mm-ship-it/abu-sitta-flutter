@@ -65,10 +65,14 @@ void main() {
 
     await _openAssistant(tester);
 
-    expect(find.text('خدمة عملاء أبو سته'), findsOneWidget);
-    expect(find.text('نحن دائمًا في خدمتك'), findsOneWidget);
-    expect(find.text('واتساب'), findsOneWidget);
-    expect(find.text('اتصال'), findsOneWidget);
+    expect(
+        find.byWidgetPredicate((w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName ==
+                'assets/design/support_header.jpg'),
+        findsOneWidget,
+        reason: 'the branded support header must appear');
     expect(find.byType(Image), findsWidgets,
         reason: 'the assistant logo must appear (header and messages)');
   });
@@ -89,7 +93,7 @@ void main() {
     expect(find.text('مواعيد التوصيل'), findsOneWidget);
     expect(find.text('اكتب رسالتك هنا'), findsOneWidget);
     expect(find.text('التواصل مع الدعم الفني'), findsOneWidget);
-    expect(find.text('لم تجد إجابتك؟'), findsOneWidget);
+    expect(find.text('العروض الخاصة'), findsOneWidget);
     expect(tester.takeException(), isNull,
         reason: 'the assistant layout must not overflow on a phone screen');
 
