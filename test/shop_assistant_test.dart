@@ -103,7 +103,7 @@ void main() {
         reason: 'the FAQ card goes away once the chat starts');
   });
 
-  testWidgets('assistant greets with salam and replies to it', (tester) async {
+  testWidgets('assistant opens with the salam greeting', (tester) async {
     await tester.pumpWidget(_settingsPage());
 
     await _openAssistant(tester);
@@ -111,17 +111,9 @@ void main() {
     expect(find.textContaining('السلام عليكم ورحمة الله وبركاته'),
         findsOneWidget,
         reason: 'the assistant must open with the salam greeting');
-
-    await tester.enterText(find.byType(TextField), 'السلام عليكم');
-    await tester.testTextInput.receiveAction(TextInputAction.send);
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('وعليكم السلام ورحمة الله وبركاته'),
-        findsOneWidget);
   });
 
-  testWidgets('assistant answers product prices from the catalog',
-      (tester) async {
+  testWidgets('any sent message gets the team acknowledgment', (tester) async {
     await tester.pumpWidget(_settingsPage());
 
     await _openAssistant(tester);
@@ -130,14 +122,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.textContaining('دجاجة كاملة طازجة'),
+      find.textContaining('لقد استلمنا رسالتك بنجاح'),
       findsOneWidget,
-      reason: 'the assistant must answer with real catalog data',
+      reason: 'the support chat must acknowledge every sent message',
     );
-    expect(find.textContaining('120'), findsOneWidget);
   });
 
-  testWidgets('assistant answers a typed product question', (tester) async {
+  testWidgets('a typed message also gets the team acknowledgment',
+      (tester) async {
     await tester.pumpWidget(_settingsPage());
 
     await _openAssistant(tester);
@@ -146,76 +138,8 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('دجاجة كاملة طازجة'), findsOneWidget);
-  });
-
-  testWidgets('assistant answers coupon questions from the catalog',
-      (tester) async {
-    await tester.pumpWidget(_settingsPage());
-
-    await _openAssistant(tester);
-
-    await tester.enterText(find.byType(TextField), 'فيه كوبون خصم؟');
-    await tester.testTextInput.receiveAction(TextInputAction.send);
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('ABO10'), findsWidgets);
-  });
-
-  testWidgets('assistant answers delivery fees from the catalog',
-      (tester) async {
-    await tester.pumpWidget(_settingsPage());
-
-    await _openAssistant(tester);
-
-    await tester.enterText(find.byType(TextField), 'رسوم التوصيل كام');
-    await tester.testTextInput.receiveAction(TextInputAction.send);
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('10 جنيه'), findsOneWidget);
-    expect(find.textContaining('500'), findsOneWidget);
-  });
-
-  testWidgets('assistant walks the user through an order problem',
-      (tester) async {
-    await tester.pumpWidget(_settingsPage());
-
-    await _openAssistant(tester);
-
-    await tester.enterText(
-        find.byType(TextField), 'عندي مشكله الطلب اتاخر ومش وصل');
-    await tester.testTextInput.receiveAction(TextInputAction.send);
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('الطلبات'), findsOneWidget);
-    expect(find.textContaining('رقم الطلب'), findsOneWidget);
-  });
-
-  testWidgets('assistant helps with login problems', (tester) async {
-    await tester.pumpWidget(_settingsPage());
-
-    await _openAssistant(tester);
-
-    await tester.enterText(
-        find.byType(TextField), 'مشكله في تسجيل الدخول بجوجل');
-    await tester.testTextInput.receiveAction(TextInputAction.send);
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('Google'), findsOneWidget);
-    expect(find.textContaining('اقفل التطبيق'), findsOneWidget);
-  });
-
-  testWidgets('assistant keeps answering outside catalog topics',
-      (tester) async {
-    await tester.pumpWidget(_settingsPage());
-
-    await _openAssistant(tester);
-
-    await tester.enterText(find.byType(TextField), 'انت مين');
-    await tester.testTextInput.receiveAction(TextInputAction.send);
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('المساعد الرسمي'), findsOneWidget);
+    expect(find.textContaining('لقد استلمنا رسالتك بنجاح'), findsOneWidget);
+    expect(find.textContaining('فريق خدمة عملاء أبو سته'), findsOneWidget);
   });
 
   testWidgets('assistant composer adds a photo and keeps the field white',
