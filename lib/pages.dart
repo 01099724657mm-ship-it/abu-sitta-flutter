@@ -4044,14 +4044,20 @@ class _WorkWithUsPage extends StatefulWidget {
 }
 
 class _WorkWithUsPageState extends State<_WorkWithUsPage> {
-  static const _workLogo = 'assets/design/support_logo.jpg';
+  static const _headerAsset = 'assets/design/delivery_header.jpg';
+  static const _footerAsset = 'assets/design/delivery_footer.png';
+  static const _flagAsset = 'assets/design/egypt_flag.png';
+  static const _watermarkAsset = 'assets/design/delivery_watermark.jpg';
+  static const _red = Color(0xFFD6231C);
 
+  final _name = TextEditingController();
   final _phone = TextEditingController();
   final _age = TextEditingController();
   final _details = TextEditingController();
 
   @override
   void dispose() {
+    _name.dispose();
     _phone.dispose();
     _age.dispose();
     _details.dispose();
@@ -4059,13 +4065,15 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
   }
 
   String get _message {
-    final parts = <String>['السلام عليكم — أنا مهتم بالعمل مع محل أبو سته.'];
+    final parts = <String>['السلام عليكم — أنا عايز أشتغل مندوب توصيل في أبو ستة.'];
+    final name = _name.text.trim();
     final phone = _phone.text.trim();
     final age = _age.text.trim();
     final details = _details.text.trim();
-    if (phone.isNotEmpty) parts.add('رقمي: $phone');
-    if (age.isNotEmpty) parts.add('عمري: $age');
-    if (details.isNotEmpty) parts.add('تفاصيلي: $details');
+    if (name.isNotEmpty) parts.add('الاسم: $name');
+    if (phone.isNotEmpty) parts.add('رقم الهاتف: $phone');
+    if (age.isNotEmpty) parts.add('السن: $age');
+    if (details.isNotEmpty) parts.add('تفاصيل أكثر: $details');
     return parts.join('\n');
   }
 
@@ -4080,242 +4088,350 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFFBF7F4),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildWorkHeader(),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF2EFEC),
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final w = constraints.maxWidth;
+            final headerH = w * 300 / 1024;
+            final footerH = w * 296 / 1024;
+            return Stack(
               children: [
-                _buildWorkIntro(),
-                _buildWorkForm(),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: Image.asset(
+                    _headerAsset,
+                    fit: BoxFit.fitWidth,
+                    alignment: Alignment.topCenter,
+                  ),
+                ),
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(
+                    child: Image.asset(
+                      _footerAsset,
+                      fit: BoxFit.fitWidth,
+                      alignment: Alignment.bottomCenter,
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(18, headerH - 34, 18, footerH - 26),
+                    children: [
+                      _buildJoinPill(),
+                      const SizedBox(height: 22),
+                      _fieldPill(
+                        icon: Icons.person_rounded,
+                        hint: 'الاسم',
+                        controller: _name,
+                        textInputAction: TextInputAction.next,
+                      ),
+                      const SizedBox(height: 14),
+                      _fieldPill(
+                        icon: Icons.call_rounded,
+                        hint: 'رقم الهاتف (+20)',
+                        controller: _phone,
+                        keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.next,
+                        flagAsset: _flagAsset,
+                      ),
+                      const SizedBox(height: 14),
+                      _fieldPill(
+                        icon: Icons.calendar_month_rounded,
+                        hint: 'السن',
+                        controller: _age,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.next,
+                      ),
+                      const SizedBox(height: 14),
+                      _detailsPill(),
+                      const SizedBox(height: 26),
+                      Center(child: _sendButton()),
+                    ],
+                  ),
+                ),
               ],
-            ),
-          ),
-          _buildWorkFooter(),
-        ],
+            );
+          },
+        ),
       ),
     );
   }
 
-  Widget _buildWorkHeader() {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFDF3A2E), Color(0xFFB3120B)],
-        ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                ),
-                child: ClipOval(
-                  child: Image.asset(
-                    _workLogo,
-                    width: 46,
-                    height: 46,
-                    fit: BoxFit.cover,
-                  ),
-                ),
+  Widget _buildJoinPill() {
+    const pin = Icon(Icons.location_on_rounded, color: _red, size: 17);
+    const dash = Color(0xFFE0554A);
+    Widget side({required bool leadingPin}) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (leadingPin) pin,
+            Container(
+              width: 14,
+              height: 4,
+              decoration: BoxDecoration(
+                color: dash,
+                borderRadius: BorderRadius.circular(4),
               ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'اعمل معنا',
-                      textDirection: TextDirection.rtl,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'فرصة عمل في خدمة عملاء أبو سته',
-                      textDirection: TextDirection.rtl,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Color(0xFFFFDED8),
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
+            ),
+            const SizedBox(width: 4),
+            Container(
+              width: 8,
+              height: 4,
+              decoration: BoxDecoration(
+                color: dash.withValues(alpha: .7),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            if (!leadingPin) ...[
+              const SizedBox(width: 4),
+              pin,
+            ],
+          ],
+        );
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          textDirection: TextDirection.rtl,
+          children: [
+            side(leadingPin: true),
+        const SizedBox(width: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 10),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFE8432F), Color(0xFFC01A0F)],
+            ),
+            borderRadius: BorderRadius.circular(99),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFD6231C).withValues(alpha: .35),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWorkIntro() {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x0F000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Text(
-        'انضم إلى فريق خدمة عملاء أبو سته ونعمل معاك وتُعطيك أولوية توصيل الطلبات، أو انضم لفريق المحل لتعمل معنا فورًا.',
-        textDirection: TextDirection.rtl,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: Color(0xFF2A1A16),
-          fontSize: 12.5,
-          height: 1.7,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWorkForm() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x0F000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'بيانات التقديم',
+          child: const Text(
+            'انضم إلى فريق أبو ستة',
             textDirection: TextDirection.rtl,
-            style: const TextStyle(
-              color: Color(0xFF2A1A16),
-              fontSize: 14,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 14.5,
               fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            textDirection: TextDirection.rtl,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              hintText: 'رقم الهاتف (+20)',
-              filled: false,
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: 10),
-              hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFFADADAD)),
+        ),
+        const SizedBox(width: 10),
+        side(leadingPin: false),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _fieldPill({
+    required IconData icon,
+    required String hint,
+    required TextEditingController controller,
+    TextInputType? keyboardType,
+    TextInputAction? textInputAction,
+    String? flagAsset,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: const Color(0xFFF0DFD3)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0x141E100C),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        textDirection: TextDirection.rtl,
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: const BoxDecoration(
+              color: _red,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: Colors.white, size: 22),
+          ),
+          if (flagAsset != null) ...[
+            const SizedBox(width: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: Image.asset(flagAsset, width: 26, height: 18, fit: BoxFit.cover),
+            ),
+          ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              keyboardType: keyboardType,
+              textInputAction: textInputAction,
+              textDirection: TextDirection.rtl,
+              decoration: InputDecoration(
+                hintText: hint,
+                filled: false,
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                hintStyle: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.brown.shade300,
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _age,
-            keyboardType: TextInputType.number,
-            textDirection: TextDirection.rtl,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              hintText: 'السن',
-              filled: false,
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: 10),
-              hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFFADADAD)),
-            ),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _details,
-            maxLines: 3,
-            textDirection: TextDirection.rtl,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _send(),
-            decoration: const InputDecoration(
-              hintText: 'تفاصيل أكثر',
-              filled: false,
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: 10),
-              hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFFADADAD)),
-            ),
-          ),
-          const SizedBox(height: 14),
-          const Text(
-            'لماذا تريد العمل معنا؟ اكتب تفاصيل شغفك أو خبرتك باختصار.',
-            textDirection: TextDirection.rtl,
-            style: TextStyle(
-              color: Color(0xFF8A7168),
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          const SizedBox(width: 8),
         ],
       ),
     );
   }
 
-  Widget _buildWorkFooter() {
+  Widget _detailsPill() {
     return Container(
+      height: 210,
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFD22A1E), Color(0xFFA80F09)],
-        ),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: const Color(0xFFF0DFD3)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0x141E100C),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-          child: Center(
-            child: Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(99),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(99),
-                onTap: _send,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-                  child: Text(
-                    'إرسال',
-                    textDirection: TextDirection.rtl,
-                    style: TextStyle(
-                      color: brandRed,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
+      child: Stack(
+        children: [
+          Positioned(
+            bottom: 6,
+            left: 6,
+            child: Opacity(
+              opacity: .55,
+              child: Image.asset(
+                _watermarkAsset,
+                width: 92,
+                fit: BoxFit.fitWidth,
+              ),
+            ),
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            textDirection: TextDirection.rtl,
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: const BoxDecoration(
+                  color: _red,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.description_rounded,
+                    color: Colors.white, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _details,
+                  maxLines: 6,
+                  textDirection: TextDirection.rtl,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _send(),
+                  decoration: const InputDecoration(
+                    hintText: 'تفاصيل أكثر',
+                    filled: false,
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 12),
+                    hintStyle: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFC9B4A8),
                     ),
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sendButton() {
+    return Material(
+      color: Colors.transparent,
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFE8432F), Color(0xFFB71309)],
+          ),
+          borderRadius: BorderRadius.circular(99),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFD6231C).withValues(alpha: .45),
+              blurRadius: 20,
+              offset: const Offset(0, 7),
+            ),
+            BoxShadow(
+              color: const Color(0x33F5B301),
+              blurRadius: 26,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(99),
+          onTap: _send,
+          child: Container(
+            width: 230,
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            alignment: Alignment.center,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              textDirection: TextDirection.rtl,
+              children: [
+                Transform.flip(
+                  flipX: true,
+                  child: const Icon(Icons.send_rounded,
+                      color: Colors.white, size: 20),
+                ),
+                const SizedBox(width: 10),
+                const Text(
+                  'إرسال',
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

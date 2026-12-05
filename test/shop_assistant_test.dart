@@ -247,12 +247,27 @@ void main() {
     await tester.tap(find.text('اعمل معنا'));
     await tester.pumpAndSettle();
 
-    expect(find.text('اعمل معنا'), findsWidgets);
+    expect(
+        find.byWidgetPredicate((w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName ==
+                'assets/design/delivery_header.jpg'),
+        findsOneWidget);
+    expect(find.text('انضم إلى فريق أبو ستة'), findsOneWidget);
+    expect(find.text('الاسم'), findsOneWidget);
     expect(find.text('رقم الهاتف (+20)'), findsOneWidget);
     expect(find.text('السن'), findsOneWidget);
     expect(find.text('تفاصيل أكثر'), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.text('إرسال'),
+      find.byType(ListView).last,
+      const Offset(0, -150),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('إرسال'), findsOneWidget);
     expect(tester.takeException(), isNull,
         reason: 'the work screen must not overflow on a phone screen');
   });
+
 }
