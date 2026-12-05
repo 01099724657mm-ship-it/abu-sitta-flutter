@@ -4049,6 +4049,7 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
   static const _flagAsset = 'assets/design/egypt_flag.png';
   static const _watermarkAsset = 'assets/design/delivery_watermark.jpg';
   static const _red = Color(0xFFD6231C);
+  static const _redDark = Color(0xFFA80F09);
 
   final _name = TextEditingController();
   final _phone = TextEditingController();
@@ -4088,8 +4089,12 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final topInset = MediaQuery.of(context).padding.top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: _red,
+        systemNavigationBarColor: _redDark,
+      ),
       child: Scaffold(
         backgroundColor: const Color(0xFFF2EFEC),
         body: LayoutBuilder(
@@ -4103,10 +4108,14 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
                   top: 0,
                   left: 0,
                   right: 0,
-                  child: Image.asset(
-                    _headerAsset,
-                    fit: BoxFit.fitWidth,
-                    alignment: Alignment.topCenter,
+                  child: Container(
+                    color: _red,
+                    padding: EdgeInsets.only(top: topInset),
+                    child: Image.asset(
+                      _headerAsset,
+                      fit: BoxFit.fitWidth,
+                      alignment: Alignment.topCenter,
+                    ),
                   ),
                 ),
                 Positioned(
@@ -4114,16 +4123,21 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
                   left: 0,
                   right: 0,
                   child: IgnorePointer(
-                    child: Image.asset(
-                      _footerAsset,
-                      fit: BoxFit.fitWidth,
-                      alignment: Alignment.bottomCenter,
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                          bottom: MediaQuery.of(context).padding.bottom),
+                      child: Image.asset(
+                        _footerAsset,
+                        fit: BoxFit.fitWidth,
+                        alignment: Alignment.bottomCenter,
+                      ),
                     ),
                   ),
                 ),
                 Positioned.fill(
                   child: ListView(
-                    padding: EdgeInsets.fromLTRB(18, headerH - 34, 18, footerH - 26),
+                    padding: EdgeInsets.fromLTRB(
+                        18, topInset + headerH - 34, 18, footerH - 26),
                     children: [
                       _buildJoinPill(),
                       const SizedBox(height: 22),
