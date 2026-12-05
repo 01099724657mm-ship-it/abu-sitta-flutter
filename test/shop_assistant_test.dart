@@ -238,4 +238,21 @@ void main() {
     expect(find.text('اختيار من الصور'), findsOneWidget);
     expect(find.text('التقاط صورة'), findsOneWidget);
   });
+
+  testWidgets('work with us screen opens the job form', (tester) async {
+    await tester.pumpWidget(_settingsPage());
+
+    await tester.scrollUntilVisible(find.text('اعمل معنا'), 300);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('اعمل معنا'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('اعمل معنا'), findsWidgets);
+    expect(find.text('رقم الهاتف (+20)'), findsOneWidget);
+    expect(find.text('السن'), findsOneWidget);
+    expect(find.text('تفاصيل أكثر'), findsOneWidget);
+    expect(find.text('إرسال'), findsOneWidget);
+    expect(tester.takeException(), isNull,
+        reason: 'the work screen must not overflow on a phone screen');
+  });
 }

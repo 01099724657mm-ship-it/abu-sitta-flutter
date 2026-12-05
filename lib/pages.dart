@@ -415,7 +415,7 @@ class _Ribbon extends StatelessWidget {
     return Container(
       width: 60,
       padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: brandRed,
         borderRadius: BorderRadius.only(
           topRight: Radius.circular(22),
@@ -1099,7 +1099,7 @@ class _HomeBanner extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: 172,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.centerRight,
               end: Alignment.centerLeft,
@@ -1343,7 +1343,7 @@ class _CategoryTile extends StatelessWidget {
                   child: Container(
                     width: 26,
                     height: 26,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                         color: Colors.white, shape: BoxShape.circle),
                     child: const Icon(Icons.chevron_left_rounded,
                         size: 19, color: brandRed),
@@ -1373,7 +1373,7 @@ class _PromoBanner extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: 100,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.centerRight,
               end: Alignment.centerLeft,
@@ -2922,10 +2922,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       row(
                         icon: Icons.groups_rounded,
                         title: 'اعمل معنا',
-                        onTap: () => _showInfo(
-                          'اعمل معنا',
-                          'للتقديم أو الاستفسار تواصل مع محل ${widget.catalog.appName} على ${widget.catalog.phone}.',
-                        ),
+                        onTap: () => _showWorkWithUs(context),
                       ),
                       Divider(
                         height: 1,
@@ -3024,6 +3021,19 @@ class _SettingsPageState extends State<SettingsPage> {
           ],
         ),
       ],
+    );
+  }
+
+  void _showWorkWithUs(BuildContext context) {
+    final digits =
+        widget.catalog.phone.replaceAll(RegExp(r'[^0-9]'), '');
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (sheetContext) => _WorkWithUsPage(
+          catalog: widget.catalog,
+          phoneDigits: digits,
+        ),
+      ),
     );
   }
 
@@ -3549,7 +3559,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
 
   Widget _buildHeader(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -3564,7 +3574,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
             children: [
               Container(
                 padding: const EdgeInsets.all(2),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
                 ),
@@ -3706,7 +3716,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
               Container(
                 width: 30,
                 height: 30,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: brandRed,
                   shape: BoxShape.circle,
                 ),
@@ -3735,7 +3745,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
 
   Widget _buildComposer(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -3972,7 +3982,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
             constraints: BoxConstraints(
                 maxWidth: MediaQuery.of(context).size.width * .8),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: brandRed,
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(16),
@@ -4017,6 +4027,296 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
             color: Color(0xFF2A1A16),
             fontSize: 12.5,
             height: 1.6,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WorkWithUsPage extends StatefulWidget {
+  final ShopCatalog catalog;
+  final String phoneDigits;
+  const _WorkWithUsPage({required this.catalog, required this.phoneDigits});
+
+  @override
+  State<_WorkWithUsPage> createState() => _WorkWithUsPageState();
+}
+
+class _WorkWithUsPageState extends State<_WorkWithUsPage> {
+  static const _workLogo = 'assets/design/support_logo.jpg';
+
+  final _phone = TextEditingController();
+  final _age = TextEditingController();
+  final _details = TextEditingController();
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    _age.dispose();
+    _details.dispose();
+    super.dispose();
+  }
+
+  String get _message {
+    final parts = <String>['السلام عليكم — أنا مهتم بالعمل مع محل أبو سته.'];
+    final phone = _phone.text.trim();
+    final age = _age.text.trim();
+    final details = _details.text.trim();
+    if (phone.isNotEmpty) parts.add('رقمي: $phone');
+    if (age.isNotEmpty) parts.add('عمري: $age');
+    if (details.isNotEmpty) parts.add('تفاصيلي: $details');
+    return parts.join('\n');
+  }
+
+  void _send() {
+    if (widget.phoneDigits.isEmpty) return;
+    openExternalLink(
+      'https://wa.me/${widget.phoneDigits}?text=${Uri.encodeComponent(_message)}',
+      context,
+      'تعذر فتح واتساب',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFFBF7F4),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildWorkHeader(),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
+              children: [
+                _buildWorkIntro(),
+                _buildWorkForm(),
+              ],
+            ),
+          ),
+          _buildWorkFooter(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWorkHeader() {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFDF3A2E), Color(0xFFB3120B)],
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: ClipOval(
+                  child: Image.asset(
+                    _workLogo,
+                    width: 46,
+                    height: 46,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'اعمل معنا',
+                      textDirection: TextDirection.rtl,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'فرصة عمل في خدمة عملاء أبو سته',
+                      textDirection: TextDirection.rtl,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Color(0xFFFFDED8),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWorkIntro() {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0F000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Text(
+        'انضم إلى فريق خدمة عملاء أبو سته ونعمل معاك وتُعطيك أولوية توصيل الطلبات، أو انضم لفريق المحل لتعمل معنا فورًا.',
+        textDirection: TextDirection.rtl,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          color: Color(0xFF2A1A16),
+          fontSize: 12.5,
+          height: 1.7,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWorkForm() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0F000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'بيانات التقديم',
+            textDirection: TextDirection.rtl,
+            style: const TextStyle(
+              color: Color(0xFF2A1A16),
+              fontSize: 14,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.rtl,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(
+              hintText: 'رقم الهاتف (+20)',
+              filled: false,
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(vertical: 10),
+              hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFFADADAD)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _age,
+            keyboardType: TextInputType.number,
+            textDirection: TextDirection.rtl,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(
+              hintText: 'السن',
+              filled: false,
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(vertical: 10),
+              hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFFADADAD)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _details,
+            maxLines: 3,
+            textDirection: TextDirection.rtl,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _send(),
+            decoration: const InputDecoration(
+              hintText: 'تفاصيل أكثر',
+              filled: false,
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(vertical: 10),
+              hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFFADADAD)),
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'لماذا تريد العمل معنا؟ اكتب تفاصيل شغفك أو خبرتك باختصار.',
+            textDirection: TextDirection.rtl,
+            style: TextStyle(
+              color: Color(0xFF8A7168),
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWorkFooter() {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFD22A1E), Color(0xFFA80F09)],
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+          child: Center(
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(99),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(99),
+                onTap: _send,
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                  child: Text(
+                    'إرسال',
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(
+                      color: brandRed,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -4419,7 +4719,7 @@ class _OffersBanner extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: 158,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.centerRight,
               end: Alignment.centerLeft,
@@ -4507,7 +4807,7 @@ class _OfferPromo extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: 104,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.centerRight,
               end: Alignment.centerLeft,
