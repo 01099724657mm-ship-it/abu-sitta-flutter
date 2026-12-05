@@ -66,8 +66,9 @@ void main() {
     await _openAssistant(tester);
 
     expect(find.text('خدمة عملاء أبو سته'), findsOneWidget);
-    expect(find.text('تواصل معنا'), findsWidgets);
-    expect(find.text('لم تجد إجابتك؟'), findsOneWidget);
+    expect(find.text('نحن دائمًا في خدمتك'), findsOneWidget);
+    expect(find.text('واتساب'), findsOneWidget);
+    expect(find.text('اتصال'), findsOneWidget);
     expect(find.byType(Image), findsWidgets,
         reason: 'the assistant logo must appear (header and messages)');
   });
@@ -82,19 +83,19 @@ void main() {
     await tester.pumpWidget(_settingsPage());
     await _openAssistant(tester);
 
-    expect(find.text('ما الذي تحب تسأل عنه؟'), findsOneWidget);
+    expect(find.text('ما الذي تحب نسأل عنه؟'), findsOneWidget);
     expect(find.text('أسعار المنتجات'), findsOneWidget);
     expect(find.text('أوقات التوصيل'), findsNothing);
     expect(find.text('مواعيد التوصيل'), findsOneWidget);
     expect(find.text('اكتب رسالتك هنا'), findsOneWidget);
+    expect(find.text('التواصل مع الدعم الفني'), findsOneWidget);
     expect(find.text('لم تجد إجابتك؟'), findsOneWidget);
-    expect(find.text('تواصل معنا'), findsWidgets);
     expect(tester.takeException(), isNull,
         reason: 'the assistant layout must not overflow on a phone screen');
 
     await tester.tap(find.text('أسعار المنتجات'));
     await tester.pumpAndSettle();
-    expect(find.text('ما الذي تحب تسأل عنه؟'), findsNothing,
+    expect(find.text('ما الذي تحب نسأل عنه؟'), findsNothing,
         reason: 'the FAQ card goes away once the chat starts');
   });
 
