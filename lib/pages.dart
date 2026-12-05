@@ -3027,14 +3027,12 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _showContact(String digits) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      clipBehavior: Clip.antiAlias,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (sheetContext) => _ShopAssistantSheet(
-        catalog: widget.catalog,
-        phoneDigits: digits,
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (sheetContext) => _ShopAssistantSheet(
+          catalog: widget.catalog,
+          phoneDigits: digits,
+        ),
       ),
     );
   }
@@ -3066,7 +3064,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
   final _scroll = ScrollController();
   final List<_AssistantMessage> _messages = [
     const _AssistantMessage(
-      'السلام عليكم ورحمة الله وبركاته 🌟 أهلاً بيك في خدمة عملاء أبو سته. أنا مساعدك الآلي وبيرد عليك فورًا — اسألني عن المنتجات والأسعار والعروض والتوصيل، أو قولي «عندي مشكلة» وهنحلها مع بعض خطوة بخطوة.',
+      'السلام عليكم ورحمة الله وبركاته 🌟\nأهلاً بيك في أبو سته — اسألني عن المنتجات والأسعار، العروض، التوصيل، أو أي مشكلة في طلبك.',
     ),
   ];
 
@@ -3426,38 +3424,29 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottom),
-      child: SizedBox(
-        height: MediaQuery.of(context).size.height * .88,
-        child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          child: ColoredBox(
-            color: const Color(0xFFFBF7F4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildHeader(context),
-                Expanded(
-                  child: ListView(
-                    controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-                    children: [
-                      const Center(
-                        child: _AssistantDayChip(label: 'اليوم'),
-                      ),
-                      const SizedBox(height: 8),
-                      for (final message in _messages)
-                        _messageTile(context, message),
-                      if (_messages.length == 1) _buildFaqCard(),
-                    ],
-                  ),
-                ),
-                _buildComposer(context),
-              ],
+    return Scaffold(
+      backgroundColor: const Color(0xFFFAFAFA),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildHeader(context),
+            Expanded(
+              child: ListView(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+                children: [
+                  const _AssistantDayDivider(label: 'اليوم'),
+                  const SizedBox(height: 12),
+                  for (final message in _messages)
+                    _messageTile(context, message),
+                  if (_messages.length == 1) ..._buildSuggestions(),
+                ],
+              ),
             ),
-          ),
+            _buildComposer(context),
+          ],
         ),
       ),
     );
@@ -3475,253 +3464,74 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
   }
 
   Widget _buildHeader(BuildContext context) {
-    return Material(
+    return Container(
       color: Colors.white,
-      child: Container(
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: Color(0xFFF2E8E2))),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              const SizedBox(height: 8),
-              Container(
-                width: 42,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE9DDD5),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                child: Row(
-                  children: [
-                    _HeaderCircleButton(
-                      icon: Icons.close_rounded,
-                      onTap: () => Navigator.of(context).maybePop(),
-                    ),
-                    const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white,
-                        border: Border.all(
-                          color: brandGold.withValues(alpha: .9),
-                          width: 1.5,
-                        ),
-                      ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          _assistantLogo,
-                          width: 40,
-                          height: 40,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'خدمة عملاء أبو سته',
-                            textDirection: TextDirection.rtl,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Color(0xFF2A1A16),
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Container(
-                                width: 7,
-                                height: 7,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFF2FAE60),
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 5),
-                              const Flexible(
-                                child: Text(
-                                  'متصل الآن • بيرد فورًا',
-                                  textDirection: TextDirection.rtl,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: Color(0xFF9C8B82),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    _HeaderCircleButton(
-                      icon: Icons.headset_mic_outlined,
-                      onTap: () => _openWhatsapp(context),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      child: Row(
+        children: [
+          _HeaderCircleButton(
+            icon: Icons.close_rounded,
+            onTap: () => Navigator.of(context).maybePop(),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildComposer(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      child: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Color(0xFFF2E8E2))),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+              border: Border.all(
+                color: brandGold.withValues(alpha: .9),
+                width: 1.5,
+              ),
+            ),
+            child: ClipOval(
+              child: Image.asset(
+                _assistantLogo,
+                width: 44,
+                height: 44,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    const Text(
-                      'لم تجد إجابتك؟',
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF9C8B82),
-                      ),
-                    ),
-                    const Spacer(),
-                    Material(
-                      color: brandRed,
-                      borderRadius: BorderRadius.circular(99),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(99),
-                        onTap: () => _openWhatsapp(context),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 8),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: const [
-                              Icon(Icons.headset_mic_rounded,
-                                  size: 15, color: Colors.white),
-                              SizedBox(width: 5),
-                              Text(
-                                'تواصل معنا',
-                                textDirection: TextDirection.rtl,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 9),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(7, 6, 7, 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8F3EF),
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(color: const Color(0xFFF1E6DF)),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _input,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) => _send(),
-                          textDirection: TextDirection.rtl,
-                          style: const TextStyle(
-                              fontSize: 13, color: Color(0xFF2A1A16)),
-                          decoration: const InputDecoration(
-                            hintText: 'اكتب رسالتك هنا',
-                            isDense: true,
-                            border: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 10),
-                            hintStyle: TextStyle(
-                              fontSize: 12.5,
-                              color: Color(0xFFB3A29A),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Material(
-                        color: brandRed,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => _send(),
-                          child: const SizedBox(
-                            width: 40,
-                            height: 40,
-                            child: Icon(Icons.send_rounded,
-                                size: 19, color: Colors.white),
-                          ),
-                        ),
-                      ),
-                    ],
+                const Text(
+                  'خدمة عملاء أبو سته',
+                  textDirection: TextDirection.rtl,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Color(0xFF231815),
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
+                const SizedBox(height: 3),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    TextButton.icon(
-                      onPressed: widget.phoneDigits.isEmpty
-                          ? null
-                          : () => _openWhatsapp(context),
-                      icon: const Icon(Icons.chat_rounded, size: 15),
-                      label: const Text('موظف على واتساب',
-                          style: TextStyle(fontSize: 11.5)),
-                      style: TextButton.styleFrom(
-                        foregroundColor: brandRed,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: const Size(0, 32),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                    ),
                     Container(
-                        width: 1,
-                        height: 16,
-                        color: const Color(0xFFEFE3DC)),
-                    TextButton.icon(
-                      onPressed: widget.phoneDigits.isEmpty
-                          ? null
-                          : () => _openCall(context),
-                      icon: const Icon(Icons.call_rounded, size: 15),
-                      label: const Text('اتصال',
-                          style: TextStyle(fontSize: 11.5)),
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF6E5B53),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: const Size(0, 32),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF2FAE60),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    const Flexible(
+                      child: Text(
+                        'متصل الآن • بيرد فورًا',
+                        textDirection: TextDirection.rtl,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Color(0xFF8C8C8C),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -3729,107 +3539,102 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 6),
+          _HeaderCircleButton(
+            icon: Icons.call_outlined,
+            onTap: () => _openCall(context),
+          ),
+        ],
       ),
     );
   }
 
+  List<Widget> _buildSuggestions() {
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 2, bottom: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            ClipOval(
+              child: Image.asset(_assistantLogo,
+                  width: 28, height: 28, fit: BoxFit.cover),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFEDEDED)),
+                ),
+                child: const Text(
+                  'ما الذي تحب تسأل عنه؟',
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                    color: Color(0xFF3A2822),
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      _buildFaqCard(),
+    ];
+  }
+
   static const _faqQuestions = [
     'أسعار المنتجات',
-    'أوقات التوصيل',
     'العروض والكوبونات',
+    'مواعيد التوصيل',
+    'طريقة الطلب',
     'مشكلة في الطلب',
+    'التواصل مع المحل',
   ];
 
   Widget _buildFaqCard() {
     return Container(
-      margin: const EdgeInsets.fromLTRB(2, 8, 2, 6),
+      margin: const EdgeInsets.only(bottom: 4),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFF1E6DF)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF3B2418).withValues(alpha: .05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEDEDED)),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-              child: Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFCEAE8),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.forum_outlined,
-                        size: 17, color: brandRed),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text(
-                          'الأسئلة الشائعة',
-                          textDirection: TextDirection.rtl,
-                          style: TextStyle(
-                            color: Color(0xFF2A1A16),
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'ما الذي تحب تسأل عنه؟',
-                          textDirection: TextDirection.rtl,
-                          style: TextStyle(
-                            color: Color(0xFF9C8B82),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            for (final question in _faqQuestions) ...[
-              const Divider(
-                  height: 1, thickness: 1, color: Color(0xFFF5EDE8)),
+            for (var i = 0; i < _faqQuestions.length; i++) ...[
+              if (i > 0)
+                const Divider(
+                    height: 1, thickness: 1, color: Color(0xFFF0F0F0)),
               Material(
                 color: Colors.white,
                 child: InkWell(
-                  onTap: () => _send(question),
+                  onTap: () => _send(_faqQuestions[i]),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    padding: const EdgeInsets.fromLTRB(16, 17, 16, 17),
                     child: Row(
                       children: [
-                        const Icon(Icons.chevron_left_rounded,
-                            size: 19, color: Color(0xFFC9B6AC)),
-                        const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            question,
+                            _faqQuestions[i],
                             textDirection: TextDirection.rtl,
                             style: const TextStyle(
-                              color: Color(0xFF4A3630),
-                              fontSize: 12.5,
+                              color: Color(0xFF3A2822),
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
+                        const Icon(Icons.chevron_left_rounded,
+                            size: 20, color: Color(0xFFCFC9C5)),
                       ],
                     ),
                   ),
@@ -3842,30 +3647,128 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
     );
   }
 
+  Widget _buildComposer(BuildContext context) {
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                const Text(
+                  'لم تجد إجابتك؟',
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF8C8C8C),
+                  ),
+                ),
+                const Spacer(),
+                Material(
+                  color: brandRed,
+                  borderRadius: BorderRadius.circular(99),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(99),
+                    onTap: () => _openWhatsapp(context),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          Icon(Icons.headset_mic_rounded,
+                              size: 15, color: Colors.white),
+                          SizedBox(width: 5),
+                          Text(
+                            'تواصل معنا',
+                            textDirection: TextDirection.rtl,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF5F5F5),
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: const Color(0xFFEDEDED)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _send(),
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(
+                          fontSize: 13, color: Color(0xFF2A1A16)),
+                      decoration: const InputDecoration(
+                        hintText: 'اكتب رسالتك هنا',
+                        isDense: true,
+                        border: InputBorder.none,
+                        contentPadding:
+                            EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                        hintStyle: TextStyle(
+                          fontSize: 12.5,
+                          color: Color(0xFFADADAD),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Material(
+                    color: brandRed,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => _send(),
+                      child: const SizedBox(
+                        width: 42,
+                        height: 42,
+                        child: Icon(Icons.send_rounded,
+                            size: 20, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _messageTile(BuildContext context, _AssistantMessage message) {
     final mine = message.fromUser;
     final bubble = Container(
-      constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * .76),
+      constraints:
+          BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .78),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
         color: mine ? brandRed : Colors.white,
         borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(18),
-          topRight: const Radius.circular(18),
-          bottomLeft: Radius.circular(mine ? 18 : 5),
-          bottomRight: Radius.circular(mine ? 5 : 18),
+          topLeft: const Radius.circular(16),
+          topRight: const Radius.circular(16),
+          bottomLeft: Radius.circular(mine ? 16 : 4),
+          bottomRight: Radius.circular(mine ? 4 : 16),
         ),
-        border: mine ? null : Border.all(color: const Color(0xFFF1E6DF)),
-        boxShadow: mine
-            ? null
-            : [
-                BoxShadow(
-                  color: const Color(0xFF3B2418).withValues(alpha: .04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
+        border: mine ? null : Border.all(color: const Color(0xFFEDEDED)),
       ),
       child: Text(
         message.text,
@@ -3900,26 +3803,20 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
   }
 }
 
-class _AssistantDayChip extends StatelessWidget {
+class _AssistantDayDivider extends StatelessWidget {
   final String label;
-  const _AssistantDayChip({required this.label});
+  const _AssistantDayDivider({required this.label});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF2E9E3),
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Text(
-        label,
-        textDirection: TextDirection.rtl,
-        style: const TextStyle(
-          color: Color(0xFF9C8B82),
-          fontSize: 10.5,
-          fontWeight: FontWeight.w700,
-        ),
+    return Text(
+      label,
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.rtl,
+      style: const TextStyle(
+        color: Color(0xFF9A9A9A),
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
       ),
     );
   }
@@ -3933,7 +3830,7 @@ class _HeaderCircleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFFF8F1EC),
+      color: const Color(0xFFF5F5F5),
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
