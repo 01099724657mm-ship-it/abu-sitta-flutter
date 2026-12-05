@@ -213,4 +213,29 @@ void main() {
 
     expect(find.textContaining('المساعد الرسمي'), findsOneWidget);
   });
+
+  testWidgets('assistant composer adds a photo and keeps the field white',
+      (tester) async {
+    tester.view.physicalSize = const Size(824, 1830);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_settingsPage());
+    await _openAssistant(tester);
+
+    expect(find.byTooltip('إضافة صورة'), findsOneWidget,
+        reason: 'the composer must offer a photo attach button');
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.decoration?.filled, isFalse,
+        reason: 'the message field must stay white inside the red composer');
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip('إضافة صورة'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('اختيار من الصور'), findsOneWidget);
+    expect(find.text('التقاط صورة'), findsOneWidget);
+  });
 }

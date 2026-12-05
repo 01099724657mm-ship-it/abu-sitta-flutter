@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'models.dart';
 import 'theme.dart';
@@ -3041,7 +3042,8 @@ class _SettingsPageState extends State<SettingsPage> {
 class _AssistantMessage {
   final String text;
   final bool fromUser;
-  const _AssistantMessage(this.text, {this.fromUser = false});
+  final String? imagePath;
+  const _AssistantMessage(this.text, {this.fromUser = false, this.imagePath});
 }
 
 /// A lightweight, on-device shop assistant. It answers questions from the
@@ -3415,11 +3417,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
       _messages.add(_AssistantMessage(_answer(text)));
       _input.clear();
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients)
-        _scroll.animateTo(_scroll.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
-    });
+    _scrollToEnd();
   }
 
   @override
@@ -3456,6 +3454,97 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
   void _openCall(BuildContext context) {
     if (widget.phoneDigits.isEmpty) return;
     openExternalLink('tel:+${widget.phoneDigits}', context, 'تعذر الاتصال');
+  }
+
+  bool _pickingPhoto = false;
+
+  Future<void> _pickPhoto({required bool fromCamera}) async {
+    if (_pickingPhoto) return;
+    setState(() => _pickingPhoto = true);
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: fromCamera ? ImageSource.camera : ImageSource.gallery,
+        maxWidth: 1400,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+      setState(() {
+        _messages.add(_AssistantMessage(
+          'أرسلت صورة',
+          fromUser: true,
+          imagePath: picked.path,
+        ));
+        _messages.add(const _AssistantMessage(
+          'وصلتني الصورة ✅\n'
+          'لو دي صورة منتج أو مشكلة في طلب، اكتبلي تفاصيلها (اسم المنتج أو رقم الطلب) وأنا أساعدك.\n'
+          'ولو عايز توصّل الصورة لموظف خدمة العملاء، اضغط «إرسال الصورة للموظف» تحت الصورة واختار واتساب.',
+        ));
+      });
+      _scrollToEnd();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر اختيار الصورة. حاول مرة أخرى.')),
+      );
+    } finally {
+      if (mounted) setState(() => _pickingPhoto = false);
+    }
+  }
+
+  void _choosePhotoSource() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('اختيار من الصور'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _pickPhoto(fromCamera: false);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('التقاط صورة'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _pickPhoto(fromCamera: true);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _sharePhoto(String path) async {
+    try {
+      await Share.shareXFiles(
+        [XFile(path)],
+        text: 'صورة من عميل تطبيق أبو سته',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر مشاركة الصورة. حاول مرة أخرى.')),
+      );
+    }
+  }
+
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   Widget _buildHeader(BuildContext context) {
@@ -3664,28 +3753,56 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
                 children: [
                   Expanded(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      padding: const EdgeInsetsDirectional.only(start: 4, end: 8),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(28),
                       ),
-                      child: TextField(
-                        controller: _input,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => _send(),
-                        textDirection: TextDirection.rtl,
-                        style: const TextStyle(
-                            fontSize: 13, color: Color(0xFF2A1A16)),
-                        decoration: const InputDecoration(
-                          hintText: 'اكتب رسالتك هنا',
-                          isDense: true,
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(vertical: 13),
-                          hintStyle: TextStyle(
-                            fontSize: 12.5,
-                            color: Color(0xFFADADAD),
+                      child: Row(
+                        children: [
+                          Tooltip(
+                            message: 'إضافة صورة',
+                            child: Material(
+                              color: Colors.transparent,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: _pickingPhoto ? null : _choosePhotoSource,
+                                child: const SizedBox(
+                                  width: 40,
+                                  height: 40,
+                                  child: Icon(
+                                    Icons.add_photo_alternate_outlined,
+                                    size: 21,
+                                    color: brandRed,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                          Expanded(
+                            child: TextField(
+                              controller: _input,
+                              textInputAction: TextInputAction.send,
+                              onSubmitted: (_) => _send(),
+                              textDirection: TextDirection.rtl,
+                              style: const TextStyle(
+                                  fontSize: 13, color: Color(0xFF2A1A16)),
+                              decoration: const InputDecoration(
+                                hintText: 'اكتب رسالتك هنا',
+                                filled: false,
+                                isDense: true,
+                                border: InputBorder.none,
+                                contentPadding:
+                                    EdgeInsets.symmetric(vertical: 13),
+                                hintStyle: TextStyle(
+                                  fontSize: 12.5,
+                                  color: Color(0xFFADADAD),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -3772,6 +3889,81 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
   Widget _messageTile(BuildContext context, _AssistantMessage message) {
     final mine = message.fromUser;
     if (mine) {
+      final imagePath = message.imagePath;
+      if (imagePath != null) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              constraints: BoxConstraints(
+                  maxWidth: MediaQuery.of(context).size.width * .7),
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x14000000),
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(13),
+                    child: Image.file(
+                      File(imagePath),
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stack) => Container(
+                        height: 130,
+                        color: const Color(0xFFF3ECE8),
+                        alignment: Alignment.center,
+                        child: const Icon(Icons.broken_image_outlined,
+                            color: Color(0xFF9C8B84)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => _sharePhoto(imagePath),
+                      child: const Padding(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.send_rounded,
+                                size: 14, color: brandRed),
+                            SizedBox(width: 5),
+                            Text(
+                              'إرسال الصورة للموظف',
+                              textDirection: TextDirection.rtl,
+                              style: TextStyle(
+                                color: brandRed,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Align(
