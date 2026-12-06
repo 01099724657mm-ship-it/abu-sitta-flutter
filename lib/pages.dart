@@ -3057,7 +3057,9 @@ class _AssistantMessage {
   final String text;
   final bool fromUser;
   final String? imagePath;
-  const _AssistantMessage(this.text, {this.fromUser = false, this.imagePath});
+  final bool isNetworkImage;
+  const _AssistantMessage(this.text,
+      {this.fromUser = false, this.imagePath, this.isNetworkImage = false});
 }
 
 /// A lightweight, on-device shop assistant. It answers questions from the
@@ -3082,13 +3084,6 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
     ),
   ];
 
-  @override
-  void dispose() {
-    _input.dispose();
-    _scroll.dispose();
-    super.dispose();
-  }
-
   static const _ackText =
       'مرحبًا بك في أبو سته 🌟\n\n'
       'شكرًا لتواصلك معنا.\n'
@@ -3097,35 +3092,59 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
       'نقدّر ثقتك بنا، ونسعد دائمًا بخدمتك ❤️\n\n'
       'فريق خدمة عملاء أبو سته';
 
+  Timer? _chatPoll;
+  final Set<String> _seenServerIds = {};
+  int _serverOnlyBubbles = 0;
+
   @override
   void initState() {
     super.initState();
-    _loadStaffReplies();
+    _syncChat();
+    // Keep the conversation live: new support replies arrive while open.
+    _chatPoll = Timer.periodic(const Duration(seconds: 4), (_) => _syncChat());
   }
 
-  final Set<String> _shownReplyIds = {};
+  @override
+  void dispose() {
+    _chatPoll?.cancel();
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
 
-  /// Shows replies the support team sent from the admin dashboard.
-  Future<void> _loadStaffReplies() async {
+  /// Merges the server conversation into the local bubble list without
+  /// duplicating messages the user already sees (locally echoed sends).
+  Future<void> _syncChat() async {
     if (!BasitBackend.hasSession) return;
     try {
-      final rows = await BasitBackend.supportReplies();
-      final fresh = rows
-          .where((row) => !_shownReplyIds.contains(row['id']?.toString()))
-          .where((row) => (row['reply']?.toString() ?? '').isNotEmpty)
-          .toList();
-      if (fresh.isEmpty || !mounted) return;
-      setState(() {
-        for (final row in fresh) {
-          _shownReplyIds.add(row['id']?.toString() ?? '');
-          _messages.add(_AssistantMessage(
-            'رد خدمة العملاء 📩\n\n${row['reply']}\n\nفريق خدمة عملاء أبو سته',
-          ));
+      final rows = await BasitBackend.chatHistory();
+      if (!mounted) return;
+      final fresh = <_AssistantMessage>[];
+      for (final row in rows) {
+        final id = row['id']?.toString() ?? '';
+        if (_seenServerIds.contains(id)) continue;
+        final mine = row['sender']?.toString() == 'customer';
+        final body = (row['body'] ?? '').toString();
+        final imagePath = (row['image_path'] ?? '').toString();
+        // A customer bubble the user already sees locally (optimistic echo).
+        if (mine &&
+            _messages.any((m) => m.fromUser && m.text == body)) {
+          _seenServerIds.add(id);
+          continue;
         }
-      });
+        _seenServerIds.add(id);
+        fresh.add(_AssistantMessage(
+          mine ? body : 'رد خدمة العملاء 📩\n\n$body\n\nفريق خدمة عملاء أبو سته',
+          fromUser: mine,
+          imagePath: imagePath.isNotEmpty ? imagePath : null,
+          isNetworkImage: imagePath.startsWith('http'),
+        ));
+      }
+      if (fresh.isEmpty) return;
+      setState(() => _messages.addAll(fresh));
       _scrollToEnd();
     } catch (_) {
-      // Silent: replies appear next time the chat opens.
+      // Silent: the next poll retries.
     }
   }
 
@@ -3203,7 +3222,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
       var sentToStaff = false;
       try {
         final url = await BasitBackend.uploadSupportImage(picked.path);
-        await BasitBackend.sendSupportMessage(body: 'أرسل صورة', imagePath: url);
+        await BasitBackend.sendSupportMessage(body: 'أرسلت صورة', imagePath: url);
         sentToStaff = true;
       } catch (_) {
         sentToStaff = false;
@@ -3607,17 +3626,29 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(13),
-                    child: Image.file(
-                      File(imagePath),
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stack) => Container(
-                        height: 130,
-                        color: const Color(0xFFF3ECE8),
-                        alignment: Alignment.center,
-                        child: const Icon(Icons.broken_image_outlined,
-                            color: Color(0xFF9C8B84)),
-                      ),
-                    ),
+                    child: message.isNetworkImage
+                        ? Image.network(
+                            imagePath,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stack) => Container(
+                              height: 130,
+                              color: const Color(0xFFF3ECE8),
+                              alignment: Alignment.center,
+                              child: const Icon(Icons.broken_image_outlined,
+                                  color: Color(0xFF9C8B84)),
+                            ),
+                          )
+                        : Image.file(
+                            File(imagePath),
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stack) => Container(
+                              height: 130,
+                              color: const Color(0xFFF3ECE8),
+                              alignment: Alignment.center,
+                              child: const Icon(Icons.broken_image_outlined,
+                                  color: Color(0xFF9C8B84)),
+                            ),
+                          ),
                   ),
                   const SizedBox(height: 4),
                   Material(

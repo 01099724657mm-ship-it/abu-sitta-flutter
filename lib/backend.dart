@@ -243,27 +243,29 @@ class BasitBackend {
     final user = client.auth.currentUser;
     if (user == null) throw const AuthException('authentication_required');
     final meta = user.userMetadata ?? const {};
-    await client.from('support_messages').insert({
+    await client.from('chat_messages').insert({
+      'branch_id': _branchId,
       'customer_id': user.id,
       'customer_name': (meta['full_name'] ?? meta['name'] ?? '').toString(),
       'customer_phone': (meta['contact_phone'] ?? user.phone ?? '').toString(),
+      'sender': 'customer',
       'body': body,
       if (imagePath != null && imagePath.isNotEmpty)
         'image_path': imagePath,
     });
   }
 
-  static Future<List<Map<String, dynamic>>> supportReplies() async {
+  /// Full conversation history with the support team, oldest first.
+  static Future<List<Map<String, dynamic>>> chatHistory() async {
     if (!isConfigured) return const [];
     final user = client.auth.currentUser;
     if (user == null) return const [];
     final result = await client
-        .from('support_messages')
-        .select('id, body, reply, replied_at, created_at')
+        .from('chat_messages')
+        .select()
         .eq('customer_id', user.id)
-        .not('reply', 'is', null)
-        .order('replied_at', ascending: false)
-        .limit(25);
+        .order('created_at', ascending: true)
+        .limit(200);
     return result
         .map((row) => Map<String, dynamic>.from(row as Map))
         .toList(growable: false);
