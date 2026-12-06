@@ -926,8 +926,10 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final offers = widget.catalog.offers;
-    final popular =
-        widget.catalog.products.where((p) => p.popular).take(8).toList();
+    final popular = widget.catalog.products
+        .where((p) => p.popular && p.available)
+        .take(8)
+        .toList();
 
     return Stack(
       children: [
@@ -1513,6 +1515,7 @@ class _ProductsPageState extends State<ProductsPage> {
     final cs = Theme.of(context).colorScheme;
     final filters = <String>[...widget.catalog.categories, 'المفضلة'];
     var list = widget.catalog.products.where((p) {
+      if (!p.available) return false;
       final catOk = _category == 'الكل' ||
           (_category == 'المفضلة'
               ? widget.favorites.contains(p.name)
@@ -3191,14 +3194,32 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
       if (picked == null || !mounted) return;
       setState(() {
         _messages.add(_AssistantMessage(
-          'أرسلت صورة',
+          'بجهز الصورة…',
           fromUser: true,
           imagePath: picked.path,
         ));
-        _messages.add(const _AssistantMessage(
-          'وصلتني الصورة ✅\n'
-          'لو دي صورة منتج أو مشكلة في طلب، اكتبلي تفاصيلها (اسم المنتج أو رقم الطلب) وأنا أساعدك.\n'
-          'ولو عايز توصّل الصورة لموظف خدمة العملاء، اضغط «إرسال الصورة للموظف» تحت الصورة واختار واتساب، أو كلم المحل من أيقونة التليفون فوق.',
+      });
+      _scrollToEnd();
+      var sentToStaff = false;
+      try {
+        final url = await BasitBackend.uploadSupportImage(picked.path);
+        await BasitBackend.sendSupportMessage(body: 'أرسل صورة', imagePath: url);
+        sentToStaff = true;
+      } catch (_) {
+        sentToStaff = false;
+      }
+      if (!mounted) return;
+      setState(() {
+        _messages[_messages.length - 1] = _AssistantMessage(
+          'أرسلت صورة',
+          fromUser: true,
+          imagePath: picked.path,
+        );
+        _messages.add(_AssistantMessage(
+          sentToStaff
+              ? 'وصلتني الصورة ✅ واتبعتت لموظف خدمة العملاء.\n'
+                  'لو في تفاصيل، اكتبلي هنا (اسم المنتج أو رقم الطلب).'
+              : 'وصلتني الصورة ✅ بس ماتبعتتش للموظف لأن النت ضعيف — جرّب تاني أو كلم المحل من أيقونة التليفون فوق.',
         ));
       });
       _scrollToEnd();
@@ -3715,6 +3736,7 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
   final _phone = TextEditingController();
   final _age = TextEditingController();
   final _details = TextEditingController();
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -3738,13 +3760,53 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
     return parts.join('\n');
   }
 
-  void _send() {
-    if (widget.phoneDigits.isEmpty) return;
-    openExternalLink(
-      'https://wa.me/${widget.phoneDigits}?text=${Uri.encodeComponent(_message)}',
-      context,
-      'تعذر فتح واتساب',
-    );
+  Future<void> _send() async {
+    if (_sending) return;
+    setState(() => _sending = true);
+    try {
+      await BasitBackend.submitJobApplication(
+        name: _name.text.trim(),
+        phone: _phone.text.trim(),
+        age: _age.text.trim(),
+        details: _details.text.trim(),
+      );
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: const Text('تم الإرسال ✅'),
+            content: const Text(
+                'استلمنا طلبك ووصل لفريق أبو ستة، وهنتواصل معاك على الرقم ده في أقرب وقت. شكرًا لرغبتك في العمل معنا.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('تم'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      if (!mounted) return;
+      // Offline or not signed in: fall back to WhatsApp so the
+      // application still reaches the store.
+      if (widget.phoneDigits.isNotEmpty) {
+        openExternalLink(
+          'https://wa.me/${widget.phoneDigits}?text=${Uri.encodeComponent(_message)}',
+          context,
+          'تعذر فتح واتساب',
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر الإرسال. تأكد من النت وحاول تاني.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
@@ -4093,7 +4155,7 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(99),
-          onTap: _send,
+          onTap: _sending ? null : _send,
           child: Container(
             width: 230,
             padding: const EdgeInsets.symmetric(vertical: 16),
@@ -4102,6 +4164,24 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
               mainAxisSize: MainAxisSize.min,
               textDirection: TextDirection.rtl,
               children: [
+                if (_sending) ...[
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                        color: Colors.white, strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 10),
+                  const Text(
+                    'جاري الإرسال',
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ] else ...[
                 Transform.flip(
                   flipX: true,
                   child: const Icon(Icons.send_rounded,
@@ -4117,6 +4197,7 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
                     fontWeight: FontWeight.w900,
                   ),
                 ),
+                ],
               ],
             ),
           ),

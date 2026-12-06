@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -212,6 +214,27 @@ class BasitBackend {
   }
 
   // ------------------------------------------------------------------ support
+  /// Uploads a picked chat photo to the public support-images bucket and
+  /// returns its public URL so the admin app can display it.
+  static Future<String> uploadSupportImage(String localPath) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    final user = client.auth.currentUser;
+    if (user == null) throw const AuthException('authentication_required');
+    final bytes = await File(localPath).readAsBytes();
+    final ext = localPath.toLowerCase().endsWith('.png') ? 'png' : 'jpg';
+    final path =
+        'chat/${user.id}/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await client.storage.from('support-images').uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(
+            contentType: 'image/jpeg',
+            upsert: false,
+          ),
+        );
+    return client.storage.from('support-images').getPublicUrl(path);
+  }
+
   static Future<void> sendSupportMessage({
     required String body,
     String? imagePath,
@@ -250,6 +273,25 @@ class BasitBackend {
     if (!isConfigured) return;
     await client.from('customer_notifications').update(
         {'read_at': DateTime.now().toUtc().toIso8601String()}).eq('id', id);
+  }
+
+  // ------------------------------------------------------------------- jobs
+  static Future<void> submitJobApplication({
+    required String name,
+    required String phone,
+    required String age,
+    required String details,
+  }) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    final user = client.auth.currentUser;
+    if (user == null) throw const AuthException('authentication_required');
+    await client.from('job_applications').insert({
+      'branch_id': _branchId,
+      'name': name,
+      'phone': phone,
+      'age': age,
+      'details': details,
+    });
   }
 
   static Future<void> signOut() async {
