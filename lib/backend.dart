@@ -30,7 +30,14 @@ class BasitBackend {
 
   static String get branchId => _branchId;
 
-  static bool get hasSession => client.auth.currentUser != null;
+  static bool get hasSession {
+    if (!isConfigured) return false;
+    try {
+      return client.auth.currentUser != null;
+    } catch (_) {
+      return false;
+    }
+  }
 
   static Future<Map<String, dynamic>> loadCatalog() async {
     if (!isConfigured) throw StateError('backend_not_configured');
@@ -161,6 +168,41 @@ class BasitBackend {
         .eq('customer_id', user.id)
         .isFilter('read_at', null)
         .order('created_at', ascending: false);
+    return result
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList(growable: false);
+  }
+
+  // ------------------------------------------------------------------ support
+  static Future<void> sendSupportMessage({
+    required String body,
+    String? imagePath,
+  }) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    final user = client.auth.currentUser;
+    if (user == null) throw const AuthException('authentication_required');
+    final meta = user.userMetadata ?? const {};
+    await client.from('support_messages').insert({
+      'customer_id': user.id,
+      'customer_name': (meta['full_name'] ?? meta['name'] ?? '').toString(),
+      'customer_phone': (meta['contact_phone'] ?? user.phone ?? '').toString(),
+      'body': body,
+      if (imagePath != null && imagePath.isNotEmpty)
+        'image_path': imagePath,
+    });
+  }
+
+  static Future<List<Map<String, dynamic>>> supportReplies() async {
+    if (!isConfigured) return const [];
+    final user = client.auth.currentUser;
+    if (user == null) return const [];
+    final result = await client
+        .from('support_messages')
+        .select('id, body, reply, replied_at, created_at')
+        .eq('customer_id', user.id)
+        .not('reply', 'is', null)
+        .order('replied_at', ascending: false)
+        .limit(25);
     return result
         .map((row) => Map<String, dynamic>.from(row as Map))
         .toList(growable: false);

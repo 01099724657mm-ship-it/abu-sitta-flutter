@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'models.dart';
+import 'backend.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -3093,6 +3094,38 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
       'نقدّر ثقتك بنا، ونسعد دائمًا بخدمتك ❤️\n\n'
       'فريق خدمة عملاء أبو سته';
 
+  @override
+  void initState() {
+    super.initState();
+    _loadStaffReplies();
+  }
+
+  final Set<String> _shownReplyIds = {};
+
+  /// Shows replies the support team sent from the admin dashboard.
+  Future<void> _loadStaffReplies() async {
+    if (!BasitBackend.hasSession) return;
+    try {
+      final rows = await BasitBackend.supportReplies();
+      final fresh = rows
+          .where((row) => !_shownReplyIds.contains(row['id']?.toString()))
+          .where((row) => (row['reply']?.toString() ?? '').isNotEmpty)
+          .toList();
+      if (fresh.isEmpty || !mounted) return;
+      setState(() {
+        for (final row in fresh) {
+          _shownReplyIds.add(row['id']?.toString() ?? '');
+          _messages.add(_AssistantMessage(
+            'رد خدمة العملاء 📩\n\n${row['reply']}\n\nفريق خدمة عملاء أبو سته',
+          ));
+        }
+      });
+      _scrollToEnd();
+    } catch (_) {
+      // Silent: replies appear next time the chat opens.
+    }
+  }
+
   void _send([String? suggested]) {
     final text = (suggested ?? _input.text).trim();
     if (text.isEmpty) return;
@@ -3102,6 +3135,10 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
       _input.clear();
     });
     _scrollToEnd();
+    // Best-effort delivery to the support team (visible in the admin app).
+    if (BasitBackend.hasSession) {
+      BasitBackend.sendSupportMessage(body: text).catchError((_) {});
+    }
   }
 
   @override
