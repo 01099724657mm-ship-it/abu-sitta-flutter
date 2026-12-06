@@ -338,27 +338,50 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
     setState(() => _syncing = true);
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     try {
-      final uri = Uri.parse(
-          '$remoteCatalogUrl?t=${DateTime.now().millisecondsSinceEpoch}');
-      final req = await client.getUrl(uri);
-      final res = await req.close().timeout(const Duration(seconds: 10));
-      if (res.statusCode == 200) {
-        final body = await res.transform(utf8.decoder).join();
-        final decoded = jsonDecode(body) as Map<String, dynamic>;
-        final fresh = ShopCatalog.fromJson(decoded);
-        if (fresh.products.isNotEmpty) {
-          final stamp = nowLabel();
-          await widget.prefs.setString('catalogJson', body);
-          await widget.prefs.setString('lastSynced', stamp);
-          if (mounted) {
-            setState(() {
-              _catalog = fresh;
-              _lastSynced = stamp;
-            });
-          }
+      Map<String, dynamic> decoded = const {};
+      var remoteLoaded = false;
+      try {
+        final uri = Uri.parse(
+            '$remoteCatalogUrl?t=${DateTime.now().millisecondsSinceEpoch}');
+        final req = await client.getUrl(uri);
+        final res = await req.close().timeout(const Duration(seconds: 10));
+        if (res.statusCode == 200) {
+          final body = await res.transform(utf8.decoder).join();
+          decoded = jsonDecode(body) as Map<String, dynamic>;
+          remoteLoaded = true;
         }
-        await _syncAnnouncements(decoded);
+      } catch (_) {
+        // The live database below can still serve the catalog when the
+        // GitHub file is unreachable.
       }
+      final server = await BasitBackend.serverCatalogRows();
+      if (server != null) {
+        decoded = mergeServerCatalog(
+          base: decoded,
+          products: server['products'] as List<dynamic>,
+          offers: server['offers'] as List<dynamic>,
+          announcements: server['announcements'] as List<dynamic>,
+          categories: server['categories'] as List<dynamic>,
+        );
+        remoteLoaded = true;
+      }
+      if (!remoteLoaded) {
+        // Offline: keep the cached or bundled fallback catalog.
+        return;
+      }
+      final fresh = ShopCatalog.fromJson(decoded);
+      if (fresh.products.isNotEmpty) {
+        final stamp = nowLabel();
+        await widget.prefs.setString('catalogJson', jsonEncode(decoded));
+        await widget.prefs.setString('lastSynced', stamp);
+        if (mounted) {
+          setState(() {
+            _catalog = fresh;
+            _lastSynced = stamp;
+          });
+        }
+      }
+      await _syncAnnouncements(decoded);
     } catch (_) {
       // Keep cached or bundled fallback catalog when offline.
     } finally {

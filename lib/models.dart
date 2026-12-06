@@ -127,6 +127,164 @@ int productPriceForSelection(Product product, String option) {
   return (product.price * selectedWeight / baseWeight).round();
 }
 
+/// Maps the normalized unit stored by the admin app (kg/pack/piece) back to
+/// the Arabic label used across the customer catalog.
+String serverUnitLabel(String unit) {
+  final normalized = unit.trim().toLowerCase();
+  if (normalized == 'kg') return 'كيلو';
+  if (normalized == 'pack') return 'باقة';
+  if (normalized == 'piece') return 'قطعة';
+  return unit;
+}
+
+const _normalizedUnits = {'kg', 'pack', 'piece'};
+
+/// Prefers the base catalog's rich unit label (نصف كيلو, باقة, ...) when the
+/// server only carries the normalized admin value (kg/pack/piece).
+String _mergedUnit(String serverUnit, String? baseUnit) {
+  final trimmed = serverUnit.trim();
+  if (_normalizedUnits.contains(trimmed.toLowerCase()) &&
+      baseUnit != null &&
+      baseUnit.trim().isNotEmpty) {
+    return baseUnit;
+  }
+  return serverUnitLabel(trimmed);
+}
+
+/// Overlays the live database rows maintained by the admin app onto the
+/// GitHub catalog file. Server rows win for prices, names and availability,
+/// while display-only details the database does not store (images, rich unit
+/// labels, extra galleries) are carried over from the matching base entry.
+/// When a server list is empty (blocked or offline) the base list is kept.
+Map<String, dynamic> mergeServerCatalog({
+  required Map<String, dynamic> base,
+  List<dynamic> products = const [],
+  List<dynamic> offers = const [],
+  List<dynamic> announcements = const [],
+  List<dynamic> categories = const [],
+}) {
+  final merged = Map<String, dynamic>.from(base);
+
+  final baseProductsById = <String, Map<String, dynamic>>{};
+  for (final entry in base['products'] as List<dynamic>? ?? const []) {
+    if (entry is! Map) continue;
+    final row = Map<String, dynamic>.from(entry);
+    final id = (row['id'] ?? row['name'] ?? '').toString();
+    if (id.isNotEmpty) baseProductsById[id] = row;
+  }
+
+  final serverProducts = <Map<String, dynamic>>[];
+  for (final entry in products) {
+    if (entry is! Map) continue;
+    final row = Map<String, dynamic>.from(entry);
+    final id = (row['sku'] ?? '').toString();
+    final name = (row['name'] ?? '').toString().trim();
+    if (name.isEmpty) continue;
+    final baseProduct = baseProductsById[id];
+    final serverCategory =
+        ((row['categories'] as Map?)?['name'] ?? '').toString().trim();
+    final image = (row['image'] ?? '').toString();
+    merged['products'] = serverProducts;
+    serverProducts.add({
+      'id': id,
+      'name': name,
+      'desc': (row['description'] ?? baseProduct?['desc'] ?? '').toString(),
+      'category': serverCategory.isNotEmpty
+          ? serverCategory
+          : (baseProduct?['category'] ?? 'أخرى').toString(),
+      'unit': _mergedUnit(row['unit']?.toString() ?? '', baseProduct?['unit']?.toString()),
+      'price': (row['sale_price'] as num?)?.round() ?? 0,
+      'image': image.isNotEmpty
+          ? image
+          : (baseProduct?['image'] ?? 'assets/products/chicken_whole.jpeg')
+              .toString(),
+      'popular': row['is_featured'] == true,
+      'available': row['is_available'] != false,
+      if (baseProduct != null && baseProduct['images'] is List)
+        'images': baseProduct['images'],
+      if (baseProduct?['ingredients'] != null)
+        'ingredients': baseProduct!['ingredients'],
+      if (baseProduct?['allergens'] != null)
+        'allergens': baseProduct!['allergens'],
+      if (baseProduct?['storageInstructions'] != null)
+        'storageInstructions': baseProduct!['storageInstructions'],
+      if (baseProduct?['productionDate'] != null)
+        'productionDate': baseProduct!['productionDate'],
+      if (baseProduct?['expiryDate'] != null)
+        'expiryDate': baseProduct!['expiryDate'],
+    });
+  }
+  if (serverProducts.isNotEmpty) merged['products'] = serverProducts;
+
+  if (offers.isNotEmpty) {
+    final baseOffersByName = <String, Map<String, dynamic>>{};
+    for (final entry in base['offers'] as List<dynamic>? ?? const []) {
+      if (entry is! Map) continue;
+      final row = Map<String, dynamic>.from(entry);
+      final name = (row['name'] ?? '').toString().trim();
+      if (name.isNotEmpty) baseOffersByName[name] = row;
+    }
+    final serverOffers = <Map<String, dynamic>>[];
+    for (final entry in offers) {
+      if (entry is! Map) continue;
+      final row = Map<String, dynamic>.from(entry);
+      final name = (row['name'] ?? '').toString().trim();
+      if (name.isEmpty) continue;
+      final baseOffer = baseOffersByName[name];
+      final image = (row['image_path'] ?? '').toString();
+      serverOffers.add({
+        'id': (row['id'] ?? name).toString(),
+        'name': name,
+        'desc': (row['description'] ?? baseOffer?['desc'] ?? '').toString(),
+        'code': (row['code'] ?? '').toString().trim().isNotEmpty
+            ? row['code'].toString()
+            : (baseOffer?['code'] ?? '').toString(),
+        'price': (row['sale_price'] as num?)?.round() ?? 0,
+        'oldPrice': (row['old_price'] as num?)?.round() ?? 0,
+        'image': image.isNotEmpty
+            ? image
+            : (baseOffer?['image'] ?? 'assets/products/chicken_whole.jpeg')
+                .toString(),
+      });
+    }
+    if (serverOffers.isNotEmpty) merged['offers'] = serverOffers;
+  }
+
+  if (announcements.isNotEmpty) {
+    final serverNews = <Map<String, dynamic>>[];
+    final seenTitles = <String>{};
+    for (final entry in announcements) {
+      if (entry is! Map) continue;
+      final row = Map<String, dynamic>.from(entry);
+      final title = (row['title'] ?? '').toString().trim();
+      if (title.isEmpty || !seenTitles.add(title)) continue;
+      serverNews.add({
+        'id': (row['id'] ?? title).toString(),
+        'title': title,
+        'body': (row['body'] ?? '').toString(),
+        'createdAt': (row['published_at'] ?? '').toString(),
+        'postUrl': (row['target_url'] ?? '').toString(),
+        'image': (row['image_path'] ?? '').toString(),
+      });
+      if (serverNews.length >= 20) break;
+    }
+    if (serverNews.isNotEmpty) merged['announcements'] = serverNews;
+  }
+
+  final serverCategories = <String>[];
+  for (final entry in categories) {
+    if (entry is! Map) continue;
+    final name = (entry['name'] ?? '').toString().trim();
+    if (name.isNotEmpty) serverCategories.add(name);
+  }
+  if (serverCategories.isNotEmpty) {
+    merged['categories'] = ['الكل', ...serverCategories.toSet()];
+  }
+
+  if (merged['version'] == null) merged['version'] = 99;
+  return merged;
+}
+
 class Offer {
   final String id;
   final String name;

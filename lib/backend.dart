@@ -158,6 +158,44 @@ class BasitBackend {
     return result.toString();
   }
 
+  // ------------------------------------------------------------------ catalog
+  /// Reads the live catalog tables the admin app maintains for this branch.
+  /// Returns null when the backend is not configured or the read fails, so
+  /// callers can fall back to the GitHub catalog file untouched.
+  static Future<Map<String, dynamic>?> serverCatalogRows() async {
+    if (!isConfigured) return null;
+    try {
+      final productRows = await client
+          .from('products')
+          .select('*, categories(name)')
+          .eq('branch_id', _branchId);
+      final offerRows = await client
+          .from('store_offers')
+          .select()
+          .eq('branch_id', _branchId)
+          .eq('is_active', true);
+      final announcementRows = await client
+          .from('announcements')
+          .select()
+          .eq('branch_id', _branchId)
+          .order('published_at', ascending: false)
+          .limit(20);
+      final categoryRows = await client
+          .from('categories')
+          .select('name')
+          .eq('branch_id', _branchId)
+          .eq('is_active', true);
+      return {
+        'products': productRows as List<dynamic>,
+        'offers': offerRows as List<dynamic>,
+        'announcements': announcementRows as List<dynamic>,
+        'categories': categoryRows as List<dynamic>,
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<List<Map<String, dynamic>>> notifications() async {
     if (!isConfigured) return const [];
     final user = client.auth.currentUser;
