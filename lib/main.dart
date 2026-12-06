@@ -166,6 +166,11 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Refresh the catalog on every return to the app so admin edits show
+      // up immediately instead of waiting for the periodic timer.
+      _syncCatalog(silent: true);
+    }
     if (state != AppLifecycleState.resumed || !_googleAuthPending) {
       return;
     }
