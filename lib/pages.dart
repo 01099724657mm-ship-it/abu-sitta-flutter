@@ -2288,156 +2288,21 @@ class _SettingsPageState extends State<SettingsPage> {
   String? _copied;
 
   Future<void> _showAccountDetails() async {
-    final formKey = GlobalKey<FormState>();
-    var name = widget.customerName;
-    var contactPhone = widget.customerPhone;
-    try {
-      final details = await showModalBottomSheet<(String, String)>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => _PersonalInfoScreen(
+          name: widget.customerName,
+          phone: widget.customerPhone,
+          email: widget.customerEmail,
+          readPhotoPath: () => widget.customerPhotoPath,
+          onChangePhoto: _changeProfilePhoto,
+          onSave: widget.onSavePersonalInfo,
         ),
-        builder: (sheetContext) {
-          final cs = Theme.of(sheetContext).colorScheme;
-          return Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
-            ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
-              child: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 42,
-                        height: 4,
-                        margin: const EdgeInsets.only(bottom: 12),
-                        decoration: BoxDecoration(
-                          color: cs.outlineVariant,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'تعديل البيانات',
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                                fontSize: 20, fontWeight: FontWeight.w900),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.pop(sheetContext),
-                          icon: Icon(Icons.close_rounded,
-                              color: cs.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    TextFormField(
-                      initialValue: name,
-                      textDirection: TextDirection.rtl,
-                      decoration: const InputDecoration(
-                        labelText: 'الاسم',
-                        prefixIcon: Icon(Icons.person_outline_rounded),
-                      ),
-                      onSaved: (value) => name = value?.trim() ?? '',
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                              ? 'اكتب الاسم'
-                              : null,
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      initialValue: contactPhone,
-                      keyboardType: TextInputType.phone,
-                      textDirection: TextDirection.ltr,
-                      decoration: const InputDecoration(
-                        labelText: 'رقم الهاتف',
-                        prefixIcon: Icon(Icons.phone_android_rounded),
-                      ),
-                      onSaved: (value) => contactPhone = value?.trim() ?? '',
-                      validator: (value) {
-                        final phone = value?.trim() ?? '';
-                        if (phone.isNotEmpty &&
-                            !RegExp(r'^\+?[0-9\s()-]{7,20}$')
-                                .hasMatch(phone)) {
-                          return 'اكتب رقم هاتف صحيحًا';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      initialValue: widget.customerEmail,
-                      readOnly: true,
-                      textDirection: TextDirection.ltr,
-                      decoration: const InputDecoration(
-                        labelText: 'البريد الإلكتروني',
-                        prefixIcon: Icon(Icons.alternate_email_rounded),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.info_outline_rounded,
-                            size: 18, color: cs.onSurfaceVariant),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'لضمان وصول الإشعارات والخدمات بشكل أفضل.',
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                              fontSize: 12,
-                              height: 1.5,
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    FilledButton(
-                      onPressed: () {
-                        if (!formKey.currentState!.validate()) return;
-                        formKey.currentState!.save();
-                        Navigator.pop(sheetContext, (name, contactPhone));
-                      },
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(50),
-                      ),
-                      child: const Text('حفظ'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      );
-      if (details == null || !mounted) return;
-      await widget.onSavePersonalInfo(
-        name: details.$1,
-        contactPhone: details.$2,
-      );
-      if (!mounted) return;
+      ),
+    );
+    if (saved == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حفظ بيانات التواصل')),
-      );
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر حفظ البيانات: $error')),
+        const SnackBar(content: Text('تم حفظ بياناتك الشخصية')),
       );
     }
   }
@@ -4978,6 +4843,369 @@ class _OfferPromo extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PersonalInfoScreen extends StatefulWidget {
+  final String name;
+  final String phone;
+  final String email;
+  final String Function() readPhotoPath;
+  final Future<void> Function() onChangePhoto;
+  final Future<void> Function({
+    required String name,
+    required String contactPhone,
+  }) onSave;
+
+  const _PersonalInfoScreen({
+    required this.name,
+    required this.phone,
+    required this.email,
+    required this.readPhotoPath,
+    required this.onChangePhoto,
+    required this.onSave,
+  });
+
+  @override
+  State<_PersonalInfoScreen> createState() => _PersonalInfoScreenState();
+}
+
+class _PersonalInfoScreenState extends State<_PersonalInfoScreen> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _name =
+      TextEditingController(text: widget.name);
+  late final TextEditingController _phone =
+      TextEditingController(text: widget.phone);
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _saving = true);
+    try {
+      await widget.onSave(
+        name: _name.text.trim(),
+        contactPhone: _phone.text.trim(),
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ البيانات: $error')),
+      );
+    }
+  }
+
+  InputDecoration _decoration(String label, String hint, IconData icon) {
+    final cs = Theme.of(context).colorScheme;
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      prefixIcon: Icon(icon, color: cs.primary, size: 22),
+      filled: true,
+      fillColor: cs.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: cs.outlineVariant),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: cs.outlineVariant),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: cs.primary, width: 1.4),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final photoPath = widget.readPhotoPath();
+    return Scaffold(
+      backgroundColor: cs.surface,
+      body: Stack(
+        children: [
+          const _BlushBackdrop(),
+          ListView(
+            padding: const EdgeInsets.only(bottom: 28),
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 40),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: dark
+                        ? [const Color(0xFF7F080D), const Color(0xFF350305)]
+                        : [const Color(0xFFE4131B), const Color(0xFF790006)],
+                  ),
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(42),
+                  ),
+                ),
+                child: SafeArea(
+                  bottom: false,
+                  child: Row(
+                    children: [
+                      InkWell(
+                        onTap: () => Navigator.of(context).maybePop(),
+                        customBorder: const CircleBorder(),
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white70),
+                          ),
+                          child: const Icon(
+                            Icons.arrow_back_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const Expanded(
+                        child: Text(
+                          'البيانات الشخصية',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.manage_accounts_rounded,
+                        color: Colors.white,
+                        size: 30,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Transform.translate(
+                offset: const Offset(0, -24),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+                    decoration: BoxDecoration(
+                      color: dark ? cs.surfaceContainerHighest : Colors.white,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: cs.outlineVariant),
+                      boxShadow: [
+                        BoxShadow(
+                          color: brandRed.withValues(alpha: .07),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Center(
+                            child: Stack(
+                              children: [
+                                Container(
+                                  width: 132,
+                                  height: 132,
+                                  padding: const EdgeInsets.all(7),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: brandRed.withValues(alpha: .05),
+                                    border: Border.all(
+                                      color: brandRed.withValues(alpha: .16),
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: Container(
+                                    decoration: const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Color(0xFFEDEDED),
+                                    ),
+                                    child: ClipOval(
+                                      child: photoPath.isEmpty
+                                          ? const Icon(
+                                              Icons.person_rounded,
+                                              size: 82,
+                                              color: Color(0xFFB5B5B5),
+                                            )
+                                          : Image.file(
+                                              File(photoPath),
+                                              fit: BoxFit.cover,
+                                              width: 118,
+                                              height: 118,
+                                            ),
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  bottom: 2,
+                                  right: 2,
+                                  child: InkWell(
+                                    onTap: () async {
+                                      await widget.onChangePhoto();
+                                      if (mounted) setState(() {});
+                                    },
+                                    customBorder: const CircleBorder(),
+                                    child: Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: cs.primary,
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 3,
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        Icons.photo_camera_rounded,
+                                        color: cs.onPrimary,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Center(
+                            child: Text(
+                              'تعديل الصورة الشخصية',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: cs.onSurface,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          TextFormField(
+                            controller: _name,
+                            textDirection: TextDirection.rtl,
+                            decoration: _decoration(
+                              'الاسم',
+                              'اكتب اسمك هنا',
+                              Icons.person_rounded,
+                            ),
+                            validator: (value) =>
+                                value == null || value.trim().isEmpty
+                                    ? 'اكتب الاسم'
+                                    : null,
+                          ),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            controller: _phone,
+                            keyboardType: TextInputType.phone,
+                            textDirection: TextDirection.ltr,
+                            decoration: _decoration(
+                              'رقم الهاتف',
+                              'أدخل رقم هاتفك',
+                              Icons.smartphone_rounded,
+                            ),
+                            validator: (value) {
+                              final phone = value?.trim() ?? '';
+                              if (phone.isNotEmpty &&
+                                  !RegExp(r'^\+?[0-9\s()-]{7,20}$')
+                                      .hasMatch(phone)) {
+                                return 'اكتب رقم هاتف صحيحًا';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            initialValue: widget.email,
+                            readOnly: true,
+                            textDirection: TextDirection.ltr,
+                            decoration: _decoration(
+                              'البريد الإلكتروني',
+                              'أدخل بريدك الإلكتروني',
+                              Icons.mail_rounded,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: cs.primary.withValues(alpha: .07),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.info_rounded,
+                                  size: 20,
+                                  color: cs.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'يمكنك تحديث بياناتك الشخصية في أي وقت لضمان وصول الإشعارات والخدمات بشكل أفضل.',
+                                    textAlign: TextAlign.right,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      height: 1.5,
+                                      color: cs.onSurface,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton.icon(
+                            onPressed: _saving ? null : _save,
+                            icon: _saving
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.save_rounded),
+                            label: Text(
+                              _saving ? 'جاري الحفظ...' : 'حفظ التغييرات',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(52),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
