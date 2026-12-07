@@ -60,7 +60,7 @@ void main() {
 
     await tester.tap(find.text('01000000000'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('لا يغيّر رقم تسجيل الدخول'), findsOneWidget);
+    expect(find.textContaining('تحديث بياناتك الشخصية'), findsOneWidget);
 
     await tester.enterText(
       find.byType(TextFormField).at(0),
@@ -70,7 +70,9 @@ void main() {
       find.byType(TextFormField).at(1),
       '+201111111111',
     );
-    await tester.tap(find.text('حفظ'));
+    await tester.ensureVisible(find.text('حفظ التغييرات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حفظ التغييرات'));
     await tester.pumpAndSettle();
 
     expect(savedName, 'محمد');

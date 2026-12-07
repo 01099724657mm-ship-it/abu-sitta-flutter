@@ -1293,110 +1293,9 @@ class _ShopHomeState extends State<ShopHome> {
   Future<void> _openAnnouncements() async {
     await widget.onMarkAnnouncementsRead();
     if (!mounted) return;
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (_) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 42,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-              ),
-              const Text(
-                'الإشعارات والعروض',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 10),
-              if (widget.announcements.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 36),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 86,
-                        height: 86,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .primary
-                              .withValues(alpha: .09),
-                        ),
-                        child: Icon(
-                          Icons.notifications_none_rounded,
-                          size: 40,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'لا توجد إشعارات حالياً',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w900),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'ستظهر الإشعارات والعروض الجديدة هنا عند توفرها.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.5,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                ...widget.announcements.take(20).map((a) => Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 8),
-                        leading: const CircleAvatar(
-                          child: Icon(Icons.campaign_outlined),
-                        ),
-                        title: Text(a.title,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w900)),
-                        subtitle: Text(
-                          [a.body, a.createdAt]
-                              .where((v) => v.isNotEmpty)
-                              .join('\n'),
-                        ),
-                        trailing: const Icon(Icons.open_in_new_rounded),
-                        onTap: () async {
-                          final uri = Uri.tryParse(a.postUrl);
-                          if (uri != null) {
-                            await launchUrl(uri,
-                                mode: LaunchMode.externalApplication);
-                          }
-                        },
-                      ),
-                    )),
-            ],
-          ),
-        ),
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _AnnouncementsPage(announcements: widget.announcements),
       ),
     );
   }
@@ -1571,6 +1470,276 @@ class _ShopHomeState extends State<ShopHome> {
       ),
     );
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Notifications & offers page (matches the design mockup exactly)      */
+/* ------------------------------------------------------------------ */
+
+class _AnnouncementsPage extends StatelessWidget {
+  const _AnnouncementsPage({required this.announcements});
+
+  final List<Announcement> announcements;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final empty = announcements.isEmpty;
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFFDF1F1),
+        body: Stack(
+          children: [
+            // soft pink wave at the bottom
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: IgnorePointer(
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 220,
+                  child: CustomPaint(painter: _PinkWavesPainter()),
+                ),
+              ),
+            ),
+            SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  // red curved header
+                  ClipPath(
+                    clipper: _CurvedHeaderClipper(),
+                    child: Container(
+                      color: brandRed,
+                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                  color: Colors.white.withValues(alpha: .85),
+                                  width: 2),
+                            ),
+                            child: IconButton(
+                              padding: EdgeInsets.zero,
+                              icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                                  size: 20, color: Colors.white),
+                              onPressed: () => Navigator.of(context).pop(),
+                            ),
+                          ),
+                          const Expanded(
+                            child: Text(
+                              'الإشعارات والعروض',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 21,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const Icon(Icons.card_giftcard_rounded,
+                              size: 30, color: Colors.white),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(30),
+                        child: Container(
+                          color: const Color(0xFFFEFDFD),
+                          width: double.infinity,
+                          child: empty
+                              ? _EmptyState(cs: cs)
+                              : ListView.builder(
+                                  padding: const EdgeInsets.all(16),
+                                  itemCount: announcements.length,
+                                  itemBuilder: (context, i) {
+                                    final a = announcements[i];
+                                    return Card(
+                                      margin:
+                                          const EdgeInsets.only(bottom: 10),
+                                      child: ListTile(
+                                        contentPadding: const EdgeInsets
+                                            .symmetric(
+                                            horizontal: 14, vertical: 8),
+                                        leading: const CircleAvatar(
+                                          backgroundColor: softPink,
+                                          foregroundColor: brandRed,
+                                          child: Icon(Icons.campaign_outlined),
+                                        ),
+                                        title: Text(a.title,
+                                            style: const TextStyle(
+                                                fontWeight:
+                                                    FontWeight.w900)),
+                                        subtitle: Text(
+                                          [a.body, a.createdAt]
+                                              .where((v) => v.isNotEmpty)
+                                              .join('\n'),
+                                        ),
+                                        trailing:
+                                            const Icon(Icons.open_in_new_rounded),
+                                        onTap: () async {
+                                          final uri = Uri.tryParse(a.postUrl);
+                                          if (uri != null) {
+                                            await launchUrl(uri,
+                                                mode: LaunchMode
+                                                    .externalApplication);
+                                          }
+                                        },
+                                      ),
+                                    );
+                                  },
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.cs});
+
+  final ColorScheme cs;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+      child: Column(
+        children: [
+          const Spacer(flex: 2),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Image.asset(
+              'assets/design/empty-notifications.jpg',
+              width: 260,
+              fit: BoxFit.contain,
+            ),
+          ),
+          const Spacer(flex: 1),
+          const Text(
+            'لا توجد إشعارات حالياً',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF2B2B33),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'ستظهر الإشعارات والعروض الجديدة هنا عند توفرها.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 16,
+              height: 1.6,
+              color: Color(0xFF5A5A64),
+            ),
+          ),
+          const Spacer(flex: 3),
+          SizedBox(
+            width: double.infinity,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(99),
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFE21B23), Color(0xFFC40A12)],
+                ),
+              ),
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.card_giftcard_rounded,
+                        size: 24, color: Colors.white),
+                    SizedBox(width: 10),
+                    Text(
+                      'استمتع بعروض أبو ستّه',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 28),
+        ],
+      ),
+    );
+  }
+}
+
+class _CurvedHeaderClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final path = Path()..lineTo(0, size.height - 26);
+    path.quadraticBezierTo(
+        size.width * .25, size.height + 6, size.width * .5, size.height - 8);
+    path.quadraticBezierTo(size.width * .75, size.height - 22, size.width,
+        size.height - 30);
+    path.lineTo(size.width, 0);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
+class _PinkWavesPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+
+    void wave(double yTop, double yMid, double yEnd, Color color) {
+      final paint = Paint()..color = color;
+      final path = Path()
+        ..moveTo(0, h)
+        ..lineTo(0, yTop)
+        ..quadraticBezierTo(w * .25, yMid, w * .5, yTop)
+        ..quadraticBezierTo(w * .75, yEnd, w, yMid)
+        ..lineTo(w, h)
+        ..close();
+      canvas.drawPath(path, paint);
+    }
+
+    wave(h * .55, h * .95, h * .55, const Color(0xFFF9DCDD));
+    wave(h * .75, h * .45, h * .85, const Color(0xFFF3BFC2));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /* ------------------------------------------------------------------ */
