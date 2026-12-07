@@ -779,69 +779,155 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
     required VoidCallback onTap,
   }) {
     final cs = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: cs.primary.withValues(alpha: .08),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Material(
+        color: dark ? const Color(0xFF160C0C) : creamCard,
+        borderRadius: BorderRadius.circular(30),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(30),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(
+                color: dark
+                    ? const Color(0xFFE21B23)
+                    : const Color(0xFFF1C7C7),
+                width: 1.4,
               ),
-              child: Icon(icon, color: cs.primary, size: 24),
+              boxShadow: dark
+                  ? [
+                      BoxShadow(
+                        color:
+                            const Color(0xFFE21B23).withValues(alpha: .3),
+                        blurRadius: 18,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    label,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: cs.onSurface,
-                    ),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: dark
+                        ? Colors.white
+                        : cs.primary.withValues(alpha: .08),
                   ),
-                  if (value.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        value,
+                  child: Icon(
+                    icon,
+                    color: dark ? const Color(0xFFB8080E) : cs.primary,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        label,
                         textAlign: TextAlign.right,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12,
-                          color: cs.onSurfaceVariant,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: cs.onSurface,
                         ),
                       ),
-                    ),
-                ],
-              ),
+                      if (value.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            value,
+                            textAlign: TextAlign.right,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(Icons.chevron_left_rounded, color: cs.primary, size: 28),
+              ],
             ),
-            const SizedBox(width: 6),
-            Icon(Icons.chevron_left_rounded, color: cs.primary, size: 28),
-          ],
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _feature({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color gold,
+    required bool dark,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF140A0A) : const Color(0xFFFFF6E3),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: gold.withValues(alpha: .9), width: 1.4),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: gold, size: 26),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+                if (subtitle.isNotEmpty)
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final slotLabel = _isCustom
         ? (_customSlot.text.trim().isEmpty ? 'أقرب وقت' : _customSlot.text.trim())
         : _slot;
+    final gold = dark ? const Color(0xFFE5B54B) : const Color(0xFFC99A34);
+
     return Scaffold(
-      backgroundColor: cs.surface,
+      backgroundColor: dark ? const Color(0xFF0D0606) : creamBg,
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
@@ -881,7 +967,7 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
                   ),
                   const Expanded(
                     child: Text(
-                      'عنوان التوصيل',
+                      'عنوان الطلب والتوصيل',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white,
@@ -900,106 +986,213 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
             ),
           ),
           Image.asset(
-            'assets/design/delivery_scooter.png',
-            height: 210,
-            fit: BoxFit.contain,
-          ),
-          const SizedBox(height: 10),
-          Center(
-            child: Text(
-              'أين نرسل طلبك؟',
-              style: TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.w900,
-                color: cs.onSurface,
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Center(
-            child: Text(
-              'اختر عنوان التوصيل وميعاد المندوب',
-              style: TextStyle(
-                fontSize: 13,
-                color: cs.onSurfaceVariant,
-              ),
-            ),
+            'assets/design/delivery_hero.jpg',
+            width: double.infinity,
+            fit: BoxFit.fitWidth,
           ),
           const SizedBox(height: 18),
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: cs.surface,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: cs.outlineVariant),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? .2 : .04),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                _row(
-                  icon: Icons.person_rounded,
-                  label: 'الاسم',
-                  value: _name.text.trim(),
-                  onTap: () => _editText('الاسم', _name, hint: 'اكتب اسمك هنا'),
-                ),
-                Divider(height: 1, indent: 72, color: cs.outlineVariant),
-                _row(
-                  icon: Icons.phone_rounded,
-                  label: 'رقم الموبايل',
-                  value: _phone.text.trim(),
-                  onTap: () => _editText(
-                    'رقم الموبايل',
-                    _phone,
-                    keyboard: TextInputType.phone,
-                    hint: 'أدخل رقم هاتفك',
-                  ),
-                ),
-                Divider(height: 1, indent: 72, color: cs.outlineVariant),
-                _row(
-                  icon: Icons.location_on_rounded,
-                  label: 'العنوان بالتفصيل',
-                  value: _address.text.trim(),
-                  onTap: () => _editText(
-                    'العنوان بالتفصيل',
-                    _address,
-                    hint: 'الشارع، رقم العمارة، علامة مميزة',
-                  ),
-                ),
-                Divider(height: 1, indent: 72, color: cs.outlineVariant),
-                _row(
-                  icon: Icons.schedule_rounded,
-                  label: 'ميعاد المندوب',
-                  value: slotLabel,
-                  onTap: _pickSlot,
-                ),
-              ],
+          _row(
+            icon: Icons.person_rounded,
+            label: 'الاسم',
+            value: _name.text.trim(),
+            onTap: () => _editText('الاسم', _name, hint: 'اكتب اسمك هنا'),
+          ),
+          _row(
+            icon: Icons.phone_rounded,
+            label: 'رقم الموبايل',
+            value: _phone.text.trim(),
+            onTap: () => _editText(
+              'رقم الموبايل',
+              _phone,
+              keyboard: TextInputType.phone,
+              hint: 'أدخل رقم هاتفك',
             ),
           ),
-          const SizedBox(height: 22),
+          _row(
+            icon: Icons.location_on_rounded,
+            label: 'العنوان بالتفصيل',
+            value: _address.text.trim(),
+            onTap: () => _editText(
+              'العنوان بالتفصيل',
+              _address,
+              hint: 'الشارع، رقم العمارة، علامة مميزة',
+            ),
+          ),
+          _row(
+            icon: Icons.schedule_rounded,
+            label: 'ميعاد المندوب',
+            value: slotLabel,
+            onTap: _pickSlot,
+          ),
+          const SizedBox(height: 14),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: FilledButton.icon(
-              onPressed: _continue,
-              icon: const Icon(Icons.location_on_rounded, size: 22),
-              label: const Text(
-                'متابعة',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
-              ),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(56),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(99),
+                      gradient: LinearGradient(
+                        colors: [
+                          gold.withValues(alpha: 0),
+                          gold.withValues(alpha: .8),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Icon(Icons.star_rounded, color: gold, size: 22),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 20, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: dark
+                        ? const Color(0xFF170C0C)
+                        : const Color(0xFFFFF6E3),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: gold, width: 1.6),
+                  ),
+                  child: Text(
+                    'مميزات أبو ستّه',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      color: gold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(Icons.star_rounded, color: gold, size: 22),
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(99),
+                      gradient: LinearGradient(
+                        colors: [
+                          gold.withValues(alpha: .8),
+                          gold.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _feature(
+                    icon: Icons.bolt_rounded,
+                    title: 'توصيل سريع',
+                    subtitle: '',
+                    gold: gold,
+                    dark: dark,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _feature(
+                    icon: Icons.headset_mic_rounded,
+                    title: 'دعم فني',
+                    subtitle: 'على مدار الساعة',
+                    gold: gold,
+                    dark: dark,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _feature(
+                    icon: Icons.verified_user_rounded,
+                    title: 'آمن',
+                    subtitle: 'وموثوقية',
+                    gold: gold,
+                    dark: dark,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _feature(
+                    icon: Icons.card_giftcard_rounded,
+                    title: 'عروض حصرية',
+                    subtitle: 'ومفاجآت مميزة',
+                    gold: gold,
+                    dark: dark,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: SizedBox(
+              height: 58,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(99),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFFE4141C), Color(0xFFB8080E)],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFE21B23).withValues(alpha: .45),
+                      blurRadius: 22,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                  onPressed: _continue,
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'متابعة',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(width: 12),
+                      Icon(Icons.arrow_back_rounded,
+                          size: 26, color: Colors.white),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 20),
+          Image.asset(
+            'assets/design/delivery_city.jpg',
+            width: double.infinity,
+            fit: BoxFit.fitWidth,
+          ),
+          const SizedBox(height: 12),
         ],
       ),
     );
