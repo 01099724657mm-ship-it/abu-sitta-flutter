@@ -1341,11 +1341,8 @@ class _CartSheetState extends State<CartSheet> {
   late final TextEditingController _name;
   late final TextEditingController _phone;
   late final TextEditingController _address;
-  late final TextEditingController _customSlot;
   final TextEditingController _couponCtrl = TextEditingController();
   final TextEditingController _note = TextEditingController();
-  late String _slot;
-  bool _isCustomSlot = false;
   Coupon? _appliedCoupon;
 
   @override
@@ -1354,17 +1351,6 @@ class _CartSheetState extends State<CartSheet> {
     _name = TextEditingController(text: widget.customerName);
     _phone = TextEditingController(text: widget.customerPhone);
     _address = TextEditingController(text: widget.address);
-    _isCustomSlot = widget.selectedSlot.isNotEmpty &&
-        !widget.catalog.deliverySlots.contains(widget.selectedSlot);
-    _slot = _isCustomSlot
-        ? 'custom'
-        : (widget.catalog.deliverySlots.contains(widget.selectedSlot)
-            ? widget.selectedSlot
-            : (widget.catalog.deliverySlots.isNotEmpty
-                ? widget.catalog.deliverySlots.first
-                : 'أقرب وقت'));
-    _customSlot =
-        TextEditingController(text: _isCustomSlot ? widget.selectedSlot : '');
   }
 
   @override
@@ -1372,7 +1358,6 @@ class _CartSheetState extends State<CartSheet> {
     _name.dispose();
     _phone.dispose();
     _address.dispose();
-    _customSlot.dispose();
     _couponCtrl.dispose();
     _note.dispose();
     super.dispose();
@@ -1448,13 +1433,7 @@ class _CartSheetState extends State<CartSheet> {
     );
   }
 
-  String _chosenSlot() {
-    if (_isCustomSlot) {
-      final t = _customSlot.text.trim();
-      return t.isEmpty ? 'أقرب وقت' : t;
-    }
-    return _slot;
-  }
+  String _chosenSlot() => 'أقرب وقت';
 
   Future<void> _confirmInApp() async {
     if (_address.text.trim().isEmpty) {
@@ -1488,26 +1467,14 @@ class _CartSheetState extends State<CartSheet> {
     if (widget.catalog.deliveryZones.isNotEmpty) {
       final zone = widget.catalog.deliveryZones.first;
       DeliveryOption? selectedOption;
-      if (!_isCustomSlot) {
-        for (final option in widget.catalog.deliveryOptions) {
-          if (option.label == slot) {
-            selectedOption = option;
-            break;
-          }
-        }
-      }
-      selectedOption ??= _isCustomSlot
-          // A time typed by the customer is kept in the note; no published
-          // window is booked on their behalf.
-          ? DeliveryOption(id: '', zoneId: zone.id, label: slot)
-          : widget.catalog.deliveryOptions.firstWhere(
-              (option) => option.zoneId == zone.id,
-              orElse: () => widget.catalog.deliveryOptions.isNotEmpty
-                  ? widget.catalog.deliveryOptions.first
-                  // No slot windows published yet: the server assigns the
-                  // nearest slot for this zone when the option id is empty.
-                  : DeliveryOption(id: '', zoneId: zone.id, label: slot),
-            );
+      selectedOption = widget.catalog.deliveryOptions.firstWhere(
+        (option) => option.zoneId == zone.id,
+        orElse: () => widget.catalog.deliveryOptions.isNotEmpty
+            ? widget.catalog.deliveryOptions.first
+            // No slot windows published yet: the server assigns the
+            // nearest slot for this zone when the option id is empty.
+            : DeliveryOption(id: '', zoneId: zone.id, label: slot),
+      );
       if (selectedOption.zoneId.isNotEmpty) {
         final items = widget.lines.map((line) {
           final unitWeight =
@@ -1807,72 +1774,6 @@ class _CartSheetState extends State<CartSheet> {
                   dark: dark,
                 ),
               ),
-              const SizedBox(height: 10),
-              Text('ميعاد وصول المندوب المناسب لك',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: cs.onSurfaceVariant)),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 7,
-                runSpacing: 7,
-                children: [
-                  ...widget.catalog.deliverySlots.map((s) {
-                    final selected = !_isCustomSlot && _slot == s;
-                    return ChoiceChip(
-                      label: Text(s),
-                      selected: selected,
-                      onSelected: (_) => setState(() {
-                        _isCustomSlot = false;
-                        _slot = s;
-                      }),
-                      backgroundColor: dark
-                          ? const Color(0xFF140A0A)
-                          : const Color(0xFFFFF6E3),
-                      shape: StadiumBorder(
-                        side: BorderSide(
-                            color: gold.withValues(alpha: .8), width: 1.2),
-                      ),
-                      selectedColor: cs.primary,
-                      labelStyle: TextStyle(
-                        color: selected ? cs.onPrimary : cs.onSurface,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11,
-                      ),
-                    );
-                  }),
-                  ChoiceChip(
-                    label: const Text('ميعاد آخر'),
-                    selected: _isCustomSlot,
-                    onSelected: (_) => setState(() => _isCustomSlot = true),
-                    backgroundColor: dark
-                        ? const Color(0xFF140A0A)
-                        : const Color(0xFFFFF6E3),
-                    shape: StadiumBorder(
-                      side: BorderSide(
-                          color: gold.withValues(alpha: .8), width: 1.2),
-                    ),
-                    selectedColor: cs.primary,
-                    labelStyle: TextStyle(
-                      color: _isCustomSlot ? cs.onPrimary : cs.onSurface,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-              if (_isCustomSlot) ...[
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _customSlot,
-                  decoration: _cartField(
-                    'اكتب الميعاد المناسب لوصول المندوب',
-                    icon: Icons.schedule_outlined,
-                    dark: dark,
-                  ),
-                ),
-              ],
               const SizedBox(height: 8),
               TextField(
                 controller: _note,
