@@ -1227,16 +1227,12 @@ class _ShopHomeState extends State<ShopHome> {
                   ),
                 ),
               ),
-              // Brand footer art from the mockup.
-              ClipRRect(
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(18)),
-                child: Image.asset(
-                  'assets/design/menu_footer.jpg',
-                  width: double.infinity,
-                  height: 86,
-                  fit: BoxFit.cover,
-                ),
+              // Brand footer art (mockup): rooster + logo + red waves.
+              Image.asset(
+                'assets/design/menu_footer.jpg',
+                width: double.infinity,
+                fit: BoxFit.cover,
+                alignment: Alignment.bottomCenter,
               ),
             ],
           ),
