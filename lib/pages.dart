@@ -1543,15 +1543,53 @@ class _ProductsPageState extends State<ProductsPage> {
     if (_sort == 2) list.sort((a, b) => b.price.compareTo(a.price));
     if (_sort == 3) list.sort((a, b) => a.name.compareTo(b.name));
 
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
           child: TextField(
             onChanged: (v) => setState(() => _query = v.trim()),
+            style: TextStyle(color: cs.onSurface, fontWeight: FontWeight.w700),
             decoration: InputDecoration(
               hintText: 'ابحث في المنيو...',
-              prefixIcon: const Icon(Icons.search_rounded, color: brandRed),
+              hintStyle: TextStyle(
+                  color: cs.onSurfaceVariant, fontWeight: FontWeight.w700),
+              filled: true,
+              fillColor:
+                  dark ? const Color(0xFF160C0C) : creamCard,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(28),
+                borderSide: BorderSide(
+                  color: dark
+                      ? const Color(0xFFE21B23)
+                      : const Color(0xFFF1C7C7),
+                  width: 1.6,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(28),
+                borderSide: BorderSide(
+                  color: dark ? brandRedLight : brandRed,
+                  width: 1.8,
+                ),
+              ),
+              prefixIcon: Padding(
+                padding: const EdgeInsets.all(9),
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: (dark ? brandRedLight : brandRed)
+                        .withValues(alpha: .14),
+                  ),
+                  child: Icon(Icons.search_rounded,
+                      color: dark ? brandRedLight : brandRed, size: 20),
+                ),
+              ),
+              prefixIconConstraints:
+                  const BoxConstraints(minWidth: 38, minHeight: 38),
               suffixIcon: _query.isEmpty
                   ? null
                   : IconButton(
@@ -1572,19 +1610,24 @@ class _ProductsPageState extends State<ProductsPage> {
               final label = filters[i];
               final selected = _category == label;
               return Material(
-                color: selected ? brandRed : cs.surface,
-                borderRadius: BorderRadius.circular(16),
+                color: selected
+                    ? (dark ? brandRedLight : brandRed)
+                    : (dark ? const Color(0xFF160C0C) : creamCard),
+                borderRadius: BorderRadius.circular(30),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(30),
                   onTap: () => setState(() => _category = label),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(30),
                       border: Border.all(
                         color: selected
-                            ? brandRed
-                            : cs.outlineVariant.withValues(alpha: .7),
+                            ? (dark ? brandRedLight : brandRed)
+                            : dark
+                                ? const Color(0xFFE21B23).withValues(alpha: .55)
+                                : const Color(0xFFF1C7C7),
+                        width: 1.4,
                       ),
                     ),
                     alignment: Alignment.center,
@@ -1603,33 +1646,82 @@ class _ProductsPageState extends State<ProductsPage> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 8, 2),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
           child: Row(
             children: [
-              Text(
-                '${list.length} منتج',
-                style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                decoration: BoxDecoration(
+                  color: (dark ? brandRedLight : brandRed)
+                      .withValues(alpha: .13),
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(
+                    color: (dark ? brandRedLight : brandRed)
+                        .withValues(alpha: .5),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.inventory_2_rounded,
+                        size: 15, color: dark ? brandRedLight : brandRed),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${list.length} منتج',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w900,
+                        color: dark ? brandRedLight : brandRed,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const Spacer(),
-              DropdownButton<int>(
-                value: _sort,
-                underline: const SizedBox(),
-                icon: const Icon(Icons.swap_vert, size: 18, color: brandRed),
-                items: const [
-                  DropdownMenuItem(value: 0, child: Text('الترتيب الافتراضي')),
-                  DropdownMenuItem(value: 1, child: Text('الأقل سعراً')),
-                  DropdownMenuItem(value: 2, child: Text('الأعلى سعراً')),
-                  DropdownMenuItem(value: 3, child: Text('حسب الاسم')),
-                ],
-                onChanged: (v) => setState(() => _sort = v ?? 0),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                decoration: BoxDecoration(
+                  color: dark ? const Color(0xFF160C0C) : creamCard,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: dark
+                        ? const Color(0xFFE21B23).withValues(alpha: .55)
+                        : const Color(0xFFF1C7C7),
+                    width: 1.3,
+                  ),
+                ),
+                child: DropdownButton<int>(
+                  value: _sort,
+                  underline: const SizedBox(),
+                  icon: Icon(Icons.swap_vert_rounded,
+                      size: 18, color: dark ? brandRedLight : brandRed),
+                  dropdownColor: dark ? espressoCard : creamCard,
+                  items: const [
+                    DropdownMenuItem(value: 0, child: Text('الترتيب الافتراضي')),
+                    DropdownMenuItem(value: 1, child: Text('الأقل سعراً')),
+                    DropdownMenuItem(value: 2, child: Text('الأعلى سعراً')),
+                    DropdownMenuItem(value: 3, child: Text('حسب الاسم')),
+                  ],
+                  onChanged: (v) => setState(() => _sort = v ?? 0),
+                ),
               ),
-              IconButton(
-                onPressed: () => setState(() => _wideLayout = !_wideLayout),
-                icon: Icon(
-                  _wideLayout
-                      ? Icons.grid_view_rounded
-                      : Icons.view_agenda_outlined,
-                  color: brandRed,
+              const SizedBox(width: 8),
+              Material(
+                color: (dark ? brandRedLight : brandRed).withValues(alpha: .13),
+                borderRadius: BorderRadius.circular(13),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(13),
+                  onTap: () => setState(() => _wideLayout = !_wideLayout),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Icon(
+                      _wideLayout
+                          ? Icons.grid_view_rounded
+                          : Icons.tune_rounded,
+                      size: 20,
+                      color: dark ? brandRedLight : brandRed,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -1676,29 +1768,48 @@ class _ProductsPageState extends State<ProductsPage> {
                     )
                   : LayoutBuilder(
                       builder: (context, constraints) {
-                        final columns = constraints.maxWidth >= 760
-                            ? 4
-                            : constraints.maxWidth >= 520
-                                ? 3
-                                : 2;
-                        return GridView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 140),
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: columns,
-                            mainAxisSpacing: 11,
-                            crossAxisSpacing: 11,
-                            mainAxisExtent: 268,
-                          ),
+                        if (constraints.maxWidth >= 760) {
+                          // Wide screens keep a grid.
+                          return GridView.builder(
+                            padding:
+                                const EdgeInsets.fromLTRB(16, 6, 16, 140),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 4,
+                              mainAxisSpacing: 11,
+                              crossAxisSpacing: 11,
+                              mainAxisExtent: 268,
+                            ),
+                            itemCount: list.length,
+                            itemBuilder: (_, i) {
+                              final p = list[i];
+                              return ProductCard(
+                                product: p,
+                                imageHeight: 118,
+                                cartQty: widget.cartQtyByName[p.name] ?? 0,
+                                isFavorite:
+                                    widget.favorites.contains(p.name),
+                                onFavorite: () =>
+                                    widget.onToggleFavorite(p.name),
+                                onAdd: () => widget.onOpen(p),
+                                onRemove: () => widget.onRemove(p),
+                                onOpen: () => widget.onOpen(p),
+                              );
+                            },
+                          );
+                        }
+                        // Phone: mockup-style single-column menu cards.
+                        return ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 140),
                           itemCount: list.length,
                           itemBuilder: (_, i) {
                             final p = list[i];
-                            return ProductCard(
+                            return MenuProductCard(
                               product: p,
-                              imageHeight: 118,
                               cartQty: widget.cartQtyByName[p.name] ?? 0,
                               isFavorite: widget.favorites.contains(p.name),
-                              onFavorite: () => widget.onToggleFavorite(p.name),
+                              onFavorite: () =>
+                                  widget.onToggleFavorite(p.name),
                               onAdd: () => widget.onOpen(p),
                               onRemove: () => widget.onRemove(p),
                               onOpen: () => widget.onOpen(p),

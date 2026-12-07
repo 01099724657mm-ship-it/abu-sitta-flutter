@@ -586,6 +586,230 @@ class WideProductCard extends StatelessWidget {
 }
 
 /* ------------------------------------------------------------------ */
+/* Menu page product card — single column, large image, mockup style   */
+/* ------------------------------------------------------------------ */
+
+class MenuProductCard extends StatelessWidget {
+  final Product product;
+  final int cartQty;
+  final bool isFavorite;
+  final VoidCallback onFavorite;
+  final VoidCallback onAdd;
+  final VoidCallback onRemove;
+  final VoidCallback onOpen;
+
+  const MenuProductCard({
+    super.key,
+    required this.product,
+    required this.cartQty,
+    required this.isFavorite,
+    required this.onFavorite,
+    required this.onAdd,
+    required this.onRemove,
+    required this.onOpen,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: dark ? espressoCard : creamCard,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(
+          color: dark
+              ? const Color(0xFF3A1F1F)
+              : cs.outlineVariant.withValues(alpha: .9),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? .3 : .06),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Stack(
+              children: [
+                ProductImage(
+                  image: product.image,
+                  height: 195,
+                  width: double.infinity,
+                  borderRadius: BorderRadius.zero,
+                ),
+                if (product.popular)
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: charcoal.withValues(alpha: .82),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                            color: brandGold.withValues(alpha: .9), width: 1.2),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.local_fire_department_rounded,
+                              color: brandGold, size: 15),
+                          SizedBox(width: 4),
+                          Text('الأكثر طلبًا',
+                              style: TextStyle(
+                                  color: brandGoldSoft,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w900)),
+                        ],
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  top: 10,
+                  left: 10,
+                  child: Material(
+                    color: charcoal.withValues(alpha: .72),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onFavorite,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(
+                          isFavorite ? Icons.favorite : Icons.favorite_border,
+                          color: isFavorite ? brandRedLight : Colors.white,
+                          size: 19,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 15),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.name,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 17,
+                        color: cs.onSurface),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 11, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: brandRed.withValues(alpha: dark ? .2 : .09),
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: Text(
+                          product.category,
+                          style: TextStyle(
+                              color: dark ? brandRedLight : brandRed,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 11, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: cs.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: Text(
+                          product.unit,
+                          style: TextStyle(
+                              color: cs.onSurfaceVariant,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (product.desc.trim().isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      product.desc,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 12,
+                          height: 1.55,
+                          color: cs.onSurfaceVariant),
+                    ),
+                  ],
+                  const SizedBox(height: 13),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${product.price} ج.م',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 21,
+                              color: dark ? brandRedLight : brandRed),
+                        ),
+                      ),
+                      if (cartQty > 0)
+                        QtyPill(
+                            qty: cartQty, onMinus: onRemove, onPlus: onAdd)
+                      else
+                        Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: (dark ? brandRedLight : brandRed)
+                                    .withValues(alpha: .45),
+                                blurRadius: 14,
+                                spreadRadius: 1,
+                              ),
+                            ],
+                          ),
+                          child: Material(
+                            color: dark ? brandRedLight : brandRed,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: onAdd,
+                              child: const Padding(
+                                padding: EdgeInsets.all(11),
+                                child: Icon(Icons.add_rounded,
+                                    color: Colors.white, size: 24),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Bottom navigation — raised active circle on a soft white pill       */
 /* ------------------------------------------------------------------ */
 

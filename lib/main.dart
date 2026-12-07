@@ -1137,35 +1137,108 @@ class _ShopHomeState extends State<ShopHome> {
   }
 
   void _openMenu() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => Scaffold(
-          appBar: AppBar(
-            title: const Text('المنيو'),
-            actions: [
-              IconButton(
-                tooltip: 'السلة',
-                onPressed: _openCart,
-                icon: Badge(
-                  isLabelVisible: _count > 0,
-                  label: Text('$_count'),
-                  child: const Icon(Icons.shopping_bag_outlined),
+          backgroundColor: dark ? espressoBg : creamBg,
+          body: Column(
+            children: [
+              // Red gradient header with back + cart, rounded bottom.
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: redGradient,
+                  borderRadius:
+                      BorderRadius.vertical(bottom: Radius.circular(42)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x55000000),
+                      blurRadius: 16,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+                    child: Row(
+                      children: [
+                        Material(
+                          color: Colors.white.withValues(alpha: .18),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => Navigator.of(context).pop(),
+                            child: const Padding(
+                              padding: EdgeInsets.all(9),
+                              child: Icon(Icons.arrow_back_rounded,
+                                  color: Colors.white, size: 22),
+                            ),
+                          ),
+                        ),
+                        const Expanded(
+                          child: Text(
+                            'الميني',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 20,
+                            ),
+                          ),
+                        ),
+                        Material(
+                          color: Colors.white.withValues(alpha: .18),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: _openCart,
+                            child: Padding(
+                              padding: const EdgeInsets.all(9),
+                              child: Badge(
+                                isLabelVisible: _count > 0,
+                                label: Text('$_count'),
+                                child: const Icon(
+                                    Icons.shopping_bag_outlined,
+                                    color: Colors.white,
+                                    size: 22),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _cartRevision,
+                  builder: (_, __, ___) => ProductsPage(
+                    catalog: widget.catalog,
+                    cartQtyByName: _cartQtyByName,
+                    onAdd: (p) => addToCart(p),
+                    onRemove: (p) => changeProductQty(p, -1),
+                    onOpen: openProduct,
+                    favorites: widget.favorites,
+                    onToggleFavorite: widget.onToggleFavorite,
+                    categoryFilter: _categoryFilter,
+                  ),
+                ),
+              ),
+              // Brand footer art from the mockup.
+              ClipRRect(
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(18)),
+                child: Image.asset(
+                  'assets/design/menu_footer.jpg',
+                  width: double.infinity,
+                  height: 86,
+                  fit: BoxFit.cover,
                 ),
               ),
             ],
-          ),
-          body: ValueListenableBuilder<int>(
-            valueListenable: _cartRevision,
-            builder: (_, __, ___) => ProductsPage(
-              catalog: widget.catalog,
-              cartQtyByName: _cartQtyByName,
-              onAdd: (p) => addToCart(p),
-              onRemove: (p) => changeProductQty(p, -1),
-              onOpen: openProduct,
-              favorites: widget.favorites,
-              onToggleFavorite: widget.onToggleFavorite,
-              categoryFilter: _categoryFilter,
-            ),
           ),
         ),
       ),
