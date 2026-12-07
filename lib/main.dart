@@ -1244,21 +1244,16 @@ class _ShopHomeState extends State<ShopHome> {
   }
 
   void _openDeliverySetup() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (_) => DeliverySetupSheet(
-        customerName: widget.customerName,
-        customerPhone: widget.customerPhone,
-        address: widget.address,
-        selectedSlot: widget.selectedSlot,
-        slots: widget.catalog.deliverySlots,
-        onSave: widget.onSaveDelivery,
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => DeliverySetupSheet(
+          customerName: widget.customerName,
+          customerPhone: widget.customerPhone,
+          address: widget.address,
+          selectedSlot: widget.selectedSlot,
+          slots: widget.catalog.deliverySlots,
+          onSave: widget.onSaveDelivery,
+        ),
       ),
     );
   }
