@@ -2466,43 +2466,148 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _showThemePicker() {
+    final options = [
+      (
+        ThemeMode.light,
+        'مظهر فاتح',
+        'مظهر فاتح مع ألوان مريحة للعين',
+        Icons.light_mode_rounded,
+      ),
+      (
+        ThemeMode.dark,
+        'مظهر داكن',
+        'راحة أكبر في الإضاءة المنخفضة',
+        Icons.dark_mode_rounded,
+      ),
+      (
+        ThemeMode.system,
+        'حسب النظام',
+        'يتبع إعدادات النظام تلقائياً',
+        Icons.brightness_auto_rounded,
+      ),
+    ];
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  'مظهر التطبيق',
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) {
+        final cs = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 2, 18, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'اختر المظهر المناسب لك',
+                  textAlign: TextAlign.right,
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
                 ),
-              ),
-              const SizedBox(height: 10),
-              for (final item in [
-                (ThemeMode.light, 'فاتح', Icons.light_mode_rounded),
-                (ThemeMode.dark, 'داكن', Icons.dark_mode_rounded),
-                (ThemeMode.system, 'حسب الجهاز', Icons.brightness_auto_rounded),
-              ])
-                ListTile(
-                  leading: Icon(item.$3, color: brandRed),
-                  title: Text(item.$2),
-                  trailing: widget.theme == item.$1
-                      ? const Icon(Icons.check_circle, color: brandRed)
-                      : null,
-                  onTap: () {
-                    widget.onThemeChanged(item.$1);
-                    Navigator.pop(context);
-                  },
+                const SizedBox(height: 4),
+                Text(
+                  'يمكنك تغييره في أي وقت من الإعدادات',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: cs.onSurfaceVariant,
+                  ),
                 ),
-            ],
+                const SizedBox(height: 14),
+                for (final item in options)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () {
+                        widget.onThemeChanged(item.$1);
+                        Navigator.pop(sheetContext);
+                      },
+                      child: Builder(
+                        builder: (context) {
+                          final selected = widget.theme == item.$1;
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 13),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? cs.primary.withValues(alpha: .07)
+                                  : cs.surface,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: selected
+                                    ? cs.primary
+                                    : cs.outlineVariant,
+                                width: selected ? 1.6 : 1,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: selected
+                                        ? cs.primary
+                                        : cs.primary.withValues(alpha: .09),
+                                  ),
+                                  child: Icon(
+                                    item.$4,
+                                    size: 22,
+                                    color: selected
+                                        ? cs.onPrimary
+                                        : cs.primary,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.$2,
+                                        style: const TextStyle(
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        item.$3,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: cs.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Icon(
+                                  selected
+                                      ? Icons.check_circle_rounded
+                                      : Icons.radio_button_unchecked,
+                                  size: 22,
+                                  color: selected ? cs.primary : cs.outline,
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
