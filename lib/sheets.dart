@@ -1736,7 +1736,7 @@ class _CartSheetState extends State<CartSheet> {
                 children: [
                   Icon(Icons.star_rounded, color: gold, size: 17),
                   const SizedBox(width: 5),
-                  Text('بيانات التوصيل وميعاد المندوب',
+                  Text('بيانات التوصيل',
                       style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w900,
