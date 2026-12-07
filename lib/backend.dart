@@ -144,11 +144,11 @@ class BasitBackend {
       throw const AuthException('authentication_required');
     }
     final result = await client.rpc(
-      'place_order',
+      'place_order_v2',
       params: {
         'p_branch_id': _branchId,
-        'p_delivery_zone_id': zoneId,
-        'p_delivery_slot_id': slotId,
+        'p_delivery_zone_id': zoneId.isEmpty ? null : zoneId,
+        'p_delivery_slot_id': slotId.isEmpty ? null : slotId,
         'p_address': address,
         'p_payment_method': 'cash_on_delivery',
         'p_note': note,
@@ -196,6 +196,196 @@ class BasitBackend {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Coupons and delivery configuration for the checkout (zones, slot
+  /// options, fees, opening hours). Read straight from the tables the admin
+  /// app writes so every save reaches customers within one refresh, with the
+  /// public catalog RPC as a fallback for older deployments.
+  static Future<Map<String, dynamic>> storeExtras() async {
+    final empty = <String, dynamic>{
+      'coupons': const <dynamic>[],
+      'deliveryZones': const <dynamic>[],
+      'deliveryOptions': const <dynamic>[],
+      'deliverySlots': const <dynamic>[],
+      'deliveryTime': null,
+      'deliveryFee': null,
+      'freeDeliveryAbove': null,
+    };
+    if (!isConfigured) return empty;
+
+    List<dynamic> coupons = const [];
+    List<dynamic> zones = const [];
+    List<dynamic> options = const [];
+    num? deliveryFee;
+    num? freeDeliveryAbove;
+    String? deliveryTime;
+    var direct = false;
+
+    try {
+      final couponRows = await client
+          .from('coupons')
+          .select('code, discount_percent, minimum_subtotal, is_active')
+          .eq('branch_id', _branchId)
+          .eq('is_active', true);
+      coupons = (couponRows as List<dynamic>)
+          .map((row) => {
+                'code': (row as Map)['code'],
+                'discountPercent': row['discount_percent'],
+                'minimumSubtotal': row['minimum_subtotal'],
+                'label': row['code'],
+              })
+          .toList(growable: false);
+
+      final zoneRows = await client
+          .from('delivery_zones')
+          .select('id, name, delivery_fee, minimum_order')
+          .eq('branch_id', _branchId)
+          .eq('is_active', true);
+      zones = (zoneRows as List<dynamic>)
+          .map((row) => {
+                'id': (row as Map)['id'],
+                'name': row['name'],
+                'fee': row['delivery_fee'],
+                'minimumOrder': row['minimum_order'],
+              })
+          .toList(growable: false);
+
+      final now = DateTime.now().toUtc().toIso8601String();
+      final slotRows = await client
+          .from('delivery_slots')
+          .select('id, zone_id, starts_at, ends_at')
+          .eq('branch_id', _branchId)
+          .eq('is_active', true)
+          .gt('ends_at', now)
+          .order('starts_at', ascending: true)
+          .limit(30);
+      options = (slotRows as List<dynamic>)
+          .map((row) {
+            final map = Map<String, dynamic>.from(row as Map);
+            final id = (map['id'] ?? '').toString();
+            final zoneId = (map['zone_id'] ?? '').toString();
+            final label = slotLabel(map['starts_at'], map['ends_at']);
+            if (id.isEmpty || label.isEmpty) return null;
+            return <String, dynamic>{
+              'id': id,
+              'zoneId': zoneId,
+              'label': label,
+            };
+          })
+          .whereType<Map<String, dynamic>>()
+          .toList(growable: false);
+
+      try {
+        final settings = await client
+            .from('store_settings')
+            .select(
+                'delivery_fee, free_delivery_above, delivery_time, delivery_slots')
+            .eq('branch_id', _branchId)
+            .maybeSingle();
+        if (settings != null) {
+          final row = settings as Map;
+          deliveryFee = row['delivery_fee'] as num?;
+          freeDeliveryAbove = row['free_delivery_above'] as num?;
+          deliveryTime = row['delivery_time']?.toString();
+          final savedSlots = row['delivery_slots'];
+          if (savedSlots is List && savedSlots.isNotEmpty) {
+            options = [
+              ...options,
+              for (final slot in savedSlots)
+                if (slot.toString().trim().isNotEmpty)
+                  <String, dynamic>{
+                    'id': '',
+                    'zoneId': zones.isNotEmpty
+                        ? ((zones.first as Map)['id'] ?? '').toString()
+                        : '',
+                    'label': slot.toString().trim(),
+                  },
+            ];
+          }
+        }
+      } catch (_) {
+        // Older projects may not have the delivery columns yet.
+      }
+
+      if (deliveryFee == null && zones.isNotEmpty) {
+        deliveryFee = (zones.first as Map)['fee'] as num?;
+      }
+      direct = true;
+    } catch (_) {
+      direct = false;
+    }
+
+    if (!direct) {
+      try {
+        final rpc = await client.rpc(
+          'get_public_catalog',
+          params: {'p_branch_id': _branchId},
+        );
+        if (rpc is Map) {
+          final live = Map<String, dynamic>.from(rpc);
+          return {
+            'coupons': live['coupons'] as List<dynamic>? ?? const [],
+            'deliveryZones':
+                live['deliveryZones'] as List<dynamic>? ?? const [],
+            'deliveryOptions':
+                live['deliveryOptions'] as List<dynamic>? ?? const [],
+            'deliverySlots':
+                live['deliverySlots'] as List<dynamic>? ?? const [],
+            'deliveryTime': live['deliveryTime'],
+            'deliveryFee': live['deliveryFee'],
+            'freeDeliveryAbove': live['freeDeliveryAbove'],
+          };
+        }
+      } catch (_) {}
+      return empty;
+    }
+
+    return {
+      'coupons': coupons,
+      'deliveryZones': zones,
+      'deliveryOptions': options,
+      'deliverySlots': const <dynamic>[],
+      'deliveryTime': deliveryTime,
+      'deliveryFee': deliveryFee,
+      'freeDeliveryAbove': freeDeliveryAbove,
+    };
+  }
+
+  /// Human label for a delivery window, e.g. "اليوم ٢:٠٠ م - ٤:٠٠ م".
+  static String slotLabel(Object? startsAt, Object? endsAt) {
+    final start = DateTime.tryParse((startsAt ?? '').toString())?.toLocal();
+    if (start == null) return '';
+    final end = DateTime.tryParse((endsAt ?? '').toString())?.toLocal();
+    final now = DateTime.now();
+    final tomorrow = now.add(const Duration(days: 1));
+    final day = (start.year == now.year &&
+            start.month == now.month &&
+            start.day == now.day)
+        ? 'اليوم'
+        : (start.year == tomorrow.year &&
+                start.month == tomorrow.month &&
+                start.day == tomorrow.day)
+            ? 'غداً'
+            : '${start.day}/${start.month}';
+    String clock(DateTime d) {
+      final hour = d.hour % 12 == 0 ? 12 : d.hour % 12;
+      final minute = d.minute.toString().padLeft(2, '0');
+      return '$hour:$minute ${d.hour < 12 ? 'ص' : 'م'}';
+    }
+
+    return end == null ? '$day ${clock(start)}' : '$day ${clock(start)} - ${clock(end)}';
+  }
+
+  /// The signed-in customer's server orders, newest first, with their items.
+  static Future<List<Map<String, dynamic>>> myOrders() async {
+    if (!isConfigured) return const [];
+    final user = client.auth.currentUser;
+    if (user == null) return const [];
+    final result = await client.rpc('my_orders');
+    return (result as List<dynamic>)
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList(growable: false);
   }
 
   static Future<List<Map<String, dynamic>>> notifications() async {
@@ -250,8 +440,7 @@ class BasitBackend {
       'customer_phone': (meta['contact_phone'] ?? user.phone ?? '').toString(),
       'sender': 'customer',
       'body': body,
-      if (imagePath != null && imagePath.isNotEmpty)
-        'image_path': imagePath,
+      if (imagePath != null && imagePath.isNotEmpty) 'image_path': imagePath,
     });
   }
 

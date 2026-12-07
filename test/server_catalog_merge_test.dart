@@ -233,4 +233,52 @@ void main() {
     expect(catalog.products.single.unit, 'قطعة');
     expect(catalog.appName, 'ابو سته');
   });
+
+  test('server coupons and delivery config reach the checkout', () {
+    final merged = mergeServerCatalog(
+      base: const {},
+      coupons: [
+        {'code': 'HOME20', 'discountPercent': 20, 'label': 'خصم البيت'},
+      ],
+      deliveryZones: [
+        {
+          'id': 'z1',
+          'name': 'الميدوب وأسيوط',
+          'fee': 35,
+          'minimumOrder': 150,
+        },
+      ],
+      deliveryOptions: [
+        {'id': 's1', 'zoneId': 'z1', 'label': 'اليوم ٢:٠٠ م - ٤:٠٠ م'},
+      ],
+      deliveryFee: 35,
+      freeDeliveryAbove: 400,
+    );
+    final catalog = ShopCatalog.fromJson(merged);
+    expect(catalog.coupons.single.code, 'HOME20');
+    expect(catalog.coupons.single.discountPercent, 20);
+    expect(catalog.deliveryZones.single.fee, 35);
+    expect(catalog.deliveryOptions.single.zoneId, 'z1');
+    expect(catalog.deliveryFee, 35);
+    expect(catalog.freeDeliveryAbove, 400);
+  });
+
+  test('server order rows map to tracking records', () {
+    final record = OrderRecord.fromServerRow({
+      'id': 'ord-1',
+      'status': 'out_for_delivery',
+      'total': 260,
+      'subtotal': 225,
+      'discount': 20,
+      'deliveryFee': 35,
+      'createdAt': '2026-12-06T12:00:00Z',
+      'items': [
+        {'name': 'دجاجة كاملة', 'qty': 2, 'price': 105},
+      ],
+    });
+    expect(record.step, 2);
+    expect(record.statusLabel, 'المندوب في الطريق');
+    expect(record.total, 260);
+    expect(record.items.single.name, 'دجاجة كاملة');
+  });
 }

@@ -920,28 +920,36 @@ class _CartSheetState extends State<CartSheet> {
     );
 
     String? serverOrderId;
-    if (widget.catalog.deliveryZones.isEmpty ||
-        widget.catalog.deliveryOptions.isEmpty) {
+    if (widget.catalog.deliveryZones.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
             content: Text('إعداد مناطق التوصيل غير مكتمل. لم يتم إرسال الطلب')),
       );
       return;
     }
-    if (widget.catalog.deliveryZones.isNotEmpty &&
-        widget.catalog.deliveryOptions.isNotEmpty) {
+    if (widget.catalog.deliveryZones.isNotEmpty) {
       final zone = widget.catalog.deliveryZones.first;
       DeliveryOption? selectedOption;
-      for (final option in widget.catalog.deliveryOptions) {
-        if (option.label == slot) {
-          selectedOption = option;
-          break;
+      if (!_isCustomSlot) {
+        for (final option in widget.catalog.deliveryOptions) {
+          if (option.label == slot) {
+            selectedOption = option;
+            break;
+          }
         }
       }
-      selectedOption ??= widget.catalog.deliveryOptions.firstWhere(
-        (option) => option.zoneId == zone.id,
-        orElse: () => widget.catalog.deliveryOptions.first,
-      );
+      selectedOption ??= _isCustomSlot
+          // A time typed by the customer is kept in the note; no published
+          // window is booked on their behalf.
+          ? DeliveryOption(id: '', zoneId: zone.id, label: slot)
+          : widget.catalog.deliveryOptions.firstWhere(
+              (option) => option.zoneId == zone.id,
+              orElse: () => widget.catalog.deliveryOptions.isNotEmpty
+                  ? widget.catalog.deliveryOptions.first
+                  // No slot windows published yet: the server assigns the
+                  // nearest slot for this zone when the option id is empty.
+                  : DeliveryOption(id: '', zoneId: zone.id, label: slot),
+            );
       if (selectedOption.zoneId.isNotEmpty) {
         final items = widget.lines.map((line) {
           final unitWeight =
@@ -958,13 +966,19 @@ class _CartSheetState extends State<CartSheet> {
             slotId: selectedOption.id,
             address: {
               'name': _name.text.trim(),
+              'recipientName': _name.text.trim(),
               'phone': _phone.text.trim(),
               'line': _address.text.trim(),
+              'address': _address.text.trim(),
               'city': 'أسيوط',
             },
             items: items,
             couponCode: _appliedCoupon?.code ?? '',
-            note: _note.text.trim(),
+            // When no bookable window is published, keep the customer's
+            // chosen time in the order note so the store still sees it.
+            note: selectedOption.id.isEmpty && slot.isNotEmpty
+                ? '${_note.text.trim()} | ميعاد التوصيل: $slot'.trim()
+                : _note.text.trim(),
           );
           if (!isConfirmedServerOrder(serverOrderId)) {
             throw StateError('server_order_not_confirmed');

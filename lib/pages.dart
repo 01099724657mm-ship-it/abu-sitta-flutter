@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -640,11 +641,25 @@ class _OfferCard extends StatelessWidget {
       child: Icon(Icons.restaurant_menu,
           size: 34, color: brandRed.withValues(alpha: .7)),
     );
-    final Widget photo = offer.image.startsWith('http')
-        ? Image.network(offer.image,
-            fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback)
-        : Image.asset(offer.image,
-            fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback);
+    final image = offer.image.trim();
+    Widget photo;
+    if (image.startsWith('data:image')) {
+      try {
+        photo = Image.memory(
+          Uint8List.fromList(base64Decode(image.split(',').last)),
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => fallback,
+        );
+      } catch (_) {
+        photo = fallback;
+      }
+    } else if (image.startsWith('http')) {
+      photo = Image.network(image,
+          fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback);
+    } else {
+      photo = Image.asset(image,
+          fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback);
+    }
 
     return Container(
       height: 172,
@@ -1702,7 +1717,7 @@ class _ProductsPageState extends State<ProductsPage> {
 /* Orders                                                              */
 /* ------------------------------------------------------------------ */
 
-class OrdersPage extends StatelessWidget {
+class OrdersPage extends StatefulWidget {
   final List<OrderRecord> orders;
   final String shopName;
   final String shopPhone;
@@ -1734,6 +1749,46 @@ class OrdersPage extends StatelessWidget {
     required this.unreadAnnouncements,
   });
 
+  @override
+  State<OrdersPage> createState() => _OrdersPageState();
+}
+
+class _OrdersPageState extends State<OrdersPage> {
+  List<OrderRecord> _serverOrders = const [];
+  bool _fetching = true;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_fetchServerOrders());
+  }
+
+  Future<void> _fetchServerOrders() async {
+    try {
+      final rows = await BasitBackend.myOrders();
+      if (!mounted) return;
+      setState(() {
+        _serverOrders = rows
+            .where((row) => (row['id'] ?? '').toString().isNotEmpty)
+            .map(OrderRecord.fromServerRow)
+            .toList(growable: false);
+        _fetching = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _fetching = false);
+    }
+  }
+
+  /// Server orders first (they carry live tracking), then any local-only
+  /// records that have not been confirmed by the server yet.
+  List<OrderRecord> get _mergedOrders {
+    final serverIds = _serverOrders.map((o) => o.id).toSet();
+    return [
+      ..._serverOrders,
+      ...widget.orders.where((o) => !serverIds.contains(o.id)),
+    ];
+  }
+
   Future<void> _confirmClear(BuildContext context) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -1753,14 +1808,14 @@ class OrdersPage extends StatelessWidget {
         ),
       ),
     );
-    if (ok == true) onClear();
+    if (ok == true) widget.onClear();
   }
 
   void _sendOrderWhatsapp(BuildContext context, OrderRecord o) {
-    final digits = shopPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    final digits = widget.shopPhone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isEmpty) return;
-    final b =
-        StringBuffer('السلام عليكم، بخصوص طلبي في $shopName (${o.id}):\n');
+    final b = StringBuffer(
+        'السلام عليكم، بخصوص طلبي في ${widget.shopName} (${o.id}):\n');
     for (final i in o.items) {
       b.writeln('• ${i.name} × ${i.qty} = ${i.qty * i.price} ج.م');
     }
@@ -1778,6 +1833,7 @@ class OrdersPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final orders = _mergedOrders;
 
     return Stack(
       children: [
@@ -1798,216 +1854,223 @@ class OrdersPage extends StatelessWidget {
               ),
             ),
           ),
-        ListView(
-          padding: const EdgeInsets.only(bottom: 150),
-          children: [
-            _StoreTopBar(
-              catalog: catalog,
-              theme: theme,
-              onThemeChanged: onThemeChanged,
-              onNotifications: onOpenNotifications,
-              onCart: onOpenCart,
-              cartCount: cartCount,
-              unread: unreadAnnouncements,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 20, 18),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.centerRight,
-                        end: Alignment.centerLeft,
-                        colors: [Color(0xFFC00A10), Color(0xFF7C0306)],
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: [
-                        BoxShadow(
-                          color: brandRed.withValues(alpha: .28),
-                          blurRadius: 18,
-                          offset: const Offset(0, 8),
+        RefreshIndicator(
+          onRefresh: _fetchServerOrders,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 150),
+            children: [
+              _StoreTopBar(
+                catalog: widget.catalog,
+                theme: widget.theme,
+                onThemeChanged: widget.onThemeChanged,
+                onNotifications: widget.onOpenNotifications,
+                onCart: widget.onOpenCart,
+                cartCount: widget.cartCount,
+                unread: widget.unreadAnnouncements,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 20, 18),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.centerRight,
+                          end: Alignment.centerLeft,
+                          colors: [Color(0xFFC00A10), Color(0xFF7C0306)],
                         ),
-                      ],
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: [
+                          BoxShadow(
+                            color: brandRed.withValues(alpha: .28),
+                            blurRadius: 18,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'طلباتي والتوصيل',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _fetching
+                                      ? 'جاري تحديث حالة الطلبات...'
+                                      : _serverOrders.isNotEmpty
+                                          ? '${orders.length} طلب · الحالة محدّثة لحظياً من المتجر'
+                                          : '${orders.length} طلب محفوظ على جهازك',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: .85),
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.assignment_outlined,
+                            color: Colors.white,
+                            size: 46,
+                          ),
+                          if (orders.isNotEmpty) ...[
+                            const SizedBox(width: 2),
+                            IconButton(
+                              tooltip: 'تفريغ السجل',
+                              onPressed: () => _confirmClear(context),
+                              icon: Icon(
+                                Icons.delete_outline,
+                                color: Colors.white.withValues(alpha: .85),
+                                size: 21,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
+                    const SizedBox(height: 18),
+                    if (orders.isEmpty)
+                      _EmptyOrders(onBrowse: widget.onBrowse)
+                    else
+                      ...orders.map(
+                        (o) => Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(15),
+                          decoration: BoxDecoration(
+                            color: cs.surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                                color: cs.outlineVariant.withValues(alpha: .7)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black
+                                    .withValues(alpha: dark ? .2 : .04),
+                                blurRadius: 14,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'طلباتي والتوصيل',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 21,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${orders.length} طلب محفوظ على جهازك',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: .85),
-                                  fontSize: 11.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.assignment_outlined,
-                          color: Colors.white,
-                          size: 46,
-                        ),
-                        if (orders.isNotEmpty) ...[
-                          const SizedBox(width: 2),
-                          IconButton(
-                            tooltip: 'تفريغ السجل',
-                            onPressed: () => _confirmClear(context),
-                            icon: Icon(
-                              Icons.delete_outline,
-                              color: Colors.white.withValues(alpha: .85),
-                              size: 21,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  if (orders.isEmpty)
-                    _EmptyOrders(onBrowse: onBrowse)
-                  else
-                    ...orders.map(
-                      (o) => Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(15),
-                        decoration: BoxDecoration(
-                          color: cs.surface,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                              color: cs.outlineVariant.withValues(alpha: .7)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black
-                                  .withValues(alpha: dark ? .2 : .04),
-                              blurRadius: 14,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Text(
-                                  o.id,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 15,
-                                    color: cs.onSurface,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 9, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: o.step >= 3
-                                        ? successGreen.withValues(alpha: .15)
-                                        : brandGold.withValues(alpha: .18),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    o.statusLabel,
+                              Row(
+                                children: [
+                                  Text(
+                                    o.id,
                                     style: TextStyle(
-                                      fontSize: 10,
-                                      color: o.step >= 3
-                                          ? successGreen
-                                          : cs.onSurface,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
+                                      color: cs.onSurface,
                                     ),
                                   ),
-                                ),
-                                const Spacer(),
-                                Text(
-                                  '${o.total} ج.م',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 16,
-                                    color: brandRed,
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 9, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: o.step >= 3
+                                          ? successGreen.withValues(alpha: .15)
+                                          : brandGold.withValues(alpha: .18),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      o.statusLabel,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: o.step >= 3
+                                            ? successGreen
+                                            : cs.onSurface,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              '${o.date} · ميعاد المندوب: ${o.deliverySlot}',
-                              style: TextStyle(
-                                  fontSize: 11, color: cs.onSurfaceVariant),
-                            ),
-                            if (o.address.isNotEmpty) ...[
-                              const SizedBox(height: 3),
+                                  const Spacer(),
+                                  Text(
+                                    '${o.total} ج.م',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 16,
+                                      color: brandRed,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
                               Text(
-                                'العنوان: ${o.address}',
+                                '${o.date} · ميعاد المندوب: ${o.deliverySlot}',
                                 style: TextStyle(
                                     fontSize: 11, color: cs.onSurfaceVariant),
                               ),
-                            ],
-                            const SizedBox(height: 10),
-                            _OrderProgressBar(step: o.step),
-                            const SizedBox(height: 10),
-                            Text(
-                              o.items
-                                  .map((i) => '${i.name} × ${i.qty}')
-                                  .join(' · '),
-                              style:
-                                  TextStyle(fontSize: 12, color: cs.onSurface),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                if (o.step < 3)
-                                  Text(
-                                    'الحالة تُحدّث من المتجر',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: cs.onSurfaceVariant,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                const Spacer(),
-                                OutlinedButton.icon(
-                                  onPressed: () =>
-                                      _sendOrderWhatsapp(context, o),
-                                  icon: const Icon(Icons.chat_bubble_outline,
-                                      size: 15),
-                                  label: const Text('واتساب',
-                                      style: TextStyle(fontSize: 11)),
-                                ),
-                                const SizedBox(width: 8),
-                                FilledButton.icon(
-                                  onPressed: () => onReorder(o),
-                                  icon: const Icon(Icons.replay, size: 15),
-                                  label: const Text('إعادة الطلب',
-                                      style: TextStyle(fontSize: 11)),
+                              if (o.address.isNotEmpty) ...[
+                                const SizedBox(height: 3),
+                                Text(
+                                  'العنوان: ${o.address}',
+                                  style: TextStyle(
+                                      fontSize: 11, color: cs.onSurfaceVariant),
                                 ),
                               ],
-                            ),
-                          ],
+                              const SizedBox(height: 10),
+                              _OrderProgressBar(step: o.step),
+                              const SizedBox(height: 10),
+                              Text(
+                                o.items
+                                    .map((i) => '${i.name} × ${i.qty}')
+                                    .join(' · '),
+                                style: TextStyle(
+                                    fontSize: 12, color: cs.onSurface),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  if (o.step < 3)
+                                    Text(
+                                      'الحالة تُحدّث من المتجر',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: cs.onSurfaceVariant,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  const Spacer(),
+                                  OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _sendOrderWhatsapp(context, o),
+                                    icon: const Icon(Icons.chat_bubble_outline,
+                                        size: 15),
+                                    label: const Text('واتساب',
+                                        style: TextStyle(fontSize: 11)),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  FilledButton.icon(
+                                    onPressed: () => widget.onReorder(o),
+                                    icon: const Icon(Icons.replay, size: 15),
+                                    label: const Text('إعادة الطلب',
+                                        style: TextStyle(fontSize: 11)),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -3029,8 +3092,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _showWorkWithUs(BuildContext context) {
-    final digits =
-        widget.catalog.phone.replaceAll(RegExp(r'[^0-9]'), '');
+    final digits = widget.catalog.phone.replaceAll(RegExp(r'[^0-9]'), '');
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (sheetContext) => _WorkWithUsPage(
@@ -3084,8 +3146,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
     ),
   ];
 
-  static const _ackText =
-      'مرحبًا بك في أبو سته 🌟\n\n'
+  static const _ackText = 'مرحبًا بك في أبو سته 🌟\n\n'
       'شكرًا لتواصلك معنا.\n'
       'لقد استلمنا رسالتك بنجاح، ويعمل فريق خدمة العملاء على مراجعتها، '
       'وسيتم الرد عليك في أقرب وقت ممكن.\n\n'
@@ -3094,7 +3155,6 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
 
   Timer? _chatPoll;
   final Set<String> _seenServerIds = {};
-  int _serverOnlyBubbles = 0;
 
   @override
   void initState() {
@@ -3127,14 +3187,15 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
         final body = (row['body'] ?? '').toString();
         final imagePath = (row['image_path'] ?? '').toString();
         // A customer bubble the user already sees locally (optimistic echo).
-        if (mine &&
-            _messages.any((m) => m.fromUser && m.text == body)) {
+        if (mine && _messages.any((m) => m.fromUser && m.text == body)) {
           _seenServerIds.add(id);
           continue;
         }
         _seenServerIds.add(id);
         fresh.add(_AssistantMessage(
-          mine ? body : 'رد خدمة العملاء 📩\n\n$body\n\nفريق خدمة عملاء أبو سته',
+          mine
+              ? body
+              : 'رد خدمة العملاء 📩\n\n$body\n\nفريق خدمة عملاء أبو سته',
           fromUser: mine,
           imagePath: imagePath.isNotEmpty ? imagePath : null,
           isNetworkImage: imagePath.startsWith('http'),
@@ -3222,7 +3283,8 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
       var sentToStaff = false;
       try {
         final url = await BasitBackend.uploadSupportImage(picked.path);
-        await BasitBackend.sendSupportMessage(body: 'أرسلت صورة', imagePath: url);
+        await BasitBackend.sendSupportMessage(
+            body: 'أرسلت صورة', imagePath: url);
         sentToStaff = true;
       } catch (_) {
         sentToStaff = false;
@@ -3508,8 +3570,8 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
                     ),
                     child: Transform.flip(
                       flipX: true,
-                      child:
-                          const Icon(Icons.send_rounded, color: Colors.white, size: 22),
+                      child: const Icon(Icons.send_rounded,
+                          color: Colors.white, size: 22),
                     ),
                   ),
                 ),
@@ -3663,8 +3725,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.send_rounded,
-                                size: 14, color: brandRed),
+                            Icon(Icons.send_rounded, size: 14, color: brandRed),
                             SizedBox(width: 5),
                             Text(
                               'إرسال الصورة للموظف',
@@ -3779,7 +3840,9 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
   }
 
   String get _message {
-    final parts = <String>['السلام عليكم — أنا عايز أشتغل مندوب توصيل في أبو ستة.'];
+    final parts = <String>[
+      'السلام عليكم — أنا عايز أشتغل مندوب توصيل في أبو ستة.'
+    ];
     final name = _name.text.trim();
     final phone = _phone.text.trim();
     final age = _age.text.trim();
@@ -3832,7 +3895,8 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر الإرسال. تأكد من النت وحاول تاني.')),
+          const SnackBar(
+              content: Text('تعذر الإرسال. تأكد من النت وحاول تاني.')),
         );
       }
     } finally {
@@ -3970,36 +4034,36 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
           textDirection: TextDirection.rtl,
           children: [
             side(leadingPin: true),
-        const SizedBox(width: 10),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 10),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFE8432F), Color(0xFFC01A0F)],
-            ),
-            borderRadius: BorderRadius.circular(99),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFD6231C).withValues(alpha: .35),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 10),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFE8432F), Color(0xFFC01A0F)],
+                ),
+                borderRadius: BorderRadius.circular(99),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFD6231C).withValues(alpha: .35),
+                    blurRadius: 14,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: const Text(
-            'انضم إلى فريق أبو ستة',
-            textDirection: TextDirection.rtl,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 14.5,
-              fontWeight: FontWeight.w900,
+              child: const Text(
+                'انضم إلى فريق أبو ستة',
+                textDirection: TextDirection.rtl,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
             ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        side(leadingPin: false),
+            const SizedBox(width: 10),
+            side(leadingPin: false),
           ],
         ),
       ),
@@ -4044,7 +4108,8 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
             const SizedBox(width: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
-              child: Image.asset(flagAsset, width: 26, height: 18, fit: BoxFit.cover),
+              child: Image.asset(flagAsset,
+                  width: 26, height: 18, fit: BoxFit.cover),
             ),
           ],
           const SizedBox(width: 12),
@@ -4213,21 +4278,21 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
                     ),
                   ),
                 ] else ...[
-                Transform.flip(
-                  flipX: true,
-                  child: const Icon(Icons.send_rounded,
-                      color: Colors.white, size: 20),
-                ),
-                const SizedBox(width: 10),
-                const Text(
-                  'إرسال',
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w900,
+                  Transform.flip(
+                    flipX: true,
+                    child: const Icon(Icons.send_rounded,
+                        color: Colors.white, size: 20),
                   ),
-                ),
+                  const SizedBox(width: 10),
+                  const Text(
+                    'إرسال',
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                 ],
               ],
             ),

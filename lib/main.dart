@@ -56,6 +56,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
   String? _authError;
   int _unreadAnnouncements = 0;
   Timer? _announcementTimer;
+  Timer? _supportReplyTimer;
   StreamSubscription<AuthState>? _authSubscription;
   final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
@@ -162,6 +163,78 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
     }
     _announcementTimer = Timer.periodic(
         const Duration(minutes: 1), (_) => _syncCatalog(silent: true));
+    _supportReplyTimer = Timer.periodic(
+        const Duration(seconds: 20), (_) => _pollSupportReplies());
+    unawaited(_pollSupportReplies());
+  }
+
+  /// Shows a system notification for every unseen store notification
+  /// (admin chat replies, order updates) so the customer never has to open
+  /// the chat to discover an answer.
+  Future<void> _pollSupportReplies() async {
+    if (!BasitBackend.isConfigured ||
+        BasitBackend.client.auth.currentUser == null) {
+      return;
+    }
+    try {
+      final rows = await BasitBackend.notifications();
+      final seen =
+          (widget.prefs.getStringList('seenNotifications') ?? []).toSet();
+      var changed = false;
+      Future<void> notify(String id, String title, String body) async {
+        if (id.isEmpty || !seen.add(id)) return;
+        changed = true;
+        await _notifications.show(
+          id.hashCode,
+          title.isEmpty ? 'رد جديد من ${_catalog.appName}' : title,
+          body.isEmpty ? 'افتح التطبيق لقراءة الرسالة' : body,
+          const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'abu_sitta_support',
+              'ردود خدمة العملاء',
+              channelDescription:
+                  'ردود فريق خدمة عملاء أبو سته وتحديثات الطلبات',
+              importance: Importance.max,
+              priority: Priority.high,
+            ),
+          ),
+        );
+      }
+
+      for (final row in rows) {
+        await notify(
+          (row['id'] ?? '').toString(),
+          (row['title'] ?? '').toString().trim(),
+          (row['body'] ?? '').toString().trim(),
+        );
+      }
+
+      // Fallback: admin chat replies land in chat_messages even when the
+      // notify_customer RPC is missing, so poll them too.
+      try {
+        final chat = await BasitBackend.chatHistory();
+        for (final row in chat) {
+          if ((row['sender'] ?? '').toString() != 'admin') continue;
+          final id = 'chat:${(row['id'] ?? row['created_at'] ?? '').toString()}';
+          await notify(
+            id,
+            'رد جديد من ${_catalog.appName}',
+            (row['body'] ?? '').toString().trim(),
+          );
+        }
+      } catch (_) {}
+
+      if (changed) {
+        final trimmed = seen.toList();
+        await widget.prefs.setStringList(
+            'seenNotifications',
+            trimmed.length > 100
+                ? trimmed.sublist(trimmed.length - 100)
+                : trimmed);
+      }
+    } catch (_) {
+      // Offline or signed out: try again on the next tick.
+    }
   }
 
   @override
@@ -245,6 +318,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _announcementTimer?.cancel();
+    _supportReplyTimer?.cancel();
     _authSubscription?.cancel();
     super.dispose();
   }
@@ -361,12 +435,20 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
       }
       final server = await BasitBackend.serverCatalogRows();
       if (server != null) {
+        final extras = await BasitBackend.storeExtras();
         decoded = mergeServerCatalog(
           base: decoded,
           products: server['products'] as List<dynamic>,
           offers: server['offers'] as List<dynamic>,
           announcements: server['announcements'] as List<dynamic>,
           categories: server['categories'] as List<dynamic>,
+          coupons: extras['coupons'] as List<dynamic>,
+          deliveryZones: extras['deliveryZones'] as List<dynamic>,
+          deliveryOptions: extras['deliveryOptions'] as List<dynamic>,
+          deliverySlots: extras['deliverySlots'] as List<dynamic>,
+          deliveryTime: extras['deliveryTime']?.toString(),
+          deliveryFee: extras['deliveryFee'] as num?,
+          freeDeliveryAbove: extras['freeDeliveryAbove'] as num?,
         );
         remoteLoaded = true;
       }

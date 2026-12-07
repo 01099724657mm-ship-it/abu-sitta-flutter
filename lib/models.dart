@@ -162,6 +162,13 @@ Map<String, dynamic> mergeServerCatalog({
   List<dynamic> offers = const [],
   List<dynamic> announcements = const [],
   List<dynamic> categories = const [],
+  List<dynamic> coupons = const [],
+  List<dynamic> deliveryZones = const [],
+  List<dynamic> deliveryOptions = const [],
+  List<dynamic> deliverySlots = const [],
+  String? deliveryTime,
+  num? deliveryFee,
+  num? freeDeliveryAbove,
 }) {
   final merged = Map<String, dynamic>.from(base);
 
@@ -192,7 +199,8 @@ Map<String, dynamic> mergeServerCatalog({
       'category': serverCategory.isNotEmpty
           ? serverCategory
           : (baseProduct?['category'] ?? 'أخرى').toString(),
-      'unit': _mergedUnit(row['unit']?.toString() ?? '', baseProduct?['unit']?.toString()),
+      'unit': _mergedUnit(
+          row['unit']?.toString() ?? '', baseProduct?['unit']?.toString()),
       'price': (row['sale_price'] as num?)?.round() ?? 0,
       'image': image.isNotEmpty
           ? image
@@ -279,6 +287,35 @@ Map<String, dynamic> mergeServerCatalog({
   }
   if (serverCategories.isNotEmpty) {
     merged['categories'] = ['الكل', ...serverCategories.toSet()];
+  }
+
+  if (coupons.isNotEmpty) {
+    merged['coupons'] = [
+      for (final entry in coupons)
+        if (entry is Map)
+          {
+            'code': (entry['code'] ?? entry['label'] ?? '').toString(),
+            'discountPercent': entry['discountPercent'] ??
+                entry['discount_percent'] ??
+                entry['discount'] ??
+                0,
+            'label': (entry['label'] ?? entry['code'] ?? '').toString(),
+          },
+    ];
+  }
+  if (deliveryZones.isNotEmpty) merged['deliveryZones'] = deliveryZones;
+  if (deliveryOptions.isNotEmpty) merged['deliveryOptions'] = deliveryOptions;
+  final slotLabels = [
+    for (final slot in deliverySlots)
+      if (slot.toString().trim().isNotEmpty) slot.toString().trim(),
+  ];
+  if (slotLabels.isNotEmpty) merged['deliverySlots'] = slotLabels;
+  if (deliveryTime != null && deliveryTime.trim().isNotEmpty) {
+    merged['deliveryTime'] = deliveryTime.trim();
+  }
+  if (deliveryFee != null) merged['deliveryFee'] = deliveryFee.round();
+  if (freeDeliveryAbove != null) {
+    merged['freeDeliveryAbove'] = freeDeliveryAbove.round();
   }
 
   if (merged['version'] == null) merged['version'] = 99;
@@ -549,6 +586,7 @@ class OrderRecord {
   final String address;
   final String deliverySlot;
   final String note;
+  final String serverStatus; // raw status from the store server, '' if local.
   final int
       step; // 0: تم الاستلام, 1: جاري التجهيز, 2: المندوب في الطريق, 3: تم التسليم
 
@@ -565,6 +603,7 @@ class OrderRecord {
     required this.address,
     required this.deliverySlot,
     required this.note,
+    this.serverStatus = '',
     this.step = 0,
   });
 
@@ -581,8 +620,88 @@ class OrderRecord {
         address: address,
         deliverySlot: deliverySlot,
         note: note,
+        serverStatus: serverStatus,
         step: step ?? this.step,
       );
+
+  /// Human status for a raw server status code.
+  static String serverStatusLabel(String status) {
+    final s = status.toLowerCase();
+    if (s.contains('cancel') || s.contains('reject')) return 'ملغي';
+    if (s.contains('out') || s.contains('way') || s.contains('driver')) {
+      return stageLabels[2];
+    }
+    if (s.contains('deliver')) return stageLabels[3];
+    if (s.contains('prepar') ||
+        s.contains('confirm') ||
+        s.contains('process') ||
+        s.contains('accept') ||
+        s.contains('ready') ||
+        s.contains('packing')) {
+      return stageLabels[1];
+    }
+    return stageLabels[0];
+  }
+
+  static int serverStatusStep(String status) {
+    final s = status.toLowerCase();
+    if (s.contains('cancel') || s.contains('reject')) return 0;
+    if (s.contains('out') || s.contains('way') || s.contains('driver')) {
+      return 2;
+    }
+    if (s.contains('deliver')) return 3;
+    if (s.contains('prepar') ||
+        s.contains('confirm') ||
+        s.contains('process') ||
+        s.contains('accept') ||
+        s.contains('ready') ||
+        s.contains('packing')) {
+      return 1;
+    }
+    return 0;
+  }
+
+  /// Builds a record from a `my_orders()` server row.
+  factory OrderRecord.fromServerRow(Map<String, dynamic> row) {
+    final status = (row['status'] ?? '').toString();
+    final items =
+        ((row['items'] as List<dynamic>?) ?? []).whereType<Map>().map((raw) {
+      final item = Map<String, dynamic>.from(raw);
+      return OrderItem(
+        (item['name'] ?? item['product'] ?? 'منتج').toString(),
+        '',
+        ((item['qty'] ?? item['count'] ?? 1) as num).toInt(),
+        ((item['price'] ?? item['line_total'] ?? item['unit_price'] ?? 0)
+                as num)
+            .toInt(),
+        unit: (item['unit'] ?? 'كيلو').toString(),
+      );
+    }).toList();
+    final createdAt = DateTime.tryParse(
+      (row['createdAt'] ?? row['created_at'] ?? '').toString(),
+    )?.toLocal();
+    String date = '';
+    if (createdAt != null) {
+      date = '${createdAt.day}/${createdAt.month}/${createdAt.year} '
+          '${createdAt.hour}:${createdAt.minute.toString().padLeft(2, '0')}';
+    }
+    return OrderRecord(
+      id: (row['id'] ?? '').toString(),
+      date: date,
+      items: items,
+      subtotal: (row['subtotal'] as num?)?.toInt() ?? 0,
+      deliveryFee: (row['deliveryFee'] as num?)?.toInt() ?? 0,
+      discount: (row['discount'] as num?)?.toInt() ?? 0,
+      total: (row['total'] as num?)?.toInt() ?? 0,
+      customerName: '',
+      customerPhone: '',
+      address: '',
+      deliverySlot: '',
+      note: (row['note'] ?? '').toString(),
+      serverStatus: status,
+      step: OrderRecord.serverStatusStep(status),
+    );
+  }
 
   static const List<String> stageLabels = [
     'تم استلام الطلب',
@@ -591,7 +710,9 @@ class OrderRecord {
     'تم التسليم',
   ];
 
-  String get statusLabel => stageLabels[step.clamp(0, stageLabels.length - 1)];
+  String get statusLabel => serverStatus.isEmpty
+      ? stageLabels[step.clamp(0, stageLabels.length - 1)]
+      : serverStatusLabel(serverStatus);
 
   Map<String, dynamic> toJson() => {
         'id': id,
