@@ -7,6 +7,121 @@ import 'widgets.dart';
 
 bool isConfirmedServerOrder(String? id) => id != null && id.trim().isNotEmpty;
 
+Widget featureChip(
+  BuildContext context, {
+  required IconData icon,
+  required String title,
+  required String subtitle,
+  required Color gold,
+  required bool dark,
+}) {
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    decoration: BoxDecoration(
+      color: dark ? const Color(0xFF140A0A) : const Color(0xFFFFF6E3),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: gold.withValues(alpha: .9), width: 1.4),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, color: gold, size: 26),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+              if (subtitle.isNotEmpty)
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget goldBanner(
+  BuildContext context, {
+  required String text,
+  required Color gold,
+  required bool dark,
+}) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: Row(
+      children: [
+        Expanded(
+          child: Container(
+            height: 2,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(99),
+              gradient: LinearGradient(
+                colors: [
+                  gold.withValues(alpha: 0),
+                  gold.withValues(alpha: .8),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Icon(Icons.star_rounded, color: gold, size: 22),
+        const SizedBox(width: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+          decoration: BoxDecoration(
+            color:
+                dark ? const Color(0xFF170C0C) : const Color(0xFFFFF6E3),
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: gold, width: 1.6),
+          ),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w900,
+              color: gold,
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Icon(Icons.star_rounded, color: gold, size: 22),
+        Expanded(
+          child: Container(
+            height: 2,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(99),
+              gradient: LinearGradient(
+                colors: [
+                  gold.withValues(alpha: .8),
+                  gold.withValues(alpha: 0),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class ProductSheet extends StatefulWidget {
   final Product product;
   final bool isFavorite;
@@ -874,49 +989,15 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
     required String subtitle,
     required Color gold,
     required bool dark,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      decoration: BoxDecoration(
-        color: dark ? const Color(0xFF140A0A) : const Color(0xFFFFF6E3),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: gold.withValues(alpha: .9), width: 1.4),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: gold, size: 26),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                if (subtitle.isNotEmpty)
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  }) =>
+      featureChip(
+        context,
+        icon: icon,
+        title: title,
+        subtitle: subtitle,
+        gold: gold,
+        dark: dark,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -1297,6 +1378,38 @@ class _CartSheetState extends State<CartSheet> {
     super.dispose();
   }
 
+  InputDecoration _cartField(String hint,
+      {IconData? icon, required bool dark}) {
+    return InputDecoration(
+      hintText: hint,
+      prefixIcon: icon == null ? null : Icon(icon),
+      filled: true,
+      fillColor: dark ? const Color(0xFF160C0C) : creamCard,
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(28),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(28),
+        borderSide: BorderSide(
+          color: dark
+              ? const Color(0xFFE21B23)
+              : const Color(0xFFF1C7C7),
+          width: 1.3,
+        ),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(28),
+        borderSide: const BorderSide(
+          color: Color(0xFFE21B23),
+          width: 1.6,
+        ),
+      ),
+    );
+  }
+
   int get _deliveryFee {
     if (widget.lines.isEmpty) return 0;
     if (widget.catalog.freeDeliveryAbove > 0 &&
@@ -1482,6 +1595,8 @@ class _CartSheetState extends State<CartSheet> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final gold = dark ? const Color(0xFFE5B54B) : const Color(0xFFC99A34);
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     final freeAbove = widget.catalog.freeDeliveryAbove;
     final remainingForFree = (freeAbove - widget.subtotal).clamp(0, freeAbove);
@@ -1540,8 +1655,16 @@ class _CartSheetState extends State<CartSheet> {
                   decoration: BoxDecoration(
                     color: remainingForFree == 0
                         ? successGreen.withValues(alpha: .14)
-                        : brandGold.withValues(alpha: .14),
-                    borderRadius: BorderRadius.circular(12),
+                        : (dark
+                            ? const Color(0xFF170C0C)
+                            : const Color(0xFFFFF6E3)),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: remainingForFree == 0
+                          ? successGreen.withValues(alpha: .8)
+                          : gold.withValues(alpha: .9),
+                      width: 1.3,
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -1550,7 +1673,7 @@ class _CartSheetState extends State<CartSheet> {
                             ? Icons.check_circle_outline
                             : Icons.local_shipping_outlined,
                         size: 18,
-                        color: remainingForFree == 0 ? successGreen : brandGold,
+                        color: remainingForFree == 0 ? successGreen : gold,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -1576,10 +1699,15 @@ class _CartSheetState extends State<CartSheet> {
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: cs.surface,
-                      borderRadius: BorderRadius.circular(14),
+                      color:
+                          dark ? const Color(0xFF1B0F0F) : creamCard,
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                          color: cs.outlineVariant.withValues(alpha: .6)),
+                        color: dark
+                            ? const Color(0xFFE21B23).withValues(alpha: .75)
+                            : const Color(0xFFF1C7C7),
+                        width: 1.3,
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -1624,9 +1752,10 @@ class _CartSheetState extends State<CartSheet> {
                   Expanded(
                     child: TextField(
                       controller: _couponCtrl,
-                      decoration: const InputDecoration(
-                        hintText: 'كود الخصم (مثل ABO10)',
-                        prefixIcon: Icon(Icons.confirmation_number_outlined),
+                      decoration: _cartField(
+                        'كود الخصم (مثل ABO10)',
+                        icon: Icons.confirmation_number_outlined,
+                        dark: dark,
                       ),
                     ),
                   ),
@@ -1636,18 +1765,25 @@ class _CartSheetState extends State<CartSheet> {
                 ],
               ),
               const SizedBox(height: 14),
-              Text('بيانات التوصيل وميعاد المندوب',
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      color: cs.onSurface)),
+              Row(
+                children: [
+                  Icon(Icons.star_rounded, color: gold, size: 17),
+                  const SizedBox(width: 5),
+                  Text('بيانات التوصيل وميعاد المندوب',
+                      style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                          color: cs.onSurface)),
+                ],
+              ),
               const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _name,
-                      decoration: const InputDecoration(hintText: 'الاسم'),
+                      decoration:
+                          _cartField('الاسم', icon: Icons.person_outline, dark: dark),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1656,8 +1792,8 @@ class _CartSheetState extends State<CartSheet> {
                       controller: _phone,
                       keyboardType: TextInputType.phone,
                       textDirection: TextDirection.ltr,
-                      decoration:
-                          const InputDecoration(hintText: 'رقم الموبايل'),
+                      decoration: _cartField('رقم الموبايل',
+                          icon: Icons.phone_outlined, dark: dark),
                     ),
                   ),
                 ],
@@ -1665,10 +1801,10 @@ class _CartSheetState extends State<CartSheet> {
               const SizedBox(height: 8),
               TextField(
                 controller: _address,
-                decoration: const InputDecoration(
-                  hintText:
-                      'العنوان بالتفصيل في أسيوط (مثال: الميدوب، شارع ...)',
-                  prefixIcon: Icon(Icons.place_outlined),
+                decoration: _cartField(
+                  'العنوان بالتفصيل في أسيوط (مثال: الميدوب، شارع ...)',
+                  icon: Icons.place_outlined,
+                  dark: dark,
                 ),
               ),
               const SizedBox(height: 10),
@@ -1691,6 +1827,13 @@ class _CartSheetState extends State<CartSheet> {
                         _isCustomSlot = false;
                         _slot = s;
                       }),
+                      backgroundColor: dark
+                          ? const Color(0xFF140A0A)
+                          : const Color(0xFFFFF6E3),
+                      shape: StadiumBorder(
+                        side: BorderSide(
+                            color: gold.withValues(alpha: .8), width: 1.2),
+                      ),
                       selectedColor: cs.primary,
                       labelStyle: TextStyle(
                         color: selected ? cs.onPrimary : cs.onSurface,
@@ -1703,6 +1846,13 @@ class _CartSheetState extends State<CartSheet> {
                     label: const Text('ميعاد آخر'),
                     selected: _isCustomSlot,
                     onSelected: (_) => setState(() => _isCustomSlot = true),
+                    backgroundColor: dark
+                        ? const Color(0xFF140A0A)
+                        : const Color(0xFFFFF6E3),
+                    shape: StadiumBorder(
+                      side: BorderSide(
+                          color: gold.withValues(alpha: .8), width: 1.2),
+                    ),
                     selectedColor: cs.primary,
                     labelStyle: TextStyle(
                       color: _isCustomSlot ? cs.onPrimary : cs.onSurface,
@@ -1716,28 +1866,80 @@ class _CartSheetState extends State<CartSheet> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _customSlot,
-                  decoration: const InputDecoration(
-                    hintText: 'اكتب الميعاد المناسب لوصول المندوب',
-                    prefixIcon: Icon(Icons.schedule_outlined),
+                  decoration: _cartField(
+                    'اكتب الميعاد المناسب لوصول المندوب',
+                    icon: Icons.schedule_outlined,
+                    dark: dark,
                   ),
                 ),
               ],
               const SizedBox(height: 8),
               TextField(
                 controller: _note,
-                decoration: const InputDecoration(
-                  hintText: 'ملاحظة للتقطيع أو التوصيل (اختياري)',
-                  prefixIcon: Icon(Icons.edit_note_outlined),
+                decoration: _cartField(
+                  'ملاحظة للتقطيع أو التوصيل (اختياري)',
+                  icon: Icons.edit_note_outlined,
+                  dark: dark,
                 ),
+              ),
+              const SizedBox(height: 16),
+              goldBanner(context, text: 'مميزات أبو ستّه', gold: gold, dark: dark),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: featureChip(context,
+                        icon: Icons.bolt_rounded,
+                        title: 'توصيل سريع',
+                        subtitle: '',
+                        gold: gold,
+                        dark: dark),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: featureChip(context,
+                        icon: Icons.headset_mic_rounded,
+                        title: 'دعم فني',
+                        subtitle: 'على مدار الساعة',
+                        gold: gold,
+                        dark: dark),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: featureChip(context,
+                        icon: Icons.verified_user_rounded,
+                        title: 'آمن',
+                        subtitle: 'وموثوقية',
+                        gold: gold,
+                        dark: dark),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: featureChip(context,
+                        icon: Icons.card_giftcard_rounded,
+                        title: 'عروض حصرية',
+                        subtitle: 'ومفاجآت مميزة',
+                        gold: gold,
+                        dark: dark),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: cs.surface,
+                  color: dark ? const Color(0xFF1B0F0F) : creamCard,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                      color: cs.outlineVariant.withValues(alpha: .7)),
+                    color: dark
+                        ? const Color(0xFFE21B23).withValues(alpha: .75)
+                        : const Color(0xFFF1C7C7),
+                    width: 1.3,
+                  ),
                 ),
                 child: Column(
                   children: [
@@ -1776,12 +1978,46 @@ class _CartSheetState extends State<CartSheet> {
                 ),
               ),
               const SizedBox(height: 14),
-              FilledButton.icon(
-                onPressed: _confirmInApp,
-                icon: const Icon(Icons.check_circle_outline),
-                label: Text('تأكيد الطلب داخل التطبيق · $_finalTotal ج.م'),
-                style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 15)),
+              SizedBox(
+                height: 56,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(99),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFFE4141C), Color(0xFFB8080E)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color:
+                            const Color(0xFFE21B23).withValues(alpha: .45),
+                        blurRadius: 22,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                    onPressed: _confirmInApp,
+                    icon: const Icon(Icons.check_circle_outline,
+                        color: Colors.white),
+                    label: Text(
+                      'تأكيد الطلب داخل التطبيق · $_finalTotal ج.م',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ],
