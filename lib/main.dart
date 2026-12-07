@@ -1483,13 +1483,20 @@ class _AnnouncementsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final empty = announcements.isEmpty;
+
+    final pageBg = dark ? const Color(0xFF171010) : const Color(0xFFFDF1F1);
+    final cardBg = dark ? const Color(0xFF241818) : const Color(0xFFFEFDFD);
+    final wave1 =
+        dark ? const Color(0xFF2A1717) : const Color(0xFFF9DCDD);
+    final wave2 =
+        dark ? const Color(0xFF3A1E1E) : const Color(0xFFF3BFC2);
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFDF1F1),
+        backgroundColor: pageBg,
         body: Stack(
           children: [
             // soft pink wave at the bottom
@@ -1499,7 +1506,8 @@ class _AnnouncementsPage extends StatelessWidget {
                 child: SizedBox(
                   width: double.infinity,
                   height: 220,
-                  child: CustomPaint(painter: _PinkWavesPainter()),
+                  child: CustomPaint(
+                      painter: _PinkWavesPainter(wave1: wave1, wave2: wave2)),
                 ),
               ),
             ),
@@ -1554,49 +1562,13 @@ class _AnnouncementsPage extends StatelessWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(30),
                         child: Container(
-                          color: const Color(0xFFFEFDFD),
+                          color: cardBg,
                           width: double.infinity,
                           child: empty
-                              ? _EmptyState(cs: cs)
-                              : ListView.builder(
-                                  padding: const EdgeInsets.all(16),
-                                  itemCount: announcements.length,
-                                  itemBuilder: (context, i) {
-                                    final a = announcements[i];
-                                    return Card(
-                                      margin:
-                                          const EdgeInsets.only(bottom: 10),
-                                      child: ListTile(
-                                        contentPadding: const EdgeInsets
-                                            .symmetric(
-                                            horizontal: 14, vertical: 8),
-                                        leading: const CircleAvatar(
-                                          backgroundColor: softPink,
-                                          foregroundColor: brandRed,
-                                          child: Icon(Icons.campaign_outlined),
-                                        ),
-                                        title: Text(a.title,
-                                            style: const TextStyle(
-                                                fontWeight:
-                                                    FontWeight.w900)),
-                                        subtitle: Text(
-                                          [a.body, a.createdAt]
-                                              .where((v) => v.isNotEmpty)
-                                              .join('\n'),
-                                        ),
-                                        trailing:
-                                            const Icon(Icons.open_in_new_rounded),
-                                        onTap: () async {
-                                          final uri = Uri.tryParse(a.postUrl);
-                                          if (uri != null) {
-                                            await launchUrl(uri,
-                                                mode: LaunchMode
-                                                    .externalApplication);
-                                          }
-                                        },
-                                      ),
-                                    );
-                                  },
+                              ? _EmptyState(dark: dark)
+                              : _AnnouncementsList(
+                                  announcements: announcements,
+                                  dark: dark,
                                 ),
                         ),
                       ),
@@ -1612,13 +1584,162 @@ class _AnnouncementsPage extends StatelessWidget {
   }
 }
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.cs});
+String _announcementTimeLabel(String createdAt) {
+  final parsed = DateTime.tryParse(createdAt)?.toLocal();
+  if (parsed == null) return '';
+  final diff = DateTime.now().difference(parsed);
+  if (diff.inMinutes < 1) return 'الآن';
+  if (diff.inMinutes < 60) return 'منذ ${diff.inMinutes} دقيقة';
+  if (diff.inHours < 24) {
+    return diff.inHours == 1 ? 'منذ ساعة' : 'منذ ${diff.inHours} ساعات';
+  }
+  if (diff.inDays < 30) {
+    return diff.inDays == 1 ? 'منذ يوم' : 'منذ ${diff.inDays} أيام';
+  }
+  final months = [
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
+  ];
+  return '${parsed.day} ${months[parsed.month - 1]} ${parsed.year}';
+}
 
-  final ColorScheme cs;
+class _AnnouncementsList extends StatelessWidget {
+  const _AnnouncementsList({required this.announcements, required this.dark});
+
+  final List<Announcement> announcements;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
+    final titleColor = dark ? const Color(0xFFF6EFE7) : const Color(0xFF2B2B33);
+    final bodyColor = dark ? const Color(0xFFBBAFA4) : const Color(0xFF5A5A64);
+    final divider =
+        dark ? const Color(0xFF3A2A2A) : const Color(0xFFF6E4E4);
+
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+      itemCount: announcements.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, i) {
+        final a = announcements[i];
+        final time = _announcementTimeLabel(a.createdAt);
+        return Material(
+          color: dark ? const Color(0xFF2E2020) : const Color(0xFFFFF7F6),
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () async {
+              final uri = Uri.tryParse(a.postUrl);
+              if (uri != null) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+            },
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: divider),
+              ),
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                        colors: [Color(0xFFE21B23), Color(0xFFB8080E)],
+                      ),
+                    ),
+                    child: const Icon(Icons.campaign_rounded,
+                        size: 24, color: Colors.white),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          a.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            color: titleColor,
+                          ),
+                        ),
+                        if (a.body.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            a.body,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.5,
+                              color: bodyColor,
+                            ),
+                          ),
+                        ],
+                        if (time.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Icon(Icons.schedule_rounded,
+                                  size: 13,
+                                  color: bodyColor.withValues(alpha: .8)),
+                              const SizedBox(width: 4),
+                              Text(
+                                time,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: bodyColor.withValues(alpha: .8),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (a.postUrl.isNotEmpty)
+                    Icon(Icons.open_in_new_rounded,
+                        size: 18,
+                        color: bodyColor.withValues(alpha: .7)),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.dark});
+
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final titleColor = dark ? const Color(0xFFF6EFE7) : const Color(0xFF2B2B33);
+    final bodyColor = dark ? const Color(0xFFBBAFA4) : const Color(0xFF5A5A64);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
       child: Column(
@@ -1633,23 +1754,23 @@ class _EmptyState extends StatelessWidget {
             ),
           ),
           const Spacer(flex: 1),
-          const Text(
+          Text(
             'لا توجد إشعارات حالياً',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 26,
               fontWeight: FontWeight.w900,
-              color: Color(0xFF2B2B33),
+              color: titleColor,
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'ستظهر الإشعارات والعروض الجديدة هنا عند توفرها.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 16,
               height: 1.6,
-              color: Color(0xFF5A5A64),
+              color: bodyColor,
             ),
           ),
           const Spacer(flex: 3),
@@ -1718,6 +1839,11 @@ class _CurvedHeaderClipper extends CustomClipper<Path> {
 }
 
 class _PinkWavesPainter extends CustomPainter {
+  const _PinkWavesPainter({required this.wave1, required this.wave2});
+
+  final Color wave1;
+  final Color wave2;
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
@@ -1734,12 +1860,13 @@ class _PinkWavesPainter extends CustomPainter {
       canvas.drawPath(path, paint);
     }
 
-    wave(h * .55, h * .95, h * .55, const Color(0xFFF9DCDD));
-    wave(h * .75, h * .45, h * .85, const Color(0xFFF3BFC2));
+    wave(h * .55, h * .95, h * .55, wave1);
+    wave(h * .75, h * .45, h * .85, wave2);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _PinkWavesPainter oldDelegate) =>
+      oldDelegate.wave1 != wave1 || oldDelegate.wave2 != wave2;
 }
 
 /* ------------------------------------------------------------------ */
