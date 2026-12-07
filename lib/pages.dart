@@ -2292,85 +2292,138 @@ class _SettingsPageState extends State<SettingsPage> {
     var name = widget.customerName;
     var contactPhone = widget.customerPhone;
     try {
-      final details = await showDialog<(String, String)>(
+      final details = await showModalBottomSheet<(String, String)>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('البيانات الشخصية'),
-          content: Form(
-            key: formKey,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        builder: (sheetContext) {
+          final cs = Theme.of(sheetContext).colorScheme;
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+            ),
             child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextFormField(
-                    initialValue: name,
-                    textDirection: TextDirection.rtl,
-                    decoration: const InputDecoration(
-                      labelText: 'الاسم',
-                      prefixIcon: Icon(Icons.person_outline_rounded),
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: cs.outlineVariant,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
                     ),
-                    onSaved: (value) => name = value?.trim() ?? '',
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'اكتب الاسم'
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    initialValue: contactPhone,
-                    keyboardType: TextInputType.phone,
-                    textDirection: TextDirection.ltr,
-                    decoration: const InputDecoration(
-                      labelText: 'رقم للتواصل والتوصيل',
-                      prefixIcon: Icon(Icons.phone_android_rounded),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'تعديل البيانات',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                                fontSize: 20, fontWeight: FontWeight.w900),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(sheetContext),
+                          icon: Icon(Icons.close_rounded,
+                              color: cs.onSurfaceVariant),
+                        ),
+                      ],
                     ),
-                    onSaved: (value) => contactPhone = value?.trim() ?? '',
-                    validator: (value) {
-                      final phone = value?.trim() ?? '';
-                      if (phone.isNotEmpty &&
-                          !RegExp(r'^\+?[0-9\s()-]{7,20}$').hasMatch(phone)) {
-                        return 'اكتب رقم هاتف صحيحًا';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'رقم التواصل غير موثّق ويُستخدم للتوصيل فقط. لا يغيّر رقم تسجيل الدخول ولا يتجاوز التحقق.',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 12,
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      initialValue: name,
+                      textDirection: TextDirection.rtl,
+                      decoration: const InputDecoration(
+                        labelText: 'الاسم',
+                        prefixIcon: Icon(Icons.person_outline_rounded),
+                      ),
+                      onSaved: (value) => name = value?.trim() ?? '',
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                              ? 'اكتب الاسم'
+                              : null,
                     ),
-                  ),
-                  if (widget.customerEmail.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      initialValue: contactPhone,
+                      keyboardType: TextInputType.phone,
+                      textDirection: TextDirection.ltr,
+                      decoration: const InputDecoration(
+                        labelText: 'رقم الهاتف',
+                        prefixIcon: Icon(Icons.phone_android_rounded),
+                      ),
+                      onSaved: (value) => contactPhone = value?.trim() ?? '',
+                      validator: (value) {
+                        final phone = value?.trim() ?? '';
+                        if (phone.isNotEmpty &&
+                            !RegExp(r'^\+?[0-9\s()-]{7,20}$')
+                                .hasMatch(phone)) {
+                          return 'اكتب رقم هاتف صحيحًا';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      initialValue: widget.customerEmail,
+                      readOnly: true,
+                      textDirection: TextDirection.ltr,
+                      decoration: const InputDecoration(
+                        labelText: 'البريد الإلكتروني',
+                        prefixIcon: Icon(Icons.alternate_email_rounded),
+                      ),
+                    ),
                     const SizedBox(height: 10),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Text('البريد: ${widget.customerEmail}'),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.info_outline_rounded,
+                            size: 18, color: cs.onSurfaceVariant),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'لضمان وصول الإشعارات والخدمات بشكل أفضل.',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 1.5,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    FilledButton(
+                      onPressed: () {
+                        if (!formKey.currentState!.validate()) return;
+                        formKey.currentState!.save();
+                        Navigator.pop(sheetContext, (name, contactPhone));
+                      },
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                      ),
+                      child: const Text('حفظ'),
                     ),
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                formKey.currentState!.save();
-                Navigator.pop(
-                  context,
-                  (name, contactPhone),
-                );
-              },
-              child: const Text('حفظ'),
-            ),
-          ],
-        ),
+          );
+        },
       );
       if (details == null || !mounted) return;
       await widget.onSavePersonalInfo(
