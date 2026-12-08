@@ -356,22 +356,10 @@ class _HomePageState extends State<HomePage> {
   Timer? _timer;
 
   static const List<Map<String, String>> _chips = [
-    {
-      'label': 'الدواجن',
-      'category': 'فراخ كاملة',
-      'image': 'assets/products/chicken_whole.jpeg'
-    },
-    {
-      'label': 'أجزاء الدجاج',
-      'category': 'قطع الدواجن',
-      'image': 'assets/products/chicken_thighs.jpg'
-    },
-    {
-      'label': 'المصنعات',
-      'category': 'مشويات ومصنعات',
-      'image': 'assets/products/mortadella.jpg'
-    },
-    {'label': 'مجمدات', 'category': 'مفرزنات', 'image': ''},
+    {'label': 'الدواجن', 'category': 'فراخ كاملة', 'emoji': '🐔'},
+    {'label': 'أجزاء الدجاج', 'category': 'قطع الدواجن', 'emoji': '🍗'},
+    {'label': 'المصنعات', 'category': 'مشويات ومصنعات', 'emoji': '🥓'},
+    {'label': 'مجمدات', 'category': 'مفرزنات', 'emoji': '❄️'},
   ];
 
   static const List<Map<String, String>> _tiles = [
@@ -640,27 +628,42 @@ class _PremHeader extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
             child: Row(
               children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  padding: const EdgeInsets.all(2.2),
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: goldGradient,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x59E8B54A),
-                        blurRadius: 16,
-                        spreadRadius: 1,
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 58,
+                      padding: const EdgeInsets.all(2.2),
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: goldGradient,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x59E8B54A),
+                            blurRadius: 16,
+                            spreadRadius: 1,
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  child: ClipOval(
-                    child: Image.asset(
-                      'assets/design/brand_rooster.png',
-                      fit: BoxFit.cover,
+                      child: ClipOval(
+                        child: Image.asset(
+                          'assets/design/brand_rooster.png',
+                          fit: BoxFit.cover,
+                        ),
+                      ),
                     ),
-                  ),
+                    const Positioned(
+                      top: -13,
+                      left: 0,
+                      right: 0,
+                      child: Text(
+                        '👑',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 19, height: 1),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(width: 9),
                 Expanded(
@@ -881,6 +884,51 @@ class _PremHero extends StatelessWidget {
               ),
             ),
           ),
+          // golden light streaks sweeping across the red background
+          Positioned(
+            right: -60,
+            top: -70,
+            height: 420,
+            child: Transform.rotate(
+              angle: -0.6,
+              child: Container(
+                width: 26,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      const Color(0xFFFFD24D).withValues(alpha: 0),
+                      const Color(0xFFFFD24D).withValues(alpha: .50),
+                      const Color(0xFFFFD24D).withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 60,
+            top: -80,
+            height: 420,
+            child: Transform.rotate(
+              angle: -0.6,
+              child: Container(
+                width: 10,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      const Color(0xFFFFE9A8).withValues(alpha: 0),
+                      const Color(0xFFFFE9A8).withValues(alpha: .38),
+                      const Color(0xFFFFE9A8).withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           Positioned(
             right: 14,
             top: 16,
@@ -1042,7 +1090,7 @@ class _PremChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = chip['image']!;
+    final emoji = chip['emoji']!;
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(20),
@@ -1079,21 +1127,7 @@ class _PremChip extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              image.isEmpty
-                  ? const Icon(Icons.ac_unit_rounded,
-                      color: Color(0xFF37A9E0), size: 30)
-                  : SizedBox(
-                      width: 34,
-                      height: 34,
-                      child: Image.asset(
-                        image,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const Icon(
-                            Icons.set_meal_rounded,
-                            color: brandGold,
-                            size: 22),
-                      ),
-                    ),
+              Text(emoji, style: const TextStyle(fontSize: 30, height: 1)),
               const SizedBox(height: 6),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -1298,7 +1332,7 @@ class _PremOfferCard extends StatelessWidget {
           onTap: onOpen,
           borderRadius: BorderRadius.circular(22),
           child: Container(
-            height: 168,
+            height: 172,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
               gradient: const LinearGradient(
@@ -1326,11 +1360,12 @@ class _PremOfferCard extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: Stack(
               children: [
+                // product photo on the right (mockup)
                 Positioned(
-                  left: 0,
+                  right: 0,
                   top: 0,
                   bottom: 0,
-                  width: 138,
+                  width: 150,
                   child: Image.asset(
                     image,
                     fit: BoxFit.cover,
@@ -1339,15 +1374,15 @@ class _PremOfferCard extends StatelessWidget {
                   ),
                 ),
                 Positioned(
-                  left: 105,
+                  right: 118,
                   top: 0,
                   bottom: 0,
-                  width: 44,
+                  width: 46,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
+                        begin: Alignment.centerRight,
+                        end: Alignment.centerLeft,
                         colors: [
                           const Color(0xFFF7DFAE).withValues(alpha: 0),
                           const Color(0xFFF7DFAE),
@@ -1356,52 +1391,83 @@ class _PremOfferCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Positioned(
-                  right: 10,
-                  top: 10,
-                  bottom: 10,
-                  left: 128,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Row(
-                        textDirection: TextDirection.rtl,
-                        children: [
-                          if (percent > 0)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: brandRed,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                'خصم $percent%',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
+                // scalloped discount seal on the left (mockup)
+                if (percent > 0)
+                  Positioned(
+                    left: 10,
+                    top: 12,
+                    child: Transform.rotate(
+                      angle: -0.14,
+                      child: Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0xFFE01A1F), Color(0xFF9E0509)],
+                          ),
+                          border: Border.all(
+                            color: const Color(0xFFFFD98A),
+                            width: 2.5,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: brandRed.withValues(alpha: .45),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
                             ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.right,
-                              style: const TextStyle(
-                                color: Color(0xFF2A1A17),
-                                fontSize: 16.5,
-                                height: 1.15,
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text(
+                              'خصم',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                height: 1.05,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
-                          ),
-                        ],
+                            Text(
+                              '$percent%',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                height: 1.05,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 5),
+                    ),
+                  ),
+                // content between seal and photo
+                Positioned(
+                  left: 12,
+                  right: 138,
+                  top: 12,
+                  bottom: 12,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(
+                          color: Color(0xFF2A1A17),
+                          fontSize: 18,
+                          height: 1.15,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 4),
@@ -1457,44 +1523,50 @@ class _PremOfferCard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: onOpen,
-                          borderRadius: BorderRadius.circular(30),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 8),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [Color(0xFFE01A1F), Color(0xFF9E0509)],
-                              ),
-                              borderRadius: BorderRadius.circular(30),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: brandRed.withValues(alpha: .45),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: onOpen,
+                            borderRadius: BorderRadius.circular(30),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Color(0xFFE01A1F),
+                                    Color(0xFF9E0509)
+                                  ],
                                 ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: const [
-                                Icon(Icons.shopping_cart_rounded,
-                                    color: Colors.white, size: 14),
-                                SizedBox(width: 6),
-                                Text(
-                                  'اطلب الآن',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w900,
+                                borderRadius: BorderRadius.circular(30),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: brandRed.withValues(alpha: .45),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: const [
+                                  Icon(Icons.shopping_cart_rounded,
+                                      color: Colors.white, size: 14),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    'اطلب الآن',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -1528,15 +1600,15 @@ class _PremSausageBanner extends StatelessWidget {
           height: 108,
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.centerRight,
-              end: Alignment.centerLeft,
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
               colors: [Color(0xFFE01A1F), Color(0xFF7C0407)],
             ),
           ),
           child: Stack(
             children: [
               Positioned(
-                left: 0,
+                right: 0,
                 top: 0,
                 bottom: 0,
                 width: 160,
@@ -1547,13 +1619,15 @@ class _PremSausageBanner extends StatelessWidget {
                 ),
               ),
               Positioned(
-                left: 130,
+                right: 130,
                 top: 0,
                 bottom: 0,
                 width: 44,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
+                      begin: Alignment.centerRight,
+                      end: Alignment.centerLeft,
                       colors: [
                         const Color(0xFF7C0407).withValues(alpha: 0),
                         const Color(0xFF7C0407),
@@ -1563,10 +1637,10 @@ class _PremSausageBanner extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(right: 14, left: 140),
+                padding: const EdgeInsets.only(left: 14, right: 140),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
                       'مصنعات دجاج بمداق مميز',
@@ -1596,6 +1670,9 @@ class _PremSausageBanner extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: const [
+                              Icon(Icons.chevron_left_rounded,
+                                  color: Color(0xFF2A1A17), size: 16),
+                              SizedBox(width: 3),
                               Text(
                                 'تسوق الآن',
                                 style: TextStyle(
@@ -1604,9 +1681,6 @@ class _PremSausageBanner extends StatelessWidget {
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
-                              SizedBox(width: 3),
-                              Icon(Icons.chevron_left_rounded,
-                                  color: Color(0xFF2A1A17), size: 16),
                             ],
                           ),
                         ),
@@ -1622,10 +1696,6 @@ class _PremSausageBanner extends StatelessWidget {
     );
   }
 }
-
-/* ------------------------------------------------------------------ */
-/* Royal home: header, hero, search, categories and gold offer cards   */
-/* ------------------------------------------------------------------ */
 
 class _RoyalBackdrop extends StatelessWidget {
   const _RoyalBackdrop();
