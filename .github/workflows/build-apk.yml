@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -46,7 +48,13 @@ jobs:
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
             --dart-define=BASIT_BRANCH_ID="$BASIT_BRANCH_ID"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: app-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Publish APK as release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="apk-$(date +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" build/app/outputs/flutter-apk/app-release.apk \
+            --title "Abu Setta APK $TAG" \
+            --notes "Automatic build from ${{ github.ref_name }}" \
+            --latest
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
