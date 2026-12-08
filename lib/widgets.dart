@@ -704,43 +704,45 @@ class _MenuWavePainter extends CustomPainter {
 
     // Faint watermarks floating in the empty part of the bar.
     final hair = Paint()
-      ..color = (dark ? Colors.white : brandRed)
-          .withValues(alpha: dark ? .06 : .07)
+      ..color =
+          (dark ? Colors.white : brandRed).withValues(alpha: dark ? .06 : .07)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
     _drawLeaf(canvas, Offset(w * .72, h * .16), h * .10, hair);
     _drawLeaf(canvas, Offset(w * .18, h * .30), h * .08, hair);
     _drawLeaf(canvas, Offset(w * .46, h * .10), h * .06, hair);
 
-    // Softer darker wave behind the bright one.
-    final back = Path()
-      ..moveTo(0, h * .58)
-      ..cubicTo(w * .20, h * .44, w * .34, h * .96, w * .56, h * .82)
-      ..cubicTo(w * .76, h * .70, w * .86, h * .56, w, h * .68)
+    // Red ribbon across the bottom of the bar: thick at the edges,
+    // thin in the middle (the mockup's asymmetric swoosh).
+    final ribbon = Path()
+      ..moveTo(0, h * .66)
+      ..quadraticBezierTo(w * .22, h * .86, w * .5, h * .90)
+      ..quadraticBezierTo(w * .78, h * .84, w, h * .64)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
     canvas.drawPath(
-      back,
-      Paint()..color = brandRedDeep.withValues(alpha: dark ? .55 : .30),
-    );
-
-    // Bright red wave along the bottom edge.
-    final front = Path()
-      ..moveTo(0, h * .72)
-      ..cubicTo(w * .16, h * .60, w * .28, h * 1.02, w * .50, h * .90)
-      ..cubicTo(w * .72, h * .78, w * .84, h * .66, w, h * .78)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      front,
+      ribbon,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.centerRight,
           end: Alignment.centerLeft,
           colors: [Color(0xFFF01D24), brandRed, brandRedDeep],
         ).createShader(Rect.fromLTWH(0, h * .55, w, h * .45)),
+    );
+
+    // A deeper red shadow just above the ribbon for depth.
+    final shadow = Path()
+      ..moveTo(0, h * .58)
+      ..quadraticBezierTo(w * .22, h * .78, w * .5, h * .82)
+      ..quadraticBezierTo(w * .78, h * .76, w, h * .56)
+      ..lineTo(w, h * .66)
+      ..quadraticBezierTo(w * .78, h * .86, w * .5, h * .90)
+      ..quadraticBezierTo(w * .22, h * .86, 0, h * .66)
+      ..close();
+    canvas.drawPath(
+      shadow,
+      Paint()..color = brandRedDeep.withValues(alpha: dark ? .55 : .30),
     );
   }
 
@@ -774,8 +776,8 @@ class _MenuBackdropPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     final ink = Paint()
-      ..color = (dark ? Colors.white : brandRed)
-          .withValues(alpha: dark ? .045 : .05)
+      ..color =
+          (dark ? Colors.white : brandRed).withValues(alpha: dark ? .045 : .05)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.3;
 
@@ -795,14 +797,10 @@ class _MenuBackdropPainter extends CustomPainter {
 void _drawLeaf(Canvas canvas, Offset center, double radius, Paint paint) {
   final path = Path()
     ..moveTo(center.dx, center.dy - radius)
-    ..cubicTo(
-        center.dx + radius, center.dy - radius * .6,
-        center.dx + radius, center.dy + radius * .6,
-        center.dx, center.dy + radius)
-    ..cubicTo(
-        center.dx - radius, center.dy + radius * .6,
-        center.dx - radius, center.dy - radius * .6,
-        center.dx, center.dy - radius)
+    ..cubicTo(center.dx + radius, center.dy - radius * .6, center.dx + radius,
+        center.dy + radius * .6, center.dx, center.dy + radius)
+    ..cubicTo(center.dx - radius, center.dy + radius * .6, center.dx - radius,
+        center.dy - radius * .6, center.dx, center.dy - radius)
     ..close();
   canvas.drawPath(path, paint);
   canvas.drawLine(
@@ -1017,9 +1015,7 @@ class MenuProductCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           fontSize: 12.5,
-                          color: dark
-                              ? const Color(0xFFA79B93)
-                              : mutedInk),
+                          color: dark ? const Color(0xFFA79B93) : mutedInk),
                     ),
                   ],
                   const SizedBox(height: 14),

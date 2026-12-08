@@ -1486,7 +1486,9 @@ IconData _menuCategoryIcon(String label) {
   if (label.contains('صدور') || label.contains('أجنحة')) {
     return Icons.restaurant_rounded;
   }
-  if (label.contains('لحوم') || label.contains('كفتة') || label.contains('سجق')) {
+  if (label.contains('لحوم') ||
+      label.contains('كفتة') ||
+      label.contains('سجق')) {
     return Icons.kebab_dining_rounded;
   }
   if (label.contains('الكل')) return Icons.apps_rounded;
@@ -1587,7 +1589,9 @@ class _ProductsPageState extends State<ProductsPage> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: active ? Colors.white : Theme.of(ctx).colorScheme.onSurface,
+                      color: active
+                          ? Colors.white
+                          : Theme.of(ctx).colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -1708,47 +1712,51 @@ class _ProductsPageState extends State<ProductsPage> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-          child: TextField(
-            onChanged: (v) => setState(() => _query = v.trim()),
-            style: TextStyle(color: cs.onSurface, fontWeight: FontWeight.w700),
-            decoration: InputDecoration(
-              hintText: 'ابحث في المنيو...',
-              hintStyle: TextStyle(
-                  color: cs.onSurfaceVariant, fontWeight: FontWeight.w700),
-              filled: true,
-              fillColor:
-                  dark ? const Color(0xFF141010) : creamCard,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(27),
-                borderSide: BorderSide(
-                  color: dark
-                      ? const Color(0xFF241616)
-                      : const Color(0xFFF1DCCB),
-                  width: 1.2,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: TextField(
+              textAlign: TextAlign.left,
+              onChanged: (v) => setState(() => _query = v.trim()),
+              style:
+                  TextStyle(color: cs.onSurface, fontWeight: FontWeight.w700),
+              decoration: InputDecoration(
+                hintText: 'ابحث في المنيو...',
+                hintStyle: TextStyle(
+                    color: cs.onSurfaceVariant, fontWeight: FontWeight.w700),
+                filled: true,
+                fillColor: dark ? const Color(0xFF141010) : creamCard,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(27),
+                  borderSide: BorderSide(
+                    color: dark
+                        ? const Color(0xFF241616)
+                        : const Color(0xFFF1DCCB),
+                    width: 1.2,
+                  ),
                 ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(28),
-                borderSide: BorderSide(
-                  color: dark ? brandRedLight : brandRed,
-                  width: 1.6,
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide(
+                    color: dark ? brandRedLight : brandRed,
+                    width: 1.6,
+                  ),
                 ),
+                prefixIcon: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Icon(Icons.search_rounded,
+                      color: dark ? brandRedLight : brandRed, size: 21),
+                ),
+                prefixIconConstraints:
+                    const BoxConstraints(minWidth: 38, minHeight: 38),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => setState(() => _query = ''),
+                      ),
               ),
-              prefixIcon: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Icon(Icons.search_rounded,
-                    color: dark ? brandRedLight : brandRed, size: 21),
-              ),
-              prefixIconConstraints:
-                  const BoxConstraints(minWidth: 38, minHeight: 38),
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => setState(() => _query = ''),
-                    ),
             ),
           ),
         ),
@@ -1804,17 +1812,20 @@ class _ProductsPageState extends State<ProductsPage> {
                   borderRadius: BorderRadius.circular(30),
                   onTap: () => setState(() => _category = label),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
                     decoration: BoxDecoration(
+                      color: dark
+                          ? const Color(0xFF181414)
+                          : (selected ? brandRed : creamCard),
                       borderRadius: BorderRadius.circular(30),
-                      border: Border.all(
-                        color: selected
-                            ? brandRedLight
-                            : (dark
-                                ? const Color(0xFF2C1818)
-                                : const Color(0xFFEEDFD0)),
-                        width: 1.2,
-                      ),
+                      border: dark
+                          ? null
+                          : Border.all(
+                              color: selected
+                                  ? brandRed
+                                  : const Color(0xFFEEDFD0),
+                              width: 1.1,
+                            ),
                     ),
                     alignment: Alignment.center,
                     child: Row(
@@ -1911,8 +1922,7 @@ class _ProductsPageState extends State<ProductsPage> {
                         if (constraints.maxWidth >= 760) {
                           // Wide screens keep a grid.
                           return GridView.builder(
-                            padding:
-                                const EdgeInsets.fromLTRB(16, 6, 16, 140),
+                            padding: const EdgeInsets.fromLTRB(16, 6, 16, 140),
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 4,
@@ -1927,8 +1937,7 @@ class _ProductsPageState extends State<ProductsPage> {
                                 product: p,
                                 imageHeight: 118,
                                 cartQty: widget.cartQtyByName[p.name] ?? 0,
-                                isFavorite:
-                                    widget.favorites.contains(p.name),
+                                isFavorite: widget.favorites.contains(p.name),
                                 onFavorite: () =>
                                     widget.onToggleFavorite(p.name),
                                 onAdd: () => widget.onOpen(p),
@@ -1953,7 +1962,8 @@ class _ProductsPageState extends State<ProductsPage> {
                             }
                             final p = list[i];
                             return Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
                               child: MenuProductCard(
                                 product: p,
                                 cartQty: widget.cartQtyByName[p.name] ?? 0,
@@ -2719,9 +2729,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                   : cs.surface,
                               borderRadius: BorderRadius.circular(18),
                               border: Border.all(
-                                color: selected
-                                    ? cs.primary
-                                    : cs.outlineVariant,
+                                color:
+                                    selected ? cs.primary : cs.outlineVariant,
                                 width: selected ? 1.6 : 1,
                               ),
                             ),
@@ -2739,9 +2748,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                   child: Icon(
                                     item.$4,
                                     size: 22,
-                                    color: selected
-                                        ? cs.onPrimary
-                                        : cs.primary,
+                                    color: selected ? cs.onPrimary : cs.primary,
                                   ),
                                 ),
                                 const SizedBox(width: 12),

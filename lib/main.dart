@@ -215,7 +215,8 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
         final chat = await BasitBackend.chatHistory();
         for (final row in chat) {
           if ((row['sender'] ?? '').toString() != 'admin') continue;
-          final id = 'chat:${(row['id'] ?? row['created_at'] ?? '').toString()}';
+          final id =
+              'chat:${(row['id'] ?? row['created_at'] ?? '').toString()}';
           await notify(
             id,
             'رد جديد من ${_catalog.appName}',
@@ -1188,7 +1189,6 @@ class _ShopHomeState extends State<ShopHome> {
     );
   }
 
-
   void addOfferToCart(Offer o) {
     openProduct(Product(
       id: o.id,
@@ -1505,10 +1505,8 @@ class _AnnouncementsPage extends StatelessWidget {
 
     final pageBg = dark ? const Color(0xFF171010) : const Color(0xFFFDF1F1);
     final cardBg = dark ? const Color(0xFF241818) : const Color(0xFFFEFDFD);
-    final wave1 =
-        dark ? const Color(0xFF2A1717) : const Color(0xFFF9DCDD);
-    final wave2 =
-        dark ? const Color(0xFF3A1E1E) : const Color(0xFFF3BFC2);
+    final wave1 = dark ? const Color(0xFF2A1717) : const Color(0xFFF9DCDD);
+    final wave2 = dark ? const Color(0xFF3A1E1E) : const Color(0xFFF3BFC2);
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -1640,8 +1638,7 @@ class _AnnouncementsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final titleColor = dark ? const Color(0xFFF6EFE7) : const Color(0xFF2B2B33);
     final bodyColor = dark ? const Color(0xFFBBAFA4) : const Color(0xFF5A5A64);
-    final divider =
-        dark ? const Color(0xFF3A2A2A) : const Color(0xFFF6E4E4);
+    final divider = dark ? const Color(0xFF3A2A2A) : const Color(0xFFF6E4E4);
 
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
@@ -1735,8 +1732,7 @@ class _AnnouncementsList extends StatelessWidget {
                   ),
                   if (a.postUrl.isNotEmpty)
                     Icon(Icons.open_in_new_rounded,
-                        size: 18,
-                        color: bodyColor.withValues(alpha: .7)),
+                        size: 18, color: bodyColor.withValues(alpha: .7)),
                 ],
               ),
             ),
@@ -1844,8 +1840,8 @@ class _CurvedHeaderClipper extends CustomClipper<Path> {
     final path = Path()..lineTo(0, size.height - 26);
     path.quadraticBezierTo(
         size.width * .25, size.height + 6, size.width * .5, size.height - 8);
-    path.quadraticBezierTo(size.width * .75, size.height - 22, size.width,
-        size.height - 30);
+    path.quadraticBezierTo(
+        size.width * .75, size.height - 22, size.width, size.height - 30);
     path.lineTo(size.width, 0);
     path.close();
     return path;
