@@ -684,7 +684,7 @@ class _PremHeader extends StatelessWidget {
                           const SizedBox(width: 3),
                           Flexible(
                             child: Text(
-                              address.isEmpty ? 'أسيوط – المندوب' : address,
+                              'أسيوط – المندوب',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -885,7 +885,7 @@ class _PremHero extends StatelessWidget {
             right: 14,
             top: 16,
             bottom: 16,
-            left: 190,
+            left: 168,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -894,7 +894,7 @@ class _PremHero extends StatelessWidget {
                   'عرض الدواجن',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 24,
+                    fontSize: 22,
                     height: 1.1,
                     fontWeight: FontWeight.w900,
                     shadows: [
@@ -906,7 +906,7 @@ class _PremHero extends StatelessWidget {
                   'والمصنعات',
                   style: TextStyle(
                     color: Color(0xFFFFD24D),
-                    fontSize: 26,
+                    fontSize: 24,
                     height: 1.1,
                     fontWeight: FontWeight.w900,
                     shadows: [
