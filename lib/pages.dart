@@ -1714,7 +1714,20 @@ class _ProductsPageState extends State<ProductsPage> {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
           child: Directionality(
             textDirection: TextDirection.ltr,
-            child: TextField(
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: dark
+                    ? [
+                        BoxShadow(
+                          color: brandRed.withValues(alpha: .16),
+                          blurRadius: 24,
+                          spreadRadius: 2,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: TextField(
               textAlign: TextAlign.left,
               onChanged: (v) => setState(() => _query = v.trim()),
               style:
@@ -1731,9 +1744,9 @@ class _ProductsPageState extends State<ProductsPage> {
                   borderRadius: BorderRadius.circular(27),
                   borderSide: BorderSide(
                     color: dark
-                        ? const Color(0xFF241616)
+                        ? brandRed.withValues(alpha: .40)
                         : const Color(0xFFF1DCCB),
-                    width: 1.2,
+                    width: dark ? 1.3 : 1.2,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
@@ -1757,11 +1770,12 @@ class _ProductsPageState extends State<ProductsPage> {
                         onPressed: () => setState(() => _query = ''),
                       ),
               ),
+              ),
             ),
           ),
         ),
         SizedBox(
-          height: 46,
+          height: 48,
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             scrollDirection: Axis.horizontal,
@@ -1804,9 +1818,7 @@ class _ProductsPageState extends State<ProductsPage> {
               final label = filters[i];
               final selected = _category == label;
               return Material(
-                color: selected
-                    ? (dark ? brandRed : brandRedDeep)
-                    : (dark ? const Color(0xFF1A1010) : creamCard),
+                color: Colors.transparent,
                 borderRadius: BorderRadius.circular(30),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(30),
@@ -1814,18 +1826,27 @@ class _ProductsPageState extends State<ProductsPage> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 15),
                     decoration: BoxDecoration(
-                      color: dark
-                          ? const Color(0xFF181414)
-                          : (selected ? brandRed : creamCard),
+                      color: selected
+                          ? (dark ? brandRed : brandRedDeep)
+                          : (dark ? const Color(0xFF171213) : creamCard),
                       borderRadius: BorderRadius.circular(30),
-                      border: dark
-                          ? null
-                          : Border.all(
-                              color: selected
-                                  ? brandRed
-                                  : const Color(0xFFEEDFD0),
-                              width: 1.1,
-                            ),
+                      border: Border.all(
+                        color: selected
+                            ? brandRedLight
+                            : (dark
+                                ? const Color(0xFF352626)
+                                : const Color(0xFFEEDFD0)),
+                        width: 1.1,
+                      ),
+                      boxShadow: selected
+                          ? [
+                              BoxShadow(
+                                color: brandRed.withValues(alpha: dark ? .55 : .35),
+                                blurRadius: 16,
+                                offset: const Offset(0, 5),
+                              ),
+                            ]
+                          : null,
                     ),
                     alignment: Alignment.center,
                     child: Row(
@@ -1833,18 +1854,20 @@ class _ProductsPageState extends State<ProductsPage> {
                       children: [
                         Icon(
                           _menuCategoryIcon(label),
-                          size: 16,
+                          size: 17,
                           color: selected
                               ? Colors.white
-                              : (dark ? const Color(0xFFC9B7AE) : brandRed),
+                              : (dark
+                                  ? const Color(0xFFE7DCD4)
+                                  : brandRed),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 7),
                         Text(
                           label,
                           style: TextStyle(
                             color: selected ? Colors.white : cs.onSurface,
                             fontWeight: FontWeight.w800,
-                            fontSize: 11.5,
+                            fontSize: 12.5,
                           ),
                         ),
                       ],

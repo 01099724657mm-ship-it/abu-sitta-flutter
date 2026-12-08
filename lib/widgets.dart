@@ -644,7 +644,16 @@ class MenuHeader extends StatelessWidget {
                         style: TextStyle(
                           color: fg,
                           fontWeight: FontWeight.w900,
-                          fontSize: 21,
+                          fontSize: 25,
+                          letterSpacing: -.4,
+                          shadows: dark
+                              ? [
+                                  Shadow(
+                                    color: brandRed.withValues(alpha: .45),
+                                    blurRadius: 18,
+                                  ),
+                                ]
+                              : null,
                         ),
                       ),
                     ),
@@ -672,8 +681,8 @@ class MenuHeader extends StatelessWidget {
                         radius: 24,
                         child: Padding(
                           padding: const EdgeInsets.all(6),
-                          child: Icon(Icons.shopping_bag_outlined,
-                              color: fg, size: 23),
+                          child: Icon(Icons.shopping_cart_outlined,
+                              color: fg, size: 24),
                         ),
                       ),
                     ),
@@ -777,17 +786,24 @@ class _MenuBackdropPainter extends CustomPainter {
     final h = size.height;
     final ink = Paint()
       ..color =
-          (dark ? Colors.white : brandRed).withValues(alpha: dark ? .045 : .05)
+          (dark ? Colors.white : brandRed).withValues(alpha: dark ? .055 : .06)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.3;
 
-    _drawLeaf(canvas, Offset(w * .08, h * .10), 16, ink);
-    _drawLeaf(canvas, Offset(w * .86, h * .16), 14, ink);
+    _drawLeaf(canvas, Offset(w * .07, h * .08), 16, ink);
+    _drawLeaf(canvas, Offset(w * .86, h * .13), 14, ink);
+    _drawLeaf(canvas, Offset(w * .95, h * .30), 18, ink);
+    _drawLeaf(canvas, Offset(w * .52, h * .22), 15, ink);
     _drawLeaf(canvas, Offset(w * .70, h * .52), 18, ink);
+    _drawLeaf(canvas, Offset(w * .10, h * .55), 17, ink);
     _drawLeaf(canvas, Offset(w * .12, h * .68), 15, ink);
     _drawLeaf(canvas, Offset(w * .92, h * .82), 16, ink);
-    _drawDrumstick(canvas, Offset(w * .22, h * .40), 17, ink);
+    _drawLeaf(canvas, Offset(w * .30, h * .78), 14, ink);
+    _drawDrumstick(canvas, Offset(w * .22, h * .30), 17, ink);
+    _drawDrumstick(canvas, Offset(w * .82, h * .62), 16, ink);
     _drawDrumstick(canvas, Offset(w * .78, h * .92), 15, ink);
+    _drawChicken(canvas, Offset(w * .45, h * .62), 22, ink);
+    _drawChicken(canvas, Offset(w * .05, h * .90), 19, ink);
   }
 
   @override
@@ -816,6 +832,34 @@ void _drawDrumstick(Canvas canvas, Offset center, double radius, Paint paint) {
     ..moveTo(center.dx - radius * .5, center.dy + radius * .5)
     ..lineTo(center.dx - radius * 1.5, center.dy + radius * 1.6);
   canvas.drawPath(path, paint);
+}
+
+void _drawChicken(Canvas canvas, Offset center, double radius, Paint paint) {
+  // Plump body + head + comb + legs, drawn as a light outline.
+  final body = Path()
+    ..addOval(Rect.fromCenter(
+      center: Offset(center.dx, center.dy + radius * .15),
+      width: radius * 2.4,
+      height: radius * 1.9,
+    ));
+  final head = Path()
+    ..addOval(Rect.fromCircle(
+      center: Offset(center.dx + radius * .78, center.dy - radius * .72),
+      radius: radius * .50,
+    ));
+  final comb = Path()
+    ..moveTo(center.dx + radius * .50, center.dy - radius * 1.10)
+    ..quadraticBezierTo(center.dx + radius * .75, center.dy - radius * 1.55,
+        center.dx + radius * .95, center.dy - radius * 1.12);
+  final legs = Path()
+    ..moveTo(center.dx - radius * .10, center.dy + radius * 1.05)
+    ..lineTo(center.dx - radius * .20, center.dy + radius * 1.45)
+    ..moveTo(center.dx + radius * .28, center.dy + radius * 1.05)
+    ..lineTo(center.dx + radius * .38, center.dy + radius * 1.45);
+  canvas.drawPath(body, paint);
+  canvas.drawPath(head, paint);
+  canvas.drawPath(comb, paint);
+  canvas.drawPath(legs, paint);
 }
 
 /* ------------------------------------------------------------------ */
@@ -914,14 +958,17 @@ class MenuProductCard extends StatelessWidget {
         color: dark ? const Color(0xFF100A0A) : creamCard,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: dark ? const Color(0xFF241414) : const Color(0xFFF1E2D3),
+          color: dark
+              ? brandRed.withValues(alpha: .35)
+              : const Color(0xFFF1E2D3),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: brandRed.withValues(alpha: dark ? .30 : .10),
-            blurRadius: 26,
+            color: brandRed.withValues(alpha: dark ? .38 : .10),
+            blurRadius: 30,
             spreadRadius: 1,
-            offset: const Offset(0, 14),
+            offset: const Offset(0, 16),
           ),
         ],
       ),
@@ -1002,7 +1049,7 @@ class MenuProductCard extends StatelessWidget {
                     product.name,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                        fontSize: 19,
+                        fontSize: 21,
                         fontWeight: FontWeight.w900,
                         color: dark ? Colors.white : ink),
                   ),
@@ -1031,7 +1078,7 @@ class MenuProductCard extends StatelessWidget {
                       Text(
                         '${product.price}',
                         style: TextStyle(
-                            fontSize: 24,
+                            fontSize: 28,
                             fontWeight: FontWeight.w900,
                             color: dark ? Colors.white : ink),
                       ),
@@ -1039,7 +1086,7 @@ class MenuProductCard extends StatelessWidget {
                       Text(
                         'ج.م',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w900,
                           color: dark ? brandRedLight : brandRed,
                         ),
@@ -1077,18 +1124,18 @@ class MenuProductCard extends StatelessWidget {
                               onTap: onAdd,
                               child: const Padding(
                                 padding: EdgeInsets.symmetric(
-                                    horizontal: 15, vertical: 10),
+                                    horizontal: 18, vertical: 12),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(Icons.shopping_cart_rounded,
-                                        color: Colors.white, size: 17),
-                                    SizedBox(width: 7),
+                                        color: Colors.white, size: 19),
+                                    SizedBox(width: 8),
                                     Text(
                                       'أضف للسلة',
                                       style: TextStyle(
                                           color: Colors.white,
-                                          fontSize: 12.5,
+                                          fontSize: 13.5,
                                           fontWeight: FontWeight.w900),
                                     ),
                                   ],
