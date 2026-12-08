@@ -82,6 +82,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('أضف للسلة').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('أضف للسلة').first);
     await tester.pumpAndSettle();
 

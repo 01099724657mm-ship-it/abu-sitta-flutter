@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -1608,6 +1609,36 @@ class _RoyalHeaderPainter extends CustomPainter {
         ).createShader(glowRect),
     );
 
+    // Diagonal red ribbons across the top corners (mockup).
+    Path cornerRibbon(Alignment side) {
+      return Path()
+        ..moveTo(side == Alignment.centerLeft ? 0 : w, 0)
+        ..lineTo(side == Alignment.centerLeft ? w * .34 : w * .66, 0)
+        ..lineTo(side == Alignment.centerLeft ? w * .17 : w * .83, h * .40)
+        ..lineTo(side == Alignment.centerLeft ? 0 : w, h * .30)
+        ..close();
+    }
+
+    for (final side in const [Alignment.centerLeft, Alignment.centerRight]) {
+      final ribbon = cornerRibbon(side);
+      canvas.drawPath(
+        ribbon,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFE01A1F), Color(0xFF7C0407)],
+          ).createShader(Offset.zero & size),
+      );
+      canvas.drawPath(
+        ribbon,
+        Paint()
+          ..color = brandGold.withValues(alpha: .75)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2,
+      );
+    }
+
     final back = Path()
       ..moveTo(0, h * .80)
       ..quadraticBezierTo(w * .30, h * .62, w * .58, h * .80)
@@ -1839,7 +1870,11 @@ class _RoyalHeroCard extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0x66000000), Colors.transparent, Color(0x88000000)],
+                colors: [
+                  Color(0x66000000),
+                  Colors.transparent,
+                  Color(0x88000000)
+                ],
                 stops: [0, .45, 1],
               ),
             ),
@@ -1857,7 +1892,7 @@ class _RoyalHeroCard extends StatelessWidget {
                   'عروض خاصة',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: royalGold,
                     fontSize: 27,
                     height: 1.02,
                     fontWeight: FontWeight.w900,
@@ -1870,7 +1905,7 @@ class _RoyalHeroCard extends StatelessWidget {
                   'من أبو ستّه',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: royalGold,
+                    color: Colors.white,
                     fontSize: 31,
                     height: 1.02,
                     fontWeight: FontWeight.w900,
@@ -1912,6 +1947,11 @@ class _RoyalHeroCard extends StatelessWidget {
             ),
           ),
           Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _RoyalHeroCurls()),
+            ),
+          ),
+          Positioned.fill(
             child: Material(
               color: Colors.transparent,
               child: InkWell(onTap: onTap),
@@ -1921,6 +1961,42 @@ class _RoyalHeroCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _RoyalHeroCurls extends CustomPainter {
+  const _RoyalHeroCurls();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    void curl(Offset center, double radius) {
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..color = const Color(0xFFC40A10)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 7,
+      );
+      canvas.drawCircle(
+        center,
+        radius + 4.5,
+        Paint()
+          ..color = brandGold.withValues(alpha: .9)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+    }
+
+    curl(const Offset(0, 0), w * .20);
+    curl(Offset(0, h), w * .15);
+    curl(Offset(w, h), w * .13);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _RoyalSearchPill extends StatelessWidget {
@@ -1979,13 +2055,13 @@ class _RoyalSearchPill extends StatelessWidget {
   }
 }
 
-
 class _RoyalSectionTitle extends StatelessWidget {
   final String title;
   final String? actionLabel;
   final VoidCallback? onAction;
 
-  const _RoyalSectionTitle({required this.title, this.actionLabel, this.onAction});
+  const _RoyalSectionTitle(
+      {required this.title, this.actionLabel, this.onAction});
 
   @override
   Widget build(BuildContext context) {
@@ -2020,8 +2096,7 @@ class _RoyalSectionTitle extends StatelessWidget {
             child: InkWell(
               onTap: onAction,
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: Row(
                   children: [
                     Text(
@@ -2097,176 +2172,200 @@ class _RoyalFeatureCard extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onOpen,
-            child: SizedBox(
-              height: 176,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(13, 11, 5, 11),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 9, vertical: 5),
-                            decoration: BoxDecoration(
-                              gradient: royalRedGradient,
-                              borderRadius: BorderRadius.circular(30),
-                              border: Border.all(
-                                color: brandGold.withValues(alpha: .55),
+            child: Stack(
+              children: [
+                SizedBox(
+                  height: 176,
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 128,
+                        height: double.infinity,
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: ProductImage(
+                                image: image,
+                                borderRadius: BorderRadius.zero,
                               ),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(ribbonIcon,
-                                    color: brandGold, size: 13),
-                                const SizedBox(width: 4),
-                                Text(
-                                  ribbon,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
+                            const Positioned(
+                              right: 5,
+                              top: 44,
+                              child: _RoyalSeal(
+                                  line1: '100%', line2: 'طازة', size: 40),
                             ),
-                          ),
-                          const SizedBox(height: 7),
-                          Text(
-                            name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 17,
-                              height: 1.15,
-                              fontWeight: FontWeight.w900,
-                              color: dark ? Colors.white : ink,
-                            ),
-                          ),
-                          if (desc.isNotEmpty)
-                            Text(
-                              desc,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                color: dark
-                                    ? const Color(0xFFA79B93)
-                                    : mutedInk,
-                              ),
-                            ),
-                          const Spacer(),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(13, 12, 8, 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '$price',
-                                style: const TextStyle(
-                                  fontSize: 25,
-                                  height: 1,
+                                name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 17.5,
+                                  height: 1.15,
                                   fontWeight: FontWeight.w900,
-                                  color: brandGold,
+                                  color: dark ? royalGold : ink,
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                              const Padding(
-                                padding: EdgeInsets.only(bottom: 3),
-                                child: Text(
-                                  'ج.م',
+                              if (desc.isNotEmpty)
+                                Text(
+                                  desc,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w900,
-                                    color: brandGold,
+                                    fontSize: 10.5,
+                                    color: dark
+                                        ? const Color(0xFFA79B93)
+                                        : mutedInk,
                                   ),
                                 ),
-                              ),
-                              if (oldPrice > price) ...[
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(bottom: 3),
+                              const Spacer(),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    '$price',
+                                    style: const TextStyle(
+                                      fontSize: 25,
+                                      height: 1,
+                                      fontWeight: FontWeight.w900,
+                                      color: brandGold,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Padding(
+                                    padding: EdgeInsets.only(bottom: 3),
                                     child: Text(
-                                      '$oldPrice ج.م',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 10.5,
-                                        color: Color(0xFF9E9089),
-                                        decoration: TextDecoration.lineThrough,
+                                      'ج.م',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w900,
+                                        color: brandRed,
                                       ),
                                     ),
                                   ),
+                                  if (oldPrice > price) ...[
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 3),
+                                        child: Text(
+                                          '$oldPrice ج.م',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 10.5,
+                                            color: Color(0xFF9E9089),
+                                            decoration:
+                                                TextDecoration.lineThrough,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 7),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 7),
+                                decoration: BoxDecoration(
+                                  gradient: royalRedGradient,
+                                  borderRadius: BorderRadius.circular(30),
+                                  border: Border.all(
+                                    color: brandGold.withValues(alpha: .35),
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: brandRed.withValues(alpha: .45),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: const [
+                                    Icon(Icons.shopping_cart_rounded,
+                                        color: Colors.white, size: 14),
+                                    SizedBox(width: 5),
+                                    Text(
+                                      'أضف للسلة',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ],
                           ),
-                          const SizedBox(height: 7),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 7),
-                            decoration: BoxDecoration(
-                              gradient: royalRedGradient,
-                              borderRadius: BorderRadius.circular(30),
-                              border: Border.all(
-                                color: brandGold.withValues(alpha: .35),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  top: 22,
+                  right: -58,
+                  width: 170,
+                  child: Transform.rotate(
+                    angle: math.pi / 4,
+                    child: Container(
+                      height: 27,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xFFE01A1F), Color(0xFF8E0509)],
+                        ),
+                        border: Border.all(
+                          color: brandGold.withValues(alpha: .85),
+                          width: 1.1,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: .4),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(ribbonIcon, color: brandGold, size: 12),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              ribbon,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900,
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: brandRed.withValues(alpha: .45),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: const [
-                                Icon(Icons.shopping_cart_rounded,
-                                    color: Colors.white, size: 14),
-                                SizedBox(width: 5),
-                                Text(
-                                  'أضف للسلة',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
                   ),
-                  SizedBox(
-                    width: 128,
-                    height: double.infinity,
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: Padding(
-                            padding: const EdgeInsets.all(7),
-                            child: ProductImage(
-                              image: image,
-                              borderRadius: BorderRadius.circular(17),
-                            ),
-                          ),
-                        ),
-                        const Positioned(
-                          left: 12,
-                          top: 13,
-                          child: _RoyalSeal(
-                              line1: '100%', line2: 'طازة', size: 40),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -2274,10 +2373,6 @@ class _RoyalFeatureCard extends StatelessWidget {
     );
   }
 }
-
-
-
-
 
 /* ------------------------------------------------------------------ */
 /* Products / menu                                                     */
@@ -2537,48 +2632,48 @@ class _ProductsPageState extends State<ProductsPage> {
                     : null,
               ),
               child: TextField(
-              textAlign: TextAlign.left,
-              onChanged: (v) => setState(() => _query = v.trim()),
-              style:
-                  TextStyle(color: cs.onSurface, fontWeight: FontWeight.w700),
-              decoration: InputDecoration(
-                hintText: 'ابحث في المنيو...',
-                hintStyle: TextStyle(
-                    color: cs.onSurfaceVariant, fontWeight: FontWeight.w700),
-                filled: true,
-                fillColor: dark ? const Color(0xFF141010) : creamCard,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(27),
-                  borderSide: BorderSide(
-                    color: dark
-                        ? brandRed.withValues(alpha: .40)
-                        : const Color(0xFFF1DCCB),
-                    width: dark ? 1.3 : 1.2,
+                textAlign: TextAlign.left,
+                onChanged: (v) => setState(() => _query = v.trim()),
+                style:
+                    TextStyle(color: cs.onSurface, fontWeight: FontWeight.w700),
+                decoration: InputDecoration(
+                  hintText: 'ابحث في المنيو...',
+                  hintStyle: TextStyle(
+                      color: cs.onSurfaceVariant, fontWeight: FontWeight.w700),
+                  filled: true,
+                  fillColor: dark ? const Color(0xFF141010) : creamCard,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(27),
+                    borderSide: BorderSide(
+                      color: dark
+                          ? brandRed.withValues(alpha: .40)
+                          : const Color(0xFFF1DCCB),
+                      width: dark ? 1.3 : 1.2,
+                    ),
                   ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(28),
-                  borderSide: BorderSide(
-                    color: dark ? brandRedLight : brandRed,
-                    width: 1.6,
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(28),
+                    borderSide: BorderSide(
+                      color: dark ? brandRedLight : brandRed,
+                      width: 1.6,
+                    ),
                   ),
+                  prefixIcon: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Icon(Icons.search_rounded,
+                        color: dark ? brandRedLight : brandRed, size: 21),
+                  ),
+                  prefixIconConstraints:
+                      const BoxConstraints(minWidth: 38, minHeight: 38),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => setState(() => _query = ''),
+                        ),
                 ),
-                prefixIcon: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Icon(Icons.search_rounded,
-                      color: dark ? brandRedLight : brandRed, size: 21),
-                ),
-                prefixIconConstraints:
-                    const BoxConstraints(minWidth: 38, minHeight: 38),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => setState(() => _query = ''),
-                      ),
-              ),
               ),
             ),
           ),
@@ -2650,7 +2745,8 @@ class _ProductsPageState extends State<ProductsPage> {
                       boxShadow: selected
                           ? [
                               BoxShadow(
-                                color: brandRed.withValues(alpha: dark ? .55 : .35),
+                                color: brandRed.withValues(
+                                    alpha: dark ? .55 : .35),
                                 blurRadius: 16,
                                 offset: const Offset(0, 5),
                               ),
@@ -2666,9 +2762,7 @@ class _ProductsPageState extends State<ProductsPage> {
                           size: 17,
                           color: selected
                               ? Colors.white
-                              : (dark
-                                  ? const Color(0xFFE7DCD4)
-                                  : brandRed),
+                              : (dark ? const Color(0xFFE7DCD4) : brandRed),
                         ),
                         const SizedBox(width: 7),
                         Text(
@@ -5582,41 +5676,53 @@ class OffersPage extends StatefulWidget {
 
 class _OffersPageState extends State<OffersPage> {
   int _filter = 0;
+  final PageController _heroCtrl = PageController();
+  int _heroPage = 0;
 
-  static const List<String> _filters = [
-    'كل العروض',
-    'فراخ طازجة',
-    'دواجن',
-    'مصنعات'
+  static const List<({String label, IconData icon})> _filters = [
+    (label: 'كل العروض', icon: Icons.set_meal_rounded),
+    (label: 'دواجن', icon: Icons.egg_rounded),
+    (label: 'مستلزمات', icon: Icons.kebab_dining_rounded),
+    (label: 'لحوم بلدي', icon: Icons.soup_kitchen_rounded),
   ];
 
   bool _matches(Offer o) {
     switch (_filter) {
       case 1:
-        return o.name.contains('فراخ') ||
-            o.desc.contains('فراخ') ||
-            o.desc.contains('دجاج');
-      case 2:
         return o.name.contains('دجاج') ||
             o.desc.contains('دجاج') ||
-            o.name.contains('فراخ');
-      case 3:
+            o.name.contains('فراخ') ||
+            o.desc.contains('فراخ');
+      case 2:
         return o.desc.contains('سجق') ||
             o.desc.contains('كفتة') ||
             o.desc.contains('بانيه') ||
-            o.name.contains('مشويات');
+            o.desc.contains('مصنعات') ||
+            o.name.contains('مصنعات');
+      case 3:
+        return o.name.contains('لحوم') ||
+            o.desc.contains('بلدي') ||
+            o.name.contains('بلدي') ||
+            o.desc.contains('مشويات');
       default:
         return true;
     }
   }
 
   @override
+  void dispose() {
+    _heroCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final all = widget.catalog.offers;
     final offers = all.where(_matches).toList();
-    final hero = all.isNotEmpty ? all.first : null;
+    final slides = all.take(4).toList();
 
     return Stack(
       children: [
@@ -5638,15 +5744,55 @@ class _OffersPageState extends State<OffersPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SizedBox(
-                      height: 212,
-                      child: hero == null
-                          ? _RoyalHeroStatic(onTap: widget.onBrowse)
-                          : _RoyalHeroOffer(
-                              offer: hero,
-                              onTap: () => widget.onAddOffer(hero),
+                    if (slides.isEmpty)
+                      SizedBox(
+                        height: 212,
+                        child: _RoyalHeroStatic(onTap: widget.onBrowse),
+                      )
+                    else ...[
+                      SizedBox(
+                        height: 212,
+                        child: PageView.builder(
+                          controller: _heroCtrl,
+                          itemCount: slides.length,
+                          onPageChanged: (i) => setState(() => _heroPage = i),
+                          itemBuilder: (_, i) => Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            child: _RoyalHeroOffer(
+                              offer: slides[i],
+                              onTap: () => widget.onAddOffer(slides[i]),
                             ),
-                    ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(slides.length, (i) {
+                          final active = i == _heroPage;
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            width: active ? 20 : 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? brandRed
+                                  : (dark
+                                      ? Colors.white.withValues(alpha: .40)
+                                      : const Color(0x33000000)),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: active
+                                    ? brandGold.withValues(alpha: .85)
+                                    : Colors.transparent,
+                                width: 1,
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
                     const SizedBox(height: 14),
                     _RoyalSearchPill(
                       hint: 'ابحث عن منتج أو صنف...',
@@ -5669,12 +5815,12 @@ class _OffersPageState extends State<OffersPage> {
                               onTap: () => setState(() => _filter = i),
                               child: Container(
                                 alignment: Alignment.center,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(24),
                                   gradient: selected
-                                      ? goldGradient
+                                      ? royalRedGradient
                                       : const LinearGradient(
                                           begin: Alignment.topCenter,
                                           end: Alignment.bottomCenter,
@@ -5685,29 +5831,41 @@ class _OffersPageState extends State<OffersPage> {
                                         ),
                                   border: Border.all(
                                     color: brandGold.withValues(
-                                        alpha: selected ? 1 : .55),
+                                        alpha: selected ? .9 : .55),
                                     width: 1.3,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
                                       color: selected
-                                          ? brandGold.withValues(alpha: .35)
-                                          : Colors.black.withValues(
-                                              alpha: .35),
+                                          ? brandRed.withValues(alpha: .45)
+                                          : Colors.black.withValues(alpha: .35),
                                       blurRadius: selected ? 14 : 8,
                                       offset: const Offset(0, 4),
                                     ),
                                   ],
                                 ),
-                                child: Text(
-                                  _filters[i],
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w900,
-                                    color: selected
-                                        ? royalBlack
-                                        : const Color(0xFFE6DCD4),
-                                  ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      _filters[i].icon,
+                                      size: 17,
+                                      color: selected
+                                          ? Colors.white
+                                          : brandGold.withValues(alpha: .9),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _filters[i].label,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w900,
+                                        color: selected
+                                            ? Colors.white
+                                            : const Color(0xFFE6DCD4),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -5798,8 +5956,8 @@ class _OffersPageState extends State<OffersPage> {
                       padding: const EdgeInsets.all(13),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                            color: brandGold.withValues(alpha: .45)),
+                        border:
+                            Border.all(color: brandGold.withValues(alpha: .45)),
                         color: brandGold.withValues(alpha: .10),
                       ),
                       child: Row(
@@ -5829,7 +5987,6 @@ class _OffersPageState extends State<OffersPage> {
     );
   }
 }
-
 
 class _OfferPromo extends StatelessWidget {
   final VoidCallback onTap;
