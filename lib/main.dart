@@ -1112,27 +1112,25 @@ class _ShopHomeState extends State<ShopHome> {
   }
 
   void openProduct(Product p) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (_) => ProductSheet(
-        product: p,
-        isFavorite: widget.favorites.contains(p.name),
-        remainingOrderWeightKg: (maxOrderWeightKg - _cartWeightKg)
-            .clamp(0, maxOrderWeightKg)
-            .toDouble(),
-        onFavorite: () => widget.onToggleFavorite(p.name),
-        onAdd: (prod, {int qty = 1, String option = '', int? unitPrice}) {
-          addToCart(prod, qty: qty, option: option, unitPrice: unitPrice);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('أُضيف ${prod.name} إلى السلة')),
-          );
-        },
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProductSheet(
+          product: p,
+          fullScreen: true,
+          cartCount: _count,
+          onCart: _openCart,
+          isFavorite: widget.favorites.contains(p.name),
+          remainingOrderWeightKg: (maxOrderWeightKg - _cartWeightKg)
+              .clamp(0, maxOrderWeightKg)
+              .toDouble(),
+          onFavorite: () => widget.onToggleFavorite(p.name),
+          onAdd: (prod, {int qty = 1, String option = '', int? unitPrice}) {
+            addToCart(prod, qty: qty, option: option, unitPrice: unitPrice);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('أُضيف ${prod.name} إلى السلة')),
+            );
+          },
+        ),
       ),
     );
   }

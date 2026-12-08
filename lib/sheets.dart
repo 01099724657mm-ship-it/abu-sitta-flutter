@@ -129,6 +129,12 @@ class ProductSheet extends StatefulWidget {
   final VoidCallback onFavorite;
   final Function(Product, {int qty, String option, int unitPrice}) onAdd;
 
+  /// When true the sheet renders as a full page with the menu header and
+  /// brand wave footer (the mockup product page).
+  final bool fullScreen;
+  final int cartCount;
+  final VoidCallback? onCart;
+
   const ProductSheet({
     super.key,
     required this.product,
@@ -136,6 +142,9 @@ class ProductSheet extends StatefulWidget {
     this.remainingOrderWeightKg = maxOrderWeightKg,
     required this.onFavorite,
     required this.onAdd,
+    this.fullScreen = false,
+    this.cartCount = 0,
+    this.onCart,
   });
 
   @override
@@ -150,6 +159,7 @@ class _ProductSheetState extends State<ProductSheet> {
   int _imageIndex = 0;
   late final TextEditingController _qtyController;
   late final TextEditingController _customWeightController;
+  late final TextEditingController _noteController;
 
   static const _weights = [
     '250 جرام',
@@ -189,12 +199,14 @@ class _ProductSheetState extends State<ProductSheet> {
     _fav = widget.isFavorite;
     _qtyController = TextEditingController(text: '1');
     _customWeightController = TextEditingController();
+    _noteController = TextEditingController();
   }
 
   @override
   void dispose() {
     _qtyController.dispose();
     _customWeightController.dispose();
+    _noteController.dispose();
     super.dispose();
   }
 
@@ -298,41 +310,51 @@ class _ProductSheetState extends State<ProductSheet> {
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final p = widget.product;
     final preps = _prepOptions;
     final gallery = p.images.isEmpty ? [p.image] : p.images;
     final total = _unitPrice * _qty;
+    final dark = Theme.of(context).brightness == Brightness.dark;
 
-    return SingleChildScrollView(
+    final pageBg = dark ? const Color(0xFF070404) : creamBg;
+    final panel = dark ? const Color(0xFF100A0A) : creamCard;
+    final fieldBg = dark ? const Color(0xFF171112) : creamSoft;
+    final fieldBorder =
+        dark ? const Color(0xFF382626) : const Color(0xFFEADAC9);
+
+    final Widget content = SingleChildScrollView(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 26),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 26),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 42,
-                height: 4,
-                decoration: BoxDecoration(
-                    color: cs.outlineVariant,
-                    borderRadius: BorderRadius.circular(4)),
+            if (!widget.fullScreen) ...[
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: cs.outlineVariant,
+                      borderRadius: BorderRadius.circular(4)),
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
+              const SizedBox(height: 14),
+            ],
             Stack(
               children: [
                 SizedBox(
-                  height: 220,
+                  height: 230,
                   child: PageView.builder(
                     itemCount: gallery.length,
                     onPageChanged: (index) =>
                         setState(() => _imageIndex = index),
                     itemBuilder: (_, index) => ProductImage(
                       image: gallery[index],
-                      height: 220,
+                      height: 230,
                       width: double.infinity,
                       borderRadius: BorderRadius.circular(22),
                     ),
@@ -363,19 +385,29 @@ class _ProductSheetState extends State<ProductSheet> {
                     ),
                   ),
                 Positioned(
-                  top: 10,
-                  left: 10,
-                  child: CircleAvatar(
-                    backgroundColor: cs.surface.withValues(alpha: .94),
-                    child: IconButton(
-                      icon: Icon(
-                        _fav ? Icons.favorite : Icons.favorite_border,
-                        color: _fav ? brandRed : cs.onSurfaceVariant,
-                      ),
-                      onPressed: () {
+                  top: 12,
+                  left: 12,
+                  child: Material(
+                    color: brandRed,
+                    shape: const CircleBorder(),
+                    elevation: 6,
+                    shadowColor: brandRed.withValues(alpha: .55),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () {
                         setState(() => _fav = !_fav);
                         widget.onFavorite();
                       },
+                      child: Padding(
+                        padding: const EdgeInsets.all(9),
+                        child: Icon(
+                          _fav
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          color: Colors.white,
+                          size: 19,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -383,63 +415,116 @@ class _ProductSheetState extends State<ProductSheet> {
             ),
             const SizedBox(height: 16),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Container(
-                  width: 4,
-                  height: 22,
-                  decoration: BoxDecoration(
-                      color: cs.primary,
-                      borderRadius: BorderRadius.circular(4)),
-                ),
-                const SizedBox(width: 9),
                 Expanded(
-                  child: Text(p.name,
-                      style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
-                          color: cs.onSurface)),
-                ),
-                Text('$_unitPrice ج.م',
+                  child: Text(
+                    p.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 18,
+                        fontSize: 21,
                         fontWeight: FontWeight.w900,
-                        color: cs.primary)),
+                        color: cs.onSurface),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    gradient: redGradient,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: brandRed.withValues(alpha: .45),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.local_offer_rounded,
+                          color: Colors.white, size: 17),
+                      const SizedBox(width: 6),
+                      Text(
+                        '$_unitPrice ج.م',
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: [
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(
-                      color: brandGold.withValues(alpha: .16),
-                      borderRadius: BorderRadius.circular(8)),
-                  child: Text(p.category,
-                      style: TextStyle(
-                          fontSize: 11,
-                          color: cs.onSurface,
-                          fontWeight: FontWeight.w900)),
+                    color: brandGold.withValues(alpha: dark ? .14 : .18),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(
+                        color: brandGold.withValues(alpha: .85), width: 1.1),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.local_fire_department_rounded,
+                          color: Color(0xFFFF8A00), size: 16),
+                      const SizedBox(width: 5),
+                      Text(
+                        p.category,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          color: dark
+                              ? const Color(0xFFF0D9A4)
+                              : const Color(0xFF7A5A00),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(
-                      color: cs.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(8)),
-                  child: Text('الوحدة الأساسية: ${p.unit}',
-                      style: TextStyle(
-                          fontSize: 11,
-                          color: cs.onSurfaceVariant,
-                          fontWeight: FontWeight.w700)),
+                    color: brandRed,
+                    borderRadius: BorderRadius.circular(30),
+                    boxShadow: [
+                      BoxShadow(
+                        color: brandRed.withValues(alpha: .38),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    'الوحدة الأساسية: ${p.unit}',
+                    style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white),
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
-            Text(p.desc,
-                style: TextStyle(
-                    fontSize: 13, color: cs.onSurfaceVariant, height: 1.75)),
+            Text(
+              p.desc,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 13.5, height: 1.7, color: cs.onSurfaceVariant),
+            ),
             if (p.ingredients.isNotEmpty ||
                 p.allergens.isNotEmpty ||
                 p.storageInstructions.isNotEmpty ||
@@ -447,26 +532,36 @@ class _ProductSheetState extends State<ProductSheet> {
                 p.expiryDate.isNotEmpty) ...[
               const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(13),
                 decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(14),
+                  color: fieldBg,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: fieldBorder, width: 1),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (p.ingredients.isNotEmpty)
                       Text('المكونات: ${p.ingredients}',
-                          style: TextStyle(fontSize: 12, color: cs.onSurface)),
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: cs.onSurface,
+                              fontWeight: FontWeight.w600)),
                     if (p.allergens.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text('الحساسية: ${p.allergens}',
-                          style: TextStyle(fontSize: 12, color: cs.onSurface)),
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: cs.onSurface,
+                              fontWeight: FontWeight.w600)),
                     ],
                     if (p.storageInstructions.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text('الحفظ: ${p.storageInstructions}',
-                          style: TextStyle(fontSize: 12, color: cs.onSurface)),
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: cs.onSurface,
+                              fontWeight: FontWeight.w600)),
                     ],
                     if (p.productionDate.isNotEmpty ||
                         p.expiryDate.isNotEmpty) ...[
@@ -478,58 +573,60 @@ class _ProductSheetState extends State<ProductSheet> {
                           if (p.expiryDate.isNotEmpty)
                             'الصلاحية: ${p.expiryDate}',
                         ].join(' · '),
-                        style: TextStyle(fontSize: 12, color: cs.onSurface),
+                        style: TextStyle(
+                            fontSize: 12,
+                            color: cs.onSurface,
+                            fontWeight: FontWeight.w600),
                       ),
                     ],
                   ],
                 ),
               ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             if (_soldByWeight) ...[
-              Text('اختر الوزن',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
-                      color: cs.onSurface)),
-              const SizedBox(height: 7),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ...List.generate(_weights.length, (i) {
-                    final sel = _weightIdx == i;
-                    return ChoiceChip(
-                      label: Text(_weights[i]),
-                      selected: sel,
-                      onSelected: (_) {
-                        setState(() => _weightIdx = i);
-                        _setQty(_qty == 0 ? 1 : _qty);
-                      },
-                      selectedColor: cs.primary,
-                      labelStyle: TextStyle(
-                        color: sel ? cs.onPrimary : cs.onSurface,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 11.5,
+              _sectionTitle(context, 'اختر الوزن', Icons.scale_rounded),
+              const SizedBox(height: 11),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  const gap = 8.0;
+                  final itemWidth = (constraints.maxWidth - gap * 2) / 3;
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: [
+                      for (var i = 0; i < _weights.length; i++)
+                        SizedBox(
+                          width: itemWidth,
+                          child: _optionPill(
+                            context,
+                            label: _weights[i],
+                            selected: _weightIdx == i,
+                            fieldBg: fieldBg,
+                            fieldBorder: fieldBorder,
+                            onTap: () {
+                              setState(() => _weightIdx = i);
+                              _setQty(_qty == 0 ? 1 : _qty);
+                            },
+                          ),
+                        ),
+                      SizedBox(
+                        width: itemWidth,
+                        child: _optionPill(
+                          context,
+                          label: 'وزن مخصص +',
+                          selected: _customWeightSelected,
+                          fieldBg: fieldBg,
+                          fieldBorder: fieldBorder,
+                          onTap: () {
+                            setState(() => _weightIdx = _weights.length);
+                            _setQty(_qty == 0 ? 1 : _qty);
+                          },
+                        ),
                       ),
-                    );
-                  }),
-                  ChoiceChip(
-                    label: const Text('وزن مخصص +'),
-                    selected: _customWeightSelected,
-                    onSelected: (_) {
-                      setState(() => _weightIdx = _weights.length);
-                      _setQty(_qty == 0 ? 1 : _qty);
-                    },
-                    selectedColor: cs.primary,
-                    labelStyle: TextStyle(
-                      color:
-                          _customWeightSelected ? cs.onPrimary : cs.onSurface,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ],
+                    ],
+                  );
+                },
               ),
               if (_customWeightSelected) ...[
                 const SizedBox(height: 10),
@@ -549,6 +646,8 @@ class _ProductSheetState extends State<ProductSheet> {
                     }),
                   ],
                   onChanged: _onCustomWeightChanged,
+                  style: TextStyle(
+                      color: cs.onSurface, fontWeight: FontWeight.w700),
                   decoration: InputDecoration(
                     labelText: 'اكتب الوزن الذي تريده',
                     hintText: 'مثال: 1.5',
@@ -556,16 +655,38 @@ class _ProductSheetState extends State<ProductSheet> {
                     prefixIcon: const Icon(Icons.scale_outlined),
                     helperText: 'من ٠٫٠٠١ إلى ١٠٠ كجم',
                     errorText: _customWeightError,
+                    filled: true,
+                    fillColor: fieldBg,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: fieldBorder, width: 1.1),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(
+                          color: dark ? brandRedLight : brandRed, width: 1.4),
+                    ),
                   ),
                 ),
               ],
-              const SizedBox(height: 5),
-              Text(
-                'حد الطلب ٣٠٬٠٠٠ كجم إجمالاً · المتاح في السلة ${_formatWeight(widget.remainingOrderWeightKg)} كجم',
-                style: TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.info_outline_rounded,
+                      size: 14, color: cs.onSurfaceVariant),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      'المتاح في السلة ${_formatWeight(widget.remainingOrderWeightKg)} كجم · الحد الأقصى للطلب ${_formatWeight(maxOrderWeightKg)} كجم',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 11, color: cs.onSurfaceVariant),
+                    ),
+                  ),
+                ],
               ),
-            ],
-            if (!_soldByWeight)
+            ] else
               Text(
                 'اختر الكمية · الحد الأقصى ${maxOrderUnits.toString()} باقة أو وحدة',
                 style: TextStyle(
@@ -574,112 +695,435 @@ class _ProductSheetState extends State<ProductSheet> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-            const SizedBox(height: 14),
-            Text('التقطيع والتجهيز',
-                style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w900,
-                    color: cs.onSurface)),
-            const SizedBox(height: 7),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: List.generate(preps.length, (i) {
-                final sel = _prepIdx == i;
-                return ChoiceChip(
-                  label: Text(preps[i]),
-                  selected: sel,
-                  onSelected: (_) => setState(() => _prepIdx = i),
-                  selectedColor: brandGold,
-                  labelStyle: TextStyle(
-                    color: sel ? charcoal : cs.onSurface,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 11.5,
-                  ),
-                );
-              }),
-            ),
-            const SizedBox(height: 16),
-            const Divider(),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: 18),
+            _sectionTitle(context, 'التقطيع والتجهيز', Icons.restaurant_rounded),
+            const SizedBox(height: 11),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                const gap = 8.0;
+                final itemWidth = (constraints.maxWidth - gap) / 2;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
                   children: [
-                    Text('الإجمالي',
-                        style: TextStyle(
-                            fontSize: 11, color: cs.onSurfaceVariant)),
-                    Text('$total ج.م',
-                        style: TextStyle(
-                            fontSize: 23,
-                            fontWeight: FontWeight.w900,
-                            color: cs.primary)),
-                  ],
-                ),
-                const Spacer(),
-                Container(
-                  decoration: BoxDecoration(
-                      color: cs.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12)),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.remove, size: 18),
-                        onPressed: _qty <= 1 ? null : () => _setQty(_qty - 1),
-                      ),
+                    for (var i = 0; i < preps.length; i++)
                       SizedBox(
-                        width: 82,
-                        child: TextField(
-                          controller: _qtyController,
-                          keyboardType: TextInputType.number,
-                          textAlign: TextAlign.center,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly
-                          ],
-                          onChanged: _onQtyChanged,
-                          decoration: const InputDecoration(
-                            isDense: true,
-                            contentPadding: EdgeInsets.symmetric(
-                                vertical: 8, horizontal: 4),
-                            border: InputBorder.none,
-                          ),
-                          style: TextStyle(
-                              fontWeight: FontWeight.w900, color: cs.onSurface),
+                        width: itemWidth,
+                        child: _prepPill(
+                          context,
+                          preps[i],
+                          _prepIdx == i,
+                          fieldBg: fieldBg,
+                          fieldBorder: fieldBorder,
+                          onTap: () => setState(() => _prepIdx = i),
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.add, size: 18),
-                        onPressed:
-                            _qty >= _maxQty ? null : () => _setQty(_qty + 1),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Text(
+                  'ملاحظات خاصة',
+                  style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w900,
+                      color: cs.onSurface),
+                ),
+                const SizedBox(width: 7),
+                const Icon(Icons.chat_bubble_outline_rounded,
+                    color: brandRed, size: 20),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _noteController,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                  color: cs.onSurface,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600),
+              decoration: InputDecoration(
+                hintText: 'أضف ملاحظة (اختياري)...',
+                hintStyle: TextStyle(
+                    color: cs.onSurfaceVariant, fontSize: 12.5),
+                filled: true,
+                fillColor: fieldBg,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(30),
+                  borderSide: BorderSide(color: fieldBorder, width: 1.1),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(30),
+                  borderSide: BorderSide(
+                      color: dark ? brandRedLight : brandRed, width: 1.5),
+                ),
+                suffixIcon: Icon(Icons.edit_rounded,
+                    color: cs.onSurfaceVariant, size: 18),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+              decoration: BoxDecoration(
+                color: panel,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: fieldBorder, width: 1.1),
+              ),
+              child: Row(
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'الإجمالي',
+                        style: TextStyle(
+                            fontSize: 11.5,
+                            color: cs.onSurfaceVariant,
+                            fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        '$total ج.م',
+                        style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w900,
+                            color: dark ? brandRedLight : brandRed),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  const Spacer(),
+                  Container(
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: dark ? const Color(0xFF1C1011) : creamCard,
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(
+                          color: brandRed.withValues(alpha: .85),
+                          width: 1.4),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _stepButton(
+                          context,
+                          Icons.remove_rounded,
+                          _qty <= 1 ? null : () => _setQty(_qty - 1),
+                        ),
+                        SizedBox(
+                          width: 54,
+                          child: TextField(
+                            controller: _qtyController,
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.center,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly
+                            ],
+                            onChanged: _onQtyChanged,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(
+                                  vertical: 10, horizontal: 4),
+                              border: InputBorder.none,
+                            ),
+                            style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 17,
+                                color: cs.onSurface),
+                          ),
+                        ),
+                        _stepButton(
+                          context,
+                          Icons.add_rounded,
+                          _qty >= _maxQty ? null : () => _setQty(_qty + 1),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: _qty < 1 || _maxQty == 0
-                  ? null
-                  : () {
-                      final opt = _soldByWeight
-                          ? '$_selectedWeightLabel · ${preps[_prepIdx]}'
-                          : preps[_prepIdx];
-                      widget.onAdd(p,
-                          qty: _qty, option: opt, unitPrice: _unitPrice);
-                      Navigator.pop(context);
-                    },
-              icon: const Icon(Icons.shopping_bag_outlined),
-              label: Text('إضافة للسلة · $total ج.م'),
-              style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 15)),
+            const SizedBox(height: 14),
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: brandRed.withValues(alpha: .45),
+                    blurRadius: 22,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: FilledButton.icon(
+                onPressed: _qty < 1 || _maxQty == 0
+                    ? null
+                    : () {
+                        final note = _noteController.text.trim();
+                        final opt = _soldByWeight
+                            ? '$_selectedWeightLabel · ${preps[_prepIdx]}'
+                            : preps[_prepIdx];
+                        final fullOption =
+                            note.isEmpty ? opt : '$opt · ملاحظة: $note';
+                        widget.onAdd(p,
+                            qty: _qty,
+                            option: fullOption,
+                            unitPrice: _unitPrice);
+                        Navigator.pop(context);
+                      },
+                icon: const Icon(Icons.shopping_bag_outlined, size: 21),
+                label: Text('إضافة للسلة · $total ج.م'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: brandRed,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: brandRed.withValues(alpha: .35),
+                  minimumSize: const Size.fromHeight(54),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                  textStyle: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w900),
+                ),
+              ),
             ),
           ],
         ),
       ),
     );
+
+    if (!widget.fullScreen) return content;
+
+    return Scaffold(
+      backgroundColor: pageBg,
+      body: Stack(
+        children: [
+          const Positioned.fill(child: MenuBackdrop()),
+          Column(
+            children: [
+              MenuHeader(
+                title: p.name,
+                cartCount: widget.cartCount,
+                onBack: () => Navigator.of(context).pop(),
+                onCart: widget.onCart ?? () {},
+                onFavorites: () {
+                  setState(() => _fav = !_fav);
+                  widget.onFavorite();
+                },
+              ),
+              Expanded(child: SafeArea(top: false, child: content)),
+              const _ProductWaveFooter(),
+            ],
+          ),
+        ],
+      ),
+    );
   }
+
+  Widget _sectionTitle(BuildContext context, String title, IconData icon) {
+    final cs = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 20,
+          decoration: BoxDecoration(
+              color: brandRed, borderRadius: BorderRadius.circular(4)),
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: cs.onSurface),
+          ),
+        ),
+        Icon(icon, color: brandRed, size: 22),
+      ],
+    );
+  }
+
+  Widget _optionPill(
+    BuildContext context, {
+    required String label,
+    required bool selected,
+    required Color fieldBg,
+    required Color fieldBorder,
+    required VoidCallback onTap,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          height: 46,
+          decoration: BoxDecoration(
+            color: selected ? brandRed : fieldBg,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? brandRedLight : fieldBorder,
+              width: 1.2,
+            ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: brandRed.withValues(alpha: dark ? .55 : .30),
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
+                    ),
+                  ]
+                : null,
+          ),
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (selected) ...[
+                const Icon(Icons.check_rounded,
+                    color: Colors.white, size: 17),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? Colors.white : cs.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _prepPill(
+    BuildContext context,
+    String label,
+    bool selected, {
+    required Color fieldBg,
+    required Color fieldBorder,
+    required VoidCallback onTap,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          height: 46,
+          decoration: BoxDecoration(
+            color: selected ? brandGold : fieldBg,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? const Color(0xFFE9C062) : fieldBorder,
+              width: 1.2,
+            ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: brandGold.withValues(alpha: .35),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
+          ),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (selected) ...[
+                const Icon(Icons.check_rounded, color: charcoal, size: 17),
+                const SizedBox(width: 5),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w900,
+                    color: selected ? charcoal : cs.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _stepButton(
+      BuildContext context, IconData icon, VoidCallback? onPressed) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return IconButton(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 20),
+      color: dark ? brandRedLight : brandRed,
+      disabledColor: brandRed.withValues(alpha: .30),
+      visualDensity: VisualDensity.compact,
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+    );
+  }
+}
+
+class _ProductWaveFooter extends StatelessWidget {
+  const _ProductWaveFooter();
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return SizedBox(
+      height: 42,
+      width: double.infinity,
+      child: CustomPaint(painter: _ProductWavePainter(dark: dark)),
+    );
+  }
+}
+
+class _ProductWavePainter extends CustomPainter {
+  final bool dark;
+  const _ProductWavePainter({required this.dark});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final back = Path()
+      ..moveTo(0, h * .58)
+      ..quadraticBezierTo(w * .28, h * .12, w * .58, h * .40)
+      ..quadraticBezierTo(w * .82, h * .64, w, h * .42)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(back, Paint()..color = brandRedDeep);
+    final front = Path()
+      ..moveTo(0, h * .80)
+      ..quadraticBezierTo(w * .30, h * .42, w * .62, h * .68)
+      ..quadraticBezierTo(w * .84, h * .86, w, h * .62)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(front, Paint()..color = brandRed);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ProductWavePainter old) => old.dark != dark;
 }
 
 class DeliverySetupSheet extends StatefulWidget {
