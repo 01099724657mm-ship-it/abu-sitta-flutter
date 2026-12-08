@@ -9,7 +9,7 @@ const Color brandRed = Color(0xFFB8080E);
 const Color brandRedDeep = Color(0xFF6B0203);
 const Color brandRedDark = Color(0xFF8E0A10);
 const Color brandRedLight = Color(0xFFD93A3F);
-const Color brandGold = Color(0xFFD9A93E);
+const Color brandGold = Color(0xFFE8B54A);
 const Color brandGoldSoft = Color(0xFFF0DDB4);
 const Color creamBg = Color(0xFFFBF4E9);
 const Color creamCard = Color(0xFFFFFCF7);
@@ -18,11 +18,35 @@ const Color softPink = Color(0xFFFBEBEA);
 const Color ink = Color(0xFF2A1A17);
 const Color mutedInk = Color(0xFF8A7B72);
 const Color warmSurface = Color(0xFFF6EBDD);
-const Color espressoBg = Color(0xFF0F0808);
-const Color espressoCard = Color(0xFF1B0F0F);
-const Color espressoSoft = Color(0xFF271515);
+const Color espressoBg = Color(0xFF080404);
+const Color espressoCard = Color(0xFF120A0A);
+const Color espressoSoft = Color(0xFF1C1010);
 const Color charcoal = Color(0xFF191412);
 const Color successGreen = Color(0xFF1E8E5A);
+
+/* Royal identity: near-black with red and gold. */
+const Color royalBlack = Color(0xFF080404);
+const Color royalPanel = Color(0xFF130B0B);
+const Color royalGold = Color(0xFFF2C64D);
+const Color royalGoldDeep = Color(0xFFB07D1E);
+
+const LinearGradient goldGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFFF9DE93), Color(0xFFE8B54A), Color(0xFFB47C1C)],
+);
+
+const LinearGradient goldBorderGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFFF7D77A), Color(0xFFC9962F), Color(0xFFF7D77A)],
+);
+
+const LinearGradient royalRedGradient = LinearGradient(
+  begin: Alignment.topRight,
+  end: Alignment.bottomLeft,
+  colors: [Color(0xFFE01A1F), Color(0xFF8E0508)],
+);
 
 const LinearGradient redGradient = LinearGradient(
   begin: Alignment.topRight,

@@ -1183,31 +1183,40 @@ class BasitBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: SizedBox(
-        height: 92,
+        height: 94,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
             Positioned(
               left: 0,
               right: 0,
-              top: 18,
+              top: 16,
               bottom: 0,
               child: Container(
                 decoration: BoxDecoration(
-                  color: cs.surface,
-                  borderRadius: BorderRadius.circular(48),
-                  border: Border.all(color: cs.outlineVariant, width: 1),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF150B0B), Color(0xFF080404)],
+                  ),
+                  borderRadius: BorderRadius.circular(34),
+                  border: Border.all(
+                    color: brandGold.withValues(alpha: .75),
+                    width: 1.4,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: dark ? .36 : .17),
-                      blurRadius: 18,
+                      color: Colors.black.withValues(alpha: .55),
+                      blurRadius: 20,
                       offset: const Offset(0, 8),
+                    ),
+                    BoxShadow(
+                      color: brandGold.withValues(alpha: .16),
+                      blurRadius: 18,
                     ),
                   ],
                 ),
@@ -1245,59 +1254,60 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final inactiveColor = cs.onSurfaceVariant;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(42),
+        customBorder: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(30)),
+        ),
         child: SizedBox(
-          height: 92,
+          height: 94,
           child: Stack(
             alignment: Alignment.topCenter,
             clipBehavior: Clip.none,
             children: [
               if (selected) ...[
                 Positioned(
-                  top: -3,
+                  top: -6,
                   child: Container(
-                    width: 72,
-                    height: 72,
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: dark ? espressoSoft : const Color(0xFFE7E7E7),
+                    width: 62,
+                    height: 62,
+                    padding: const EdgeInsets.all(2),
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color:
-                            dark ? cs.outlineVariant : const Color(0xFFB8B8B8),
-                        width: 1,
-                      ),
-                      boxShadow: const [
+                      gradient: goldGradient,
+                      boxShadow: [
                         BoxShadow(
-                          color: Color(0x44000000),
-                          blurRadius: 9,
-                          offset: Offset(0, 4),
+                          color: Color(0x55E8B54A),
+                          blurRadius: 16,
+                          spreadRadius: 1,
                         ),
                       ],
                     ),
                     child: Container(
-                      decoration: BoxDecoration(
-                        color: dark ? cs.primary : brandRed,
+                      decoration: const BoxDecoration(
                         shape: BoxShape.circle,
+                        gradient: royalRedGradient,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x88B8080E),
+                            blurRadius: 18,
+                            spreadRadius: 2,
+                          ),
+                        ],
                       ),
                       alignment: Alignment.center,
                       child: Icon(
                         destination.activeIcon,
-                        size: 31,
+                        size: 29,
                         color: Colors.white,
                       ),
                     ),
                   ),
                 ),
                 Positioned(
-                  top: 70,
+                  top: 60,
                   left: 2,
                   right: 2,
                   child: Text(
@@ -1305,33 +1315,34 @@ class _NavItem extends StatelessWidget {
                     maxLines: 1,
                     textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontFamily: 'Cairo',
-                      fontSize: 14.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w900,
-                      color: cs.primary,
+                      color: royalGold,
                     ),
                   ),
                 ),
               ] else ...[
                 Positioned(
-                  top: 20,
+                  top: 22,
                   left: 2,
                   right: 2,
                   child: Column(
                     children: [
-                      Icon(destination.icon, size: 34, color: inactiveColor),
-                      const SizedBox(height: 8),
+                      Icon(destination.icon,
+                          size: 29, color: brandGold.withValues(alpha: .85)),
+                      const SizedBox(height: 6),
                       Text(
                         destination.label,
                         maxLines: 1,
                         textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontFamily: 'Cairo',
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                          color: inactiveColor,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFFE6DCD4),
                         ),
                       ),
                     ],
@@ -1346,11 +1357,6 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Shared shop building blocks                                         */
-/* ------------------------------------------------------------------ */
-
-/// Big red promotional banner with a product photo on one side.
 class ShopBanner extends StatelessWidget {
   final String title;
   final String subtitle;
