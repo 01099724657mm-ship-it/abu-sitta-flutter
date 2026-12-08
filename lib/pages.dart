@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -348,6 +349,63 @@ class _GoldPill extends StatelessWidget {
 
 const Color colorInk = Color(0xFF3A1D12);
 
+class _SectionTitle extends StatelessWidget {
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  const _SectionTitle({required this.title, this.actionLabel, this.onAction});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 21,
+          decoration: BoxDecoration(
+            color: brandRed,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 17.5,
+            fontWeight: FontWeight.w900,
+            color: dark ? const Color(0xFFF6EFE7) : const Color(0xFF2A1A17),
+          ),
+        ),
+        const Spacer(),
+        if (actionLabel != null)
+          InkWell(
+            onTap: onAction,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Row(
+                children: [
+                  Text(
+                    actionLabel!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: brandRed,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.grid_view_rounded,
+                      size: 15, color: brandRed),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
 
 class _Ribbon extends StatelessWidget {
   final int percent;
@@ -401,8 +459,13 @@ class _OfferCard extends StatelessWidget {
   final Offer offer;
   final VoidCallback onAdd;
   final VoidCallback? onOpen;
+  final bool poster;
 
-  const _OfferCard({required this.offer, required this.onAdd, this.onOpen});
+  const _OfferCard(
+      {required this.offer,
+      required this.onAdd,
+      this.onOpen,
+      this.poster = false});
 
   @override
   Widget build(BuildContext context) {
@@ -410,6 +473,10 @@ class _OfferCard extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final pct = _offerPercent(offer);
     final imageW = 118.0;
+
+    if (poster) {
+      return _buildPoster(context, cs, dark, pct);
+    }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -565,6 +632,181 @@ class _OfferCard extends StatelessWidget {
     );
   }
 
+  Widget _buildPoster(
+      BuildContext context, ColorScheme cs, bool dark, int pct) {
+    final bg = dark ? espressoCard : const Color(0xFFFDEEDB);
+    final fallback = Container(
+      color: dark ? espressoSoft : const Color(0xFFF2DFC9),
+      alignment: Alignment.center,
+      child: Icon(Icons.restaurant_menu,
+          size: 34, color: brandRed.withValues(alpha: .7)),
+    );
+    final image = offer.image.trim();
+    Widget photo;
+    if (image.startsWith('data:image')) {
+      try {
+        photo = Image.memory(
+          Uint8List.fromList(base64Decode(image.split(',').last)),
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => fallback,
+        );
+      } catch (_) {
+        photo = fallback;
+      }
+    } else if (image.startsWith('http')) {
+      photo = Image.network(image,
+          fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback);
+    } else {
+      photo = Image.asset(image,
+          fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback);
+    }
+
+    return Container(
+      height: 172,
+      decoration: BoxDecoration(
+        gradient: dark
+            ? const LinearGradient(colors: [espressoCard, espressoSoft])
+            : const LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [Color(0xFFFFF7EC), Color(0xFFFBE3C9)],
+              ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: dark ? const Color(0xFF352C28) : const Color(0xFFF3DFC8),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? .22 : .06),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned(right: 0, top: 0, bottom: 0, width: 172, child: photo),
+          Positioned(
+            right: 146,
+            top: 0,
+            bottom: 0,
+            width: 64,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerRight,
+                  end: Alignment.centerLeft,
+                  colors: [bg.withValues(alpha: 0), bg],
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onOpen,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsets.only(
+                    left: 62, right: 176, top: 10, bottom: 52),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      offer.name,
+                      textAlign: TextAlign.right,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        height: 1.2,
+                        fontWeight: FontWeight.w900,
+                        color: dark
+                            ? const Color(0xFFF6EFE7)
+                            : const Color(0xFF2A1A17),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      offer.desc,
+                      textAlign: TextAlign.right,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        height: 1.3,
+                        color: dark
+                            ? const Color(0xFFBBAFA4)
+                            : const Color(0xFF7C5A46),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${offer.price} ج.م',
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        color: brandRed,
+                        height: 1.1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 14,
+            bottom: 13,
+            child: Material(
+              color: brandRed,
+              borderRadius: BorderRadius.circular(99),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(99),
+                onTap: onAdd,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: const [
+                      Icon(Icons.shopping_cart_outlined,
+                          size: 15, color: Colors.white),
+                      SizedBox(width: 5),
+                      Text(
+                        'حدد الكمية',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            child: pct > 0 ? _Ribbon(percent: pct) : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -630,6 +872,48 @@ class _HomePageState extends State<HomePage> {
   int _offerIdx = 0;
   Timer? _timer;
 
+  static const List<Map<String, String>> _chips = [
+    {
+      'label': 'الدواجن',
+      'category': 'فراخ كاملة',
+      'image': 'assets/products/chicken_whole.jpeg'
+    },
+    {
+      'label': 'أجزاء الدجاج',
+      'category': 'قطع الدواجن',
+      'image': 'assets/products/chicken_thighs.jpg'
+    },
+    {
+      'label': 'المصنعات',
+      'category': 'مشويات ومصنعات',
+      'image': 'assets/products/mortadella.jpg'
+    },
+    {'label': 'مجمدات', 'category': 'مفرزنات', 'image': ''},
+  ];
+
+  static const List<Map<String, String>> _tiles = [
+    {
+      'title': 'فراخ كاملة',
+      'category': 'فراخ كاملة',
+      'image': 'assets/products/chicken_whole.jpeg'
+    },
+    {
+      'title': 'أوراك وبدبوس',
+      'category': 'قطع الدواجن',
+      'image': 'assets/products/chicken_thighs.jpg'
+    },
+    {
+      'title': 'سجق ومرتديلا',
+      'category': 'كفتة وسجق',
+      'image': 'assets/products/sausage.jpg'
+    },
+    {
+      'title': 'بانيه ومقرمشات',
+      'category': 'مشويات ومصنعات',
+      'image': 'assets/products/nuggets.jpg'
+    },
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -655,217 +939,157 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final offers = widget.catalog.offers;
     final popular = widget.catalog.products
         .where((p) => p.popular && p.available)
-        .take(6)
-        .toList();
-    final cats = widget.catalog.categories;
-
-    String pickCategory(String needle, String fallback) {
-      for (final c in cats) {
-        if (c.contains(needle)) return c;
-      }
-      return fallback;
-    }
-
-    final seenOffers = <String>{};
-    final features = <Widget>[];
-    for (final o in offers) {
-      final pct = _offerPercent(o);
-      features.add(_RoyalFeatureCard(
-        name: o.name,
-        desc: o.desc,
-        image: o.image,
-        price: o.price,
-        oldPrice: o.oldPrice,
-        ribbon: pct > 0 ? 'خصم $pct%' : 'عرض خاص',
-        ribbonIcon: pct > 0
-            ? Icons.percent_rounded
-            : Icons.workspace_premium_rounded,
-        onAdd: () => widget.onAddOffer(o),
-        onOpen: () => widget.onAddOffer(o),
-      ));
-      seenOffers.add(o.name);
-    }
-    final morePopular = popular
-        .where((p) => !seenOffers.contains(p.name))
-        .map((p) => _RoyalFeatureCard(
-              name: p.name,
-              desc: p.desc,
-              image: p.image,
-              price: p.price,
-              ribbon: 'أعلى جودة',
-              ribbonIcon: Icons.workspace_premium_rounded,
-              onAdd: () => widget.onOpen(p),
-              onOpen: () => widget.onOpen(p),
-            ))
+        .take(8)
         .toList();
 
     return Stack(
       children: [
-        const _RoyalBackdrop(),
+        const _BlushBackdrop(),
         RefreshIndicator(
-          color: brandRed,
           onRefresh: widget.onRefresh,
           child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 140),
+            padding: const EdgeInsets.only(bottom: 150),
             children: [
-              _RoyalHeader(
+              _StoreTopBar(
+                catalog: widget.catalog,
                 theme: widget.theme,
                 onThemeChanged: widget.onThemeChanged,
                 onNotifications: widget.onOpenNotifications,
+                onCart: widget.onOpenCart,
+                cartCount: widget.cartCount,
                 unread: widget.unreadAnnouncements,
               ),
-              Column(
-                children: [
-                  SizedBox(
-                    height: 212,
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: offers.isEmpty
-                              ? Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14),
-                                  child: _RoyalHeroStatic(
-                                      onTap: () => widget.goMenu('الكل')),
-                                )
-                              : PageView.builder(
-                                  controller: _offersCtrl,
-                                  onPageChanged: (i) =>
-                                      setState(() => _offerIdx = i),
-                                  itemCount: offers.length,
-                                  itemBuilder: (_, i) => Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 14),
-                                    child: _RoyalHeroOffer(
-                                      offer: offers[i],
-                                      onTap: () =>
-                                          widget.onAddOffer(offers[i]),
-                                    ),
-                                  ),
-                                ),
-                        ),
-                        if (offers.length > 1)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 19,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: List.generate(offers.length, (i) {
-                                final active = i == _offerIdx;
-                                return AnimatedContainer(
-                                  duration:
-                                      const Duration(milliseconds: 200),
-                                  margin: const EdgeInsets.symmetric(
-                                      horizontal: 2.5),
-                                  width: active ? 18 : 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    color: active
-                                        ? brandGold
-                                        : Colors.white.withValues(alpha: .55),
-                                    borderRadius: BorderRadius.circular(99),
-                                    boxShadow: active
-                                        ? [
-                                            BoxShadow(
-                                              color: brandGold
-                                                  .withValues(alpha: .6),
-                                              blurRadius: 8,
-                                            ),
-                                          ]
-                                        : null,
-                                  ),
-                                );
-                              }),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _RoyalSearchPill(
+                    _HomeBanner(
+                        onTap: () => widget.onOpenCategory('فراخ كاملة')),
+                    const SizedBox(height: 13),
+                    _SearchPill(
                       hint: 'ابحث عن منتج أو صنف...',
                       onTap: () => widget.goMenu('الكل'),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 13),
+                    SizedBox(
+                      height: 80,
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < _chips.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 7),
+                            Expanded(
+                                child: _HomeChip(
+                              chip: _chips[i],
+                              selected: i == 0,
+                              onTap: () =>
+                                  widget.onOpenCategory(_chips[i]['category']!),
+                            )),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (offers.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        height: 172,
+                        child: PageView.builder(
+                          controller: _offersCtrl,
+                          onPageChanged: (i) => setState(() => _offerIdx = i),
+                          itemCount: offers.length,
+                          itemBuilder: (_, i) => _OfferCard(
+                            offer: offers[i],
+                            poster: true,
+                            onOpen: () => widget.onAddOffer(offers[i]),
+                            onAdd: () => widget.onAddOffer(offers[i]),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(offers.length, (i) {
+                          final active = i == _offerIdx;
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                            width: active ? 18 : 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: active ? brandRed : cs.outlineVariant,
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
+                    const SizedBox(height: 15),
+                    _SectionTitle(
+                      title: 'تسوق حسب القسم',
+                      actionLabel: 'عروض الكل',
+                      onAction: () => widget.goMenu('الكل'),
+                    ),
+                    const SizedBox(height: 10),
                     Row(
                       children: [
                         Expanded(
-                          child: _RoyalCategoryCard(
-                            label: 'كل العروض',
-                            icon: Icons.local_offer_rounded,
-                            selected: true,
-                            onTap: () => widget.goMenu('الكل'),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
+                            child: _CategoryTile(
+                                tile: _tiles[0], onTap: widget.onOpenCategory)),
+                        const SizedBox(width: 10),
                         Expanded(
-                          child: _RoyalCategoryCard(
-                            label: 'دواجن',
-                            icon: Icons.set_meal_rounded,
-                            onTap: () => widget.onOpenCategory(
-                                pickCategory('فراخ', 'الكل')),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _RoyalCategoryCard(
-                            label: 'مستلزمات',
-                            icon: Icons.soup_kitchen_rounded,
-                            onTap: () => widget.onOpenCategory(
-                                pickCategory('مصنع', 'الكل')),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _RoyalCategoryCard(
-                            label: 'لحوم بلدي',
-                            icon: Icons.kebab_dining_rounded,
-                            onTap: () => widget.onOpenCategory(
-                                pickCategory('لحم', 'الكل')),
-                          ),
-                        ),
+                            child: _CategoryTile(
+                                tile: _tiles[1], onTap: widget.onOpenCategory)),
                       ],
                     ),
-                    const SizedBox(height: 20),
-                    _RoyalSectionTitle(
-                      title: 'عروض خاصة من أبو ستّه',
-                      actionLabel: 'كل الأقسام',
-                      onAction: () => widget.goMenu('الكل'),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                            child: _CategoryTile(
+                                tile: _tiles[2], onTap: widget.onOpenCategory)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: _CategoryTile(
+                                tile: _tiles[3], onTap: widget.onOpenCategory)),
+                      ],
                     ),
-                    const SizedBox(height: 11),
-                    if (features.isEmpty)
-                      _RoyalFeatureCard(
-                        name: 'دواجن طازجة يومياً',
-                        desc: 'من المزرعة إلى باب البيت',
-                        image: 'assets/products/chicken_whole.jpeg',
-                        price: 0,
-                        ribbon: 'أعلى جودة',
-                        ribbonIcon: Icons.workspace_premium_rounded,
-                        onAdd: () => widget.goMenu('الكل'),
-                        onOpen: () => widget.goMenu('الكل'),
-                      )
-                    else
-                      ...features,
-                    if (morePopular.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      _RoyalSectionTitle(
-                        title: 'الأكثر طلباً من أبو ستّه',
-                        actionLabel: 'تصفح المنيو',
-                        onAction: () => widget.goMenu('الكل'),
+                    const SizedBox(height: 14),
+                    _PromoBanner(
+                        onTap: () => widget.onOpenCategory('مشويات ومصنعات')),
+                    if (popular.isNotEmpty) ...[
+                      const SizedBox(height: 18),
+                      const _SectionTitle(title: 'الأكثر طلباً من أبو سته'),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        height: 278,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: popular.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 11),
+                          itemBuilder: (_, i) {
+                            final p = popular[i];
+                            return SizedBox(
+                              width: 174,
+                              child: ProductCard(
+                                product: p,
+                                imageHeight: 116,
+                                cartQty: widget.cartQtyByName[p.name] ?? 0,
+                                isFavorite: widget.favorites.contains(p.name),
+                                onFavorite: () =>
+                                    widget.onToggleFavorite(p.name),
+                                onAdd: () => widget.onOpen(p),
+                                onRemove: () => widget.onRemove(p),
+                                onOpen: () => widget.onOpen(p),
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                      const SizedBox(height: 11),
-                      ...morePopular,
                     ],
                   ],
                 ),
@@ -874,6 +1098,374 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _HomeBanner extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _HomeBanner({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 172,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerRight,
+              end: Alignment.centerLeft,
+              colors: [Color(0xFFD10A11), Color(0xFF7C0306)],
+            ),
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 158,
+                child: Image.asset(
+                  'assets/design/home_chicken.jpg',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+              Positioned(
+                left: 132,
+                top: 0,
+                bottom: 0,
+                width: 46,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        const Color(0xFFD10A11).withValues(alpha: 0),
+                        const Color(0xFFD10A11),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 14,
+                top: 10,
+                child: Icon(
+                  Icons.auto_awesome,
+                  size: 16,
+                  color: brandGold.withValues(alpha: .75),
+                ),
+              ),
+              Positioned(
+                right: 34,
+                bottom: 12,
+                child: Icon(
+                  Icons.auto_awesome,
+                  size: 12,
+                  color: brandGold.withValues(alpha: .55),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(
+                    left: 146, right: 12, top: 12, bottom: 12),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'عروض الدواجن',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 25,
+                        height: 1.15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const Text(
+                      'والمصنعات',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: brandGold,
+                        fontSize: 24,
+                        height: 1.15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _GoldPill(label: 'بأفضل الأسعار', onTap: onTap),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeChip extends StatelessWidget {
+  final Map<String, String> chip;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _HomeChip({
+    required this.chip,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final hasImage = (chip['image'] ?? '').isNotEmpty;
+    return Material(
+      color: selected ? brandRed : (dark ? espressoSoft : Colors.white),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected
+                  ? brandRed
+                  : (dark ? const Color(0xFF352C28) : const Color(0xFFF1E5DA)),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: dark ? .18 : .04),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                clipBehavior: Clip.antiAlias,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: selected
+                      ? Colors.white
+                      : (dark ? espressoCard : creamSoft),
+                ),
+                child: hasImage
+                    ? Image.asset(
+                        chip['image']!,
+                        width: 38,
+                        height: 38,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Icon(
+                          Icons.restaurant_rounded,
+                          size: 20,
+                          color: selected ? brandRed : brandRed,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.ac_unit_rounded,
+                        size: 22,
+                        color: Color(0xFF2E7DD1),
+                      ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                chip['label']!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? Colors.white : cs.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryTile extends StatelessWidget {
+  final Map<String, String> tile;
+  final ValueChanged<String> onTap;
+
+  const _CategoryTile({required this.tile, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      borderRadius: BorderRadius.circular(17),
+      clipBehavior: Clip.antiAlias,
+      color: brandRedDeep,
+      child: InkWell(
+        onTap: () => onTap(tile['category']!),
+        child: SizedBox(
+          height: 96,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                tile['image']!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) =>
+                    const ColoredBox(color: brandRedDeep),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerRight,
+                    end: Alignment.centerLeft,
+                    colors: [
+                      brandRedDeep.withValues(alpha: .82),
+                      brandRedDeep.withValues(alpha: .12),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 12,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: Text(
+                    tile['title']!,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      shadows: [Shadow(color: Colors.black54, blurRadius: 7)],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 9,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                        color: Colors.white, shape: BoxShape.circle),
+                    child: const Icon(Icons.chevron_left_rounded,
+                        size: 19, color: brandRed),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PromoBanner extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _PromoBanner({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 100,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerRight,
+              end: Alignment.centerLeft,
+              colors: [Color(0xFFB8080E), Color(0xFF8C0306)],
+            ),
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: 148,
+                child: Image.asset(
+                  'assets/products/sausage.jpg',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+              Positioned(
+                right: 118,
+                top: 0,
+                bottom: 0,
+                width: 40,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        const Color(0xFF8C0306).withValues(alpha: 0),
+                        const Color(0xFF8C0306),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: 130, left: 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: const [
+                          Text(
+                            'مصنعات دجاج',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              height: 1.2,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          Text(
+                            'بمذاق مميز',
+                            style: TextStyle(
+                              color: brandGold,
+                              fontSize: 17,
+                              height: 1.2,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _GoldPill(label: 'تسوق الآن', onTap: onTap),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1387,75 +1979,6 @@ class _RoyalSearchPill extends StatelessWidget {
   }
 }
 
-class _RoyalCategoryCard extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _RoyalCategoryCard({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-    this.selected = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          height: 86,
-          decoration: BoxDecoration(
-            gradient: selected
-                ? royalRedGradient
-                : const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFF171010), Color(0xFF0C0707)],
-                  ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: brandGold.withValues(alpha: selected ? 1 : .5),
-              width: 1.4,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: selected
-                    ? brandRed.withValues(alpha: .45)
-                    : brandGold.withValues(alpha: .10),
-                blurRadius: selected ? 18 : 10,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon,
-                  color: selected ? Colors.white : brandGold, size: 27),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _RoyalSectionTitle extends StatelessWidget {
   final String title;
@@ -1491,25 +2014,29 @@ class _RoyalSectionTitle extends StatelessWidget {
           ),
         ),
         if (actionLabel != null)
-          InkWell(
-            onTap: onAction,
+          Material(
+            color: Colors.transparent,
             borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              child: Row(
-                children: [
-                  Text(
-                    actionLabel!,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: brandGold,
+            child: InkWell(
+              onTap: onAction,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: Row(
+                  children: [
+                    Text(
+                      actionLabel!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: brandGold,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.chevron_left_rounded,
-                      size: 16, color: brandGold),
-                ],
+                    const SizedBox(width: 4),
+                    const Icon(Icons.chevron_left_rounded,
+                        size: 16, color: brandGold),
+                  ],
+                ),
               ),
             ),
           ),
@@ -5084,40 +5611,50 @@ class _OffersPageState extends State<OffersPage> {
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final offers = widget.catalog.offers.where(_matches).toList();
+    final all = widget.catalog.offers;
+    final offers = all.where(_matches).toList();
+    final hero = all.isNotEmpty ? all.first : null;
 
     return Stack(
       children: [
-        const _BlushBackdrop(),
+        const _RoyalBackdrop(),
         RefreshIndicator(
+          color: brandRed,
           onRefresh: widget.onRefresh,
           child: ListView(
             padding: const EdgeInsets.only(bottom: 150),
             children: [
-              _StoreTopBar(
-                catalog: widget.catalog,
+              _RoyalHeader(
                 theme: widget.theme,
                 onThemeChanged: widget.onThemeChanged,
                 onNotifications: widget.onOpenNotifications,
-                onCart: widget.onOpenCart,
-                cartCount: widget.cartCount,
                 unread: widget.unreadAnnouncements,
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _OffersBanner(onTap: widget.onBrowse),
-                    const SizedBox(height: 13),
-                    _SearchPill(
-                        hint: 'ابحث عن منتج أو صنف...', onTap: widget.onBrowse),
-                    const SizedBox(height: 13),
                     SizedBox(
-                      height: 42,
+                      height: 212,
+                      child: hero == null
+                          ? _RoyalHeroStatic(onTap: widget.onBrowse)
+                          : _RoyalHeroOffer(
+                              offer: hero,
+                              onTap: () => widget.onAddOffer(hero),
+                            ),
+                    ),
+                    const SizedBox(height: 14),
+                    _RoyalSearchPill(
+                      hint: 'ابحث عن منتج أو صنف...',
+                      onTap: widget.onBrowse,
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 46,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: _filters.length,
@@ -5125,34 +5662,51 @@ class _OffersPageState extends State<OffersPage> {
                         itemBuilder: (_, i) {
                           final selected = _filter == i;
                           return Material(
-                            color: selected
-                                ? brandRed
-                                : (dark ? espressoSoft : Colors.white),
-                            borderRadius: BorderRadius.circular(16),
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(24),
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(24),
                               onTap: () => setState(() => _filter = i),
                               child: Container(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 14),
                                 alignment: Alignment.center,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16),
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(24),
+                                  gradient: selected
+                                      ? goldGradient
+                                      : const LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Color(0xFF171010),
+                                            Color(0xFF0C0707),
+                                          ],
+                                        ),
                                   border: Border.all(
-                                    color: selected
-                                        ? brandRed
-                                        : (dark
-                                            ? const Color(0xFF352C28)
-                                            : const Color(0xFFF1E5DA)),
+                                    color: brandGold.withValues(
+                                        alpha: selected ? 1 : .55),
+                                    width: 1.3,
                                   ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: selected
+                                          ? brandGold.withValues(alpha: .35)
+                                          : Colors.black.withValues(
+                                              alpha: .35),
+                                      blurRadius: selected ? 14 : 8,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
                                 ),
                                 child: Text(
                                   _filters[i],
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.w900,
-                                    color:
-                                        selected ? Colors.white : cs.onSurface,
+                                    color: selected
+                                        ? royalBlack
+                                        : const Color(0xFFE6DCD4),
                                   ),
                                 ),
                               ),
@@ -5161,55 +5715,81 @@ class _OffersPageState extends State<OffersPage> {
                         },
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 18),
+                    _RoyalSectionTitle(
+                      title: 'عروض أبو ستّه الحصرية',
+                      actionLabel: 'تصفح المنيو',
+                      onAction: widget.onBrowse,
+                    ),
+                    const SizedBox(height: 12),
                     if (offers.isEmpty)
                       Container(
                         padding: const EdgeInsets.all(22),
                         decoration: BoxDecoration(
-                          color: cs.surface,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                              color: cs.outlineVariant.withValues(alpha: .7)),
+                          borderRadius: BorderRadius.circular(24),
+                          gradient: goldBorderGradient,
                         ),
-                        child: Column(
-                          children: [
-                            Icon(Icons.local_offer_outlined,
-                                size: 46, color: cs.outlineVariant),
-                            const SizedBox(height: 12),
-                            Text(
-                              'لا توجد عروض في هذا القسم',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 15,
-                                color: cs.onSurface,
+                        child: Container(
+                          padding: const EdgeInsets.all(22),
+                          decoration: BoxDecoration(
+                            color: royalPanel,
+                            borderRadius: BorderRadius.circular(22),
+                          ),
+                          child: Column(
+                            children: [
+                              const Icon(Icons.local_offer_outlined,
+                                  size: 46, color: brandGold),
+                              const SizedBox(height: 12),
+                              Text(
+                                'لا توجد عروض في هذا القسم',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 15,
+                                  color: Colors.white,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'تصفح كل العروض أو المنيو، نضيف باقات جديدة باستمرار.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  color: cs.onSurfaceVariant,
-                                  height: 1.6),
-                            ),
-                            const SizedBox(height: 12),
-                            OutlinedButton.icon(
-                              onPressed: () => setState(() => _filter = 0),
-                              icon: const Icon(Icons.local_offer_outlined,
-                                  size: 17),
-                              label: const Text('كل العروض'),
-                            ),
-                          ],
+                              const SizedBox(height: 6),
+                              Text(
+                                'تصفح كل العروض أو المنيو، نضيف باقات جديدة باستمرار.',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFFA79B93),
+                                    height: 1.6),
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: brandGold,
+                                  side: const BorderSide(color: brandGold),
+                                ),
+                                onPressed: () => setState(() => _filter = 0),
+                                icon: const Icon(Icons.local_offer_outlined,
+                                    size: 17),
+                                label: const Text('كل العروض'),
+                              ),
+                            ],
+                          ),
                         ),
                       )
                     else
                       ...offers.map(
-                        (offer) => _OfferCard(
-                          offer: offer,
-                          onOpen: () => widget.onAddOffer(offer),
-                          onAdd: () => widget.onAddOffer(offer),
-                        ),
+                        (o) {
+                          final pct = _offerPercent(o);
+                          return _RoyalFeatureCard(
+                            name: o.name,
+                            desc: o.desc,
+                            image: o.image,
+                            price: o.price,
+                            oldPrice: o.oldPrice,
+                            ribbon: pct > 0 ? 'خصم $pct%' : 'عرض خاص',
+                            ribbonIcon: pct > 0
+                                ? Icons.percent_rounded
+                                : Icons.workspace_premium_rounded,
+                            onAdd: () => widget.onAddOffer(o),
+                            onOpen: () => widget.onAddOffer(o),
+                          );
+                        },
                       ),
                     const SizedBox(height: 4),
                     _OfferPromo(onTap: widget.onBrowse),
@@ -5217,13 +5797,15 @@ class _OffersPageState extends State<OffersPage> {
                     Container(
                       padding: const EdgeInsets.all(13),
                       decoration: BoxDecoration(
-                        color: brandGold.withValues(alpha: dark ? .16 : .13),
                         borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                            color: brandGold.withValues(alpha: .45)),
+                        color: brandGold.withValues(alpha: .10),
                       ),
                       child: Row(
                         children: [
                           const Icon(Icons.info_outline,
-                              color: brandRed, size: 19),
+                              color: brandGold, size: 19),
                           const SizedBox(width: 9),
                           Expanded(
                             child: Text(
@@ -5248,93 +5830,6 @@ class _OffersPageState extends State<OffersPage> {
   }
 }
 
-class _OffersBanner extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _OffersBanner({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          height: 158,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.centerRight,
-              end: Alignment.centerLeft,
-              colors: [Color(0xFFC40A11), Color(0xFF7C0306)],
-            ),
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                right: 0,
-                top: 0,
-                bottom: 0,
-                width: 122,
-                child: Image.asset(
-                  'assets/design/home_chicken.jpg',
-                  fit: BoxFit.cover,
-                  alignment: Alignment.centerLeft,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
-              ),
-              Positioned(
-                right: 100,
-                top: 0,
-                bottom: 0,
-                width: 62,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        const Color(0xFFB8080E).withValues(alpha: 0),
-                        const Color(0xFF9E0509),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: 140, left: 14),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'عروض وخصومات التوفير',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 21,
-                        height: 1.25,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'على فراخ ودواجن ومصنعاتنا الطازجة',
-                      style: TextStyle(
-                        color: Color(0xFFFFE7DE),
-                        fontSize: 11.5,
-                        height: 1.4,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _OfferPromo extends StatelessWidget {
   final VoidCallback onTap;

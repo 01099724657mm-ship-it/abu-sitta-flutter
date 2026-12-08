@@ -82,7 +82,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('اختر الكمية'));
+    await tester.tap(find.text('أضف للسلة').first);
     await tester.pumpAndSettle();
 
     expect(offersCalled, hasLength(1));

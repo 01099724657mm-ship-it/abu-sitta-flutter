@@ -18,9 +18,9 @@ const Color softPink = Color(0xFFFBEBEA);
 const Color ink = Color(0xFF2A1A17);
 const Color mutedInk = Color(0xFF8A7B72);
 const Color warmSurface = Color(0xFFF6EBDD);
-const Color espressoBg = Color(0xFF080404);
-const Color espressoCard = Color(0xFF120A0A);
-const Color espressoSoft = Color(0xFF1C1010);
+const Color espressoBg = Color(0xFF0F0808);
+const Color espressoCard = Color(0xFF1B0F0F);
+const Color espressoSoft = Color(0xFF271515);
 const Color charcoal = Color(0xFF191412);
 const Color successGreen = Color(0xFF1E8E5A);
 
