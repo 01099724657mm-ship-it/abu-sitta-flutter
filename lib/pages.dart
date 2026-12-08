@@ -410,7 +410,6 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final offers = widget.catalog.offers;
     final popular = widget.catalog.products
         .where((p) => p.popular && p.available)
         .take(8)
@@ -538,26 +537,6 @@ class _HomePageState extends State<HomePage> {
                                     .onOpenCategory(_tiles[3]['category']!))),
                       ],
                     ),
-                    if (offers.isNotEmpty) ...[
-                      const SizedBox(height: 20),
-                      _PremSectionRow(
-                        title: 'عروض اليوم',
-                        actionLabel: 'كل العروض',
-                        onAction: () => widget.goMenu('الكل'),
-                      ),
-                      const SizedBox(height: 10),
-                      ...offers.take(3).map((o) {
-                        final pct = _offerPercent(o);
-                        return _PremOfferCard(
-                          name: o.name,
-                          image: o.image,
-                          price: o.price,
-                          oldPrice: o.oldPrice,
-                          percent: pct,
-                          onOpen: () => widget.onAddOffer(o),
-                        );
-                      }),
-                    ],
                     const SizedBox(height: 16),
                     _PremSausageBanner(
                       onTap: () => widget.onOpenCategory('مشويات ومصنعات'),
@@ -1253,329 +1232,67 @@ class _PremTile extends StatelessWidget {
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    begin: Alignment.centerRight,
-                    end: Alignment.centerLeft,
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
                     colors: [
-                      Color(0xF2070303),
-                      Color(0xC2070303),
-                      Colors.transparent,
+                      Color(0x55030103),
+                      Color(0x99030103),
+                      Color(0xD0070303),
                     ],
-                    stops: [0, .55, 1],
+                    stops: [0, .5, 1],
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 10, 10, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        tile['title']!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13.5,
-                          height: 1.2,
-                          fontWeight: FontWeight.w900,
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 44),
+                  child: Text(
+                    tile['title']!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16.5,
+                      height: 1.2,
+                      fontWeight: FontWeight.w900,
+                      shadows: [
+                        Shadow(
+                          color: Color(0xE6000000),
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
                         ),
-                      ),
+                      ],
                     ),
-                    const SizedBox(width: 4),
-                    Container(
-                      width: 26,
-                      height: 26,
-                      alignment: Alignment.center,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: brandRed,
-                      ),
-                      child: const Icon(Icons.chevron_left_rounded,
-                          color: Colors.white, size: 19),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 10,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: brandRed,
+                      boxShadow: [
+                        BoxShadow(
+                          color: brandRed.withValues(alpha: .45),
+                          blurRadius: 10,
+                          spreadRadius: 1,
+                        ),
+                      ],
                     ),
-                  ],
+                    child: const Icon(Icons.chevron_left_rounded,
+                        color: Colors.white, size: 21),
+                  ),
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PremOfferCard extends StatelessWidget {
-  final String name;
-  final String image;
-  final int price;
-  final int oldPrice;
-  final int percent;
-  final VoidCallback onOpen;
-
-  const _PremOfferCard({
-    required this.name,
-    required this.image,
-    required this.price,
-    required this.oldPrice,
-    required this.percent,
-    required this.onOpen,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(22),
-        child: InkWell(
-          onTap: onOpen,
-          borderRadius: BorderRadius.circular(22),
-          child: Container(
-            height: 172,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              gradient: const LinearGradient(
-                begin: Alignment.centerRight,
-                end: Alignment.centerLeft,
-                colors: [Color(0xFFFFF3DC), Color(0xFFF7DFAE)],
-              ),
-              border: Border.all(
-                color: const Color(0xFFF2C64D),
-                width: 1.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFF2C64D).withValues(alpha: .30),
-                  blurRadius: 20,
-                  offset: const Offset(0, 9),
-                ),
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: .35),
-                  blurRadius: 16,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-              children: [
-                // product photo on the right (mockup)
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: 150,
-                  child: Image.asset(
-                    image,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) =>
-                        const ColoredBox(color: Color(0xFFE7D3A8)),
-                  ),
-                ),
-                Positioned(
-                  right: 118,
-                  top: 0,
-                  bottom: 0,
-                  width: 46,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerRight,
-                        end: Alignment.centerLeft,
-                        colors: [
-                          const Color(0xFFF7DFAE).withValues(alpha: 0),
-                          const Color(0xFFF7DFAE),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                // scalloped discount seal on the left (mockup)
-                if (percent > 0)
-                  Positioned(
-                    left: 10,
-                    top: 12,
-                    child: Transform.rotate(
-                      angle: -0.14,
-                      child: Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: const LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Color(0xFFE01A1F), Color(0xFF9E0509)],
-                          ),
-                          border: Border.all(
-                            color: const Color(0xFFFFD98A),
-                            width: 2.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: brandRed.withValues(alpha: .45),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Text(
-                              'خصم',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                height: 1.05,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            Text(
-                              '$percent%',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                height: 1.05,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                // content between seal and photo
-                Positioned(
-                  left: 12,
-                  right: 138,
-                  top: 12,
-                  bottom: 12,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.right,
-                        style: const TextStyle(
-                          color: Color(0xFF2A1A17),
-                          fontSize: 18,
-                          height: 1.15,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: brandRed,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Text(
-                          'جودة عالية .. سعر مناسب',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      Row(
-                        textDirection: TextDirection.rtl,
-                        children: [
-                          Text(
-                            '$price',
-                            style: const TextStyle(
-                              fontSize: 26,
-                              height: 1,
-                              fontWeight: FontWeight.w900,
-                              color: brandRed,
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 3),
-                            child: Text(
-                              'ج.م',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xFF8E0509),
-                              ),
-                            ),
-                          ),
-                          if (oldPrice > price) ...[
-                            const SizedBox(width: 7),
-                            Text(
-                              '$oldPrice ج.م',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF8A7A6A),
-                                decoration: TextDecoration.lineThrough,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: onOpen,
-                            borderRadius: BorderRadius.circular(30),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 8),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Color(0xFFE01A1F),
-                                    Color(0xFF9E0509)
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(30),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: brandRed.withValues(alpha: .45),
-                                    blurRadius: 12,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: const [
-                                  Icon(Icons.shopping_cart_rounded,
-                                      color: Colors.white, size: 14),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    'اطلب الآن',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
