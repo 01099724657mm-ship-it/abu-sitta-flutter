@@ -1474,6 +1474,25 @@ class _PromoBanner extends StatelessWidget {
 /* Products / menu                                                     */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* Category icon used by the menu chips                                */
+/* ------------------------------------------------------------------ */
+
+IconData _menuCategoryIcon(String label) {
+  if (label.contains('مفضل')) return Icons.favorite_rounded;
+  if (label.contains('فراخ') || label.contains('دواجن')) {
+    return Icons.set_meal_rounded;
+  }
+  if (label.contains('صدور') || label.contains('أجنحة')) {
+    return Icons.restaurant_rounded;
+  }
+  if (label.contains('لحوم') || label.contains('كفتة') || label.contains('سجق')) {
+    return Icons.kebab_dining_rounded;
+  }
+  if (label.contains('الكل')) return Icons.apps_rounded;
+  return Icons.local_dining_rounded;
+}
+
 class ProductsPage extends StatefulWidget {
   final ShopCatalog catalog;
   final Map<String, int> cartQtyByName;
@@ -1483,6 +1502,7 @@ class ProductsPage extends StatefulWidget {
   final Set<String> favorites;
   final ValueChanged<String> onToggleFavorite;
   final ValueNotifier<String> categoryFilter;
+  final Widget? footer;
 
   const ProductsPage({
     super.key,
@@ -1494,6 +1514,7 @@ class ProductsPage extends StatefulWidget {
     required this.favorites,
     required this.onToggleFavorite,
     required this.categoryFilter,
+    this.footer,
   });
 
   @override
@@ -1523,6 +1544,145 @@ class _ProductsPageState extends State<ProductsPage> {
     if (_category != widget.categoryFilter.value) {
       setState(() => _category = widget.categoryFilter.value);
     }
+  }
+
+  void _openFilterSheet() => _showMenuOptions(sortOnly: false);
+
+  void _openSortSheet() => _showMenuOptions(sortOnly: true);
+
+  void _showMenuOptions({required bool sortOnly}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: dark ? espressoCard : creamCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          Widget option(String label, bool active, VoidCallback onTap) {
+            return Material(
+              color: active
+                  ? (dark ? brandRed : brandRedDeep)
+                  : (dark ? const Color(0xFF1A1010) : creamSoft),
+              borderRadius: BorderRadius.circular(30),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(30),
+                onTap: onTap,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(
+                      color: active
+                          ? brandRedLight
+                          : (dark
+                              ? const Color(0xFF2C1818)
+                              : const Color(0xFFEEDFD0)),
+                    ),
+                  ),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: active ? Colors.white : Theme.of(ctx).colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Theme.of(ctx).colorScheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  sortOnly ? 'ترتيب حسب' : 'فلترة المنتجات',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                    color: Theme.of(ctx).colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                if (!sortOnly) ...[
+                  Text(
+                    'طريقة العرض',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      option('قائمة', !_wideLayout, () {
+                        setState(() => _wideLayout = false);
+                        setSheet(() {});
+                      }),
+                      option('شبكة', _wideLayout, () {
+                        setState(() => _wideLayout = true);
+                        setSheet(() {});
+                      }),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                ],
+                Text(
+                  'الترتيب',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    option('الافتراضي', _sort == 0, () {
+                      setState(() => _sort = 0);
+                      setSheet(() {});
+                    }),
+                    option('الأقل سعراً', _sort == 1, () {
+                      setState(() => _sort = 1);
+                      setSheet(() {});
+                    }),
+                    option('الأعلى سعراً', _sort == 2, () {
+                      setState(() => _sort = 2);
+                      setSheet(() {});
+                    }),
+                    option('حسب الاسم', _sort == 3, () {
+                      setState(() => _sort = 3);
+                      setSheet(() {});
+                    }),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -1564,29 +1724,22 @@ class _ProductsPageState extends State<ProductsPage> {
                 borderRadius: BorderRadius.circular(28),
                 borderSide: BorderSide(
                   color: dark
-                      ? const Color(0xFFE21B23)
-                      : const Color(0xFFF1C7C7),
-                  width: 1.6,
+                      ? const Color(0xFF2A1717)
+                      : const Color(0xFFF1DCCB),
+                  width: 1.3,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(28),
                 borderSide: BorderSide(
                   color: dark ? brandRedLight : brandRed,
-                  width: 1.8,
+                  width: 1.6,
                 ),
               ),
               prefixIcon: Padding(
-                padding: const EdgeInsets.all(9),
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: (dark ? brandRedLight : brandRed)
-                        .withValues(alpha: .14),
-                  ),
-                  child: Icon(Icons.search_rounded,
-                      color: dark ? brandRedLight : brandRed, size: 20),
-                ),
+                padding: const EdgeInsets.all(10),
+                child: Icon(Icons.search_rounded,
+                    color: dark ? brandRedLight : brandRed, size: 21),
               ),
               prefixIconConstraints:
                   const BoxConstraints(minWidth: 38, minHeight: 38),
@@ -1600,44 +1753,90 @@ class _ProductsPageState extends State<ProductsPage> {
           ),
         ),
         SizedBox(
-          height: 42,
+          height: 46,
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             scrollDirection: Axis.horizontal,
-            itemCount: filters.length,
+            itemCount: filters.length + 1,
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (_, i) {
+              if (i == filters.length) {
+                return Material(
+                  color: _wideLayout
+                      ? brandRed
+                      : (dark ? const Color(0xFF1A1010) : creamCard),
+                  borderRadius: BorderRadius.circular(30),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(30),
+                    onTap: () => setState(() => _wideLayout = !_wideLayout),
+                    child: Container(
+                      width: 46,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(
+                          color: _wideLayout
+                              ? brandRedLight
+                              : (dark
+                                  ? const Color(0xFF2C1818)
+                                  : const Color(0xFFEEDFD0)),
+                          width: 1.2,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.grid_view_rounded,
+                        size: 19,
+                        color: _wideLayout
+                            ? Colors.white
+                            : (dark ? Colors.white : ink),
+                      ),
+                    ),
+                  ),
+                );
+              }
               final label = filters[i];
               final selected = _category == label;
               return Material(
                 color: selected
-                    ? (dark ? brandRedLight : brandRed)
-                    : (dark ? const Color(0xFF160C0C) : creamCard),
+                    ? (dark ? brandRed : brandRedDeep)
+                    : (dark ? const Color(0xFF1A1010) : creamCard),
                 borderRadius: BorderRadius.circular(30),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(30),
                   onTap: () => setState(() => _category = label),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 15),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(30),
                       border: Border.all(
                         color: selected
-                            ? (dark ? brandRedLight : brandRed)
-                            : dark
-                                ? const Color(0xFFE21B23).withValues(alpha: .55)
-                                : const Color(0xFFF1C7C7),
-                        width: 1.4,
+                            ? brandRedLight
+                            : (dark
+                                ? const Color(0xFF2C1818)
+                                : const Color(0xFFEEDFD0)),
+                        width: 1.2,
                       ),
                     ),
                     alignment: Alignment.center,
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        color: selected ? Colors.white : cs.onSurface,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 11.5,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _menuCategoryIcon(label),
+                          size: 16,
+                          color: selected
+                              ? Colors.white
+                              : (dark ? const Color(0xFFC9B7AE) : brandRed),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          label,
+                          style: TextStyle(
+                            color: selected ? Colors.white : cs.onSurface,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1646,82 +1845,28 @@ class _ProductsPageState extends State<ProductsPage> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           child: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                decoration: BoxDecoration(
-                  color: (dark ? brandRedLight : brandRed)
-                      .withValues(alpha: .13),
-                  borderRadius: BorderRadius.circular(13),
-                  border: Border.all(
-                    color: (dark ? brandRedLight : brandRed)
-                        .withValues(alpha: .5),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.inventory_2_rounded,
-                        size: 15, color: dark ? brandRedLight : brandRed),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${list.length} منتج',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w900,
-                        color: dark ? brandRedLight : brandRed,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                decoration: BoxDecoration(
-                  color: dark ? const Color(0xFF160C0C) : creamCard,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: dark
-                        ? const Color(0xFFE21B23).withValues(alpha: .55)
-                        : const Color(0xFFF1C7C7),
-                    width: 1.3,
-                  ),
-                ),
-                child: DropdownButton<int>(
-                  value: _sort,
-                  underline: const SizedBox(),
-                  icon: Icon(Icons.swap_vert_rounded,
-                      size: 18, color: dark ? brandRedLight : brandRed),
-                  dropdownColor: dark ? espressoCard : creamCard,
-                  items: const [
-                    DropdownMenuItem(value: 0, child: Text('الترتيب الافتراضي')),
-                    DropdownMenuItem(value: 1, child: Text('الأقل سعراً')),
-                    DropdownMenuItem(value: 2, child: Text('الأعلى سعراً')),
-                    DropdownMenuItem(value: 3, child: Text('حسب الاسم')),
-                  ],
-                  onChanged: (v) => setState(() => _sort = v ?? 0),
-                ),
+              MenuPill(
+                icon: Icons.filter_alt_rounded,
+                label: 'فلتر',
+                active: _wideLayout,
+                onTap: _openFilterSheet,
               ),
               const SizedBox(width: 8),
-              Material(
-                color: (dark ? brandRedLight : brandRed).withValues(alpha: .13),
-                borderRadius: BorderRadius.circular(13),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(13),
-                  onTap: () => setState(() => _wideLayout = !_wideLayout),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(
-                      _wideLayout
-                          ? Icons.grid_view_rounded
-                          : Icons.tune_rounded,
-                      size: 20,
-                      color: dark ? brandRedLight : brandRed,
-                    ),
-                  ),
+              MenuPill(
+                icon: Icons.swap_vert_rounded,
+                label: 'ترتيب حسب',
+                onTap: _openSortSheet,
+              ),
+              const Spacer(),
+              Text(
+                '${list.length} منتج',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: cs.onSurfaceVariant,
                 ),
               ),
             ],
@@ -1799,20 +1944,31 @@ class _ProductsPageState extends State<ProductsPage> {
                           );
                         }
                         // Phone: mockup-style single-column menu cards.
+                        final footer = widget.footer;
                         return ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 140),
-                          itemCount: list.length,
+                          padding: EdgeInsets.only(
+                              top: 8, bottom: footer != null ? 0 : 140),
+                          itemCount: list.length + (footer != null ? 1 : 0),
                           itemBuilder: (_, i) {
+                            if (i >= list.length) {
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: footer,
+                              );
+                            }
                             final p = list[i];
-                            return MenuProductCard(
-                              product: p,
-                              cartQty: widget.cartQtyByName[p.name] ?? 0,
-                              isFavorite: widget.favorites.contains(p.name),
-                              onFavorite: () =>
-                                  widget.onToggleFavorite(p.name),
-                              onAdd: () => widget.onOpen(p),
-                              onRemove: () => widget.onRemove(p),
-                              onOpen: () => widget.onOpen(p),
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: MenuProductCard(
+                                product: p,
+                                cartQty: widget.cartQtyByName[p.name] ?? 0,
+                                isFavorite: widget.favorites.contains(p.name),
+                                onFavorite: () =>
+                                    widget.onToggleFavorite(p.name),
+                                onAdd: () => widget.onOpen(p),
+                                onRemove: () => widget.onRemove(p),
+                                onOpen: () => widget.onOpen(p),
+                              ),
                             );
                           },
                         );

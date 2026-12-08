@@ -586,6 +586,222 @@ class WideProductCard extends StatelessWidget {
 }
 
 /* ------------------------------------------------------------------ */
+/* Menu page header — near-black bar with a bright red wave (mockup)   */
+/* ------------------------------------------------------------------ */
+
+class MenuHeader extends StatelessWidget {
+  final String title;
+  final int cartCount;
+  final VoidCallback onBack;
+  final VoidCallback onCart;
+  final VoidCallback onFavorites;
+
+  const MenuHeader({
+    super.key,
+    required this.title,
+    required this.cartCount,
+    required this.onBack,
+    required this.onCart,
+    required this.onFavorites,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = dark ? Colors.white : ink;
+    return CustomPaint(
+      painter: _MenuWavePainter(dark: dark),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+          child: Row(
+            children: [
+              Material(
+                color: brandRed,
+                shape: const CircleBorder(),
+                elevation: 6,
+                shadowColor: brandRed.withValues(alpha: .45),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onBack,
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Icon(Icons.arrow_back_rounded,
+                        color: Colors.white, size: 21),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: fg,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 21,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: onFavorites,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                icon: Icon(Icons.favorite_border_rounded, color: fg, size: 22),
+              ),
+              const SizedBox(width: 2),
+              Badge(
+                isLabelVisible: cartCount > 0,
+                backgroundColor: brandRed,
+                textColor: Colors.white,
+                label: Text(
+                  '$cartCount',
+                  style: const TextStyle(
+                      fontSize: 9, fontWeight: FontWeight.w900),
+                ),
+                child: InkResponse(
+                  onTap: onCart,
+                  radius: 24,
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Icon(Icons.shopping_bag_outlined,
+                        color: fg, size: 23),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuWavePainter extends CustomPainter {
+  final bool dark;
+  const _MenuWavePainter({required this.dark});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = dark ? const Color(0xFF0A0505) : creamSoft,
+    );
+
+    // Faint decorative rings in the empty part of the bar.
+    final hair = Paint()
+      ..color = (dark ? Colors.white : brandRed)
+          .withValues(alpha: dark ? .05 : .06)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    canvas.drawCircle(Offset(w * .78, h * .08), h * .24, hair);
+    canvas.drawCircle(Offset(w * .12, h * .24), h * .16, hair);
+
+    // Softer darker wave behind the bright one.
+    final back = Path()
+      ..moveTo(0, h * .74)
+      ..cubicTo(w * .20, h * .58, w * .32, h * 1.02, w * .55, h * .90)
+      ..cubicTo(w * .76, h * .80, w * .86, h * .64, w, h * .74)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      back,
+      Paint()..color = brandRedDeep.withValues(alpha: dark ? .55 : .32),
+    );
+
+    // Bright red wave along the bottom edge.
+    final front = Path()
+      ..moveTo(0, h * .84)
+      ..cubicTo(w * .16, h * .72, w * .28, h * 1.04, w * .50, h * .93)
+      ..cubicTo(w * .72, h * .83, w * .84, h * .72, w, h * .82)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      front,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.centerRight,
+          end: Alignment.centerLeft,
+          colors: [Color(0xFFF01D24), brandRed, brandRedDeep],
+        ).createShader(Rect.fromLTWH(0, h * .6, w, h * .4)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _MenuWavePainter old) => old.dark != dark;
+}
+
+/* ------------------------------------------------------------------ */
+/* Small dark capsule used for filter / sort actions                   */
+/* ------------------------------------------------------------------ */
+
+class MenuPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final bool active;
+
+  const MenuPill({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.onTap,
+    this.active = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: active
+          ? brandRed
+          : (dark ? const Color(0xFF1A1010) : creamCard),
+      borderRadius: BorderRadius.circular(30),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(30),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(
+              color: active
+                  ? brandRed
+                  : (dark
+                      ? const Color(0xFF2C1818)
+                      : const Color(0xFFEEDFD0)),
+              width: 1.2,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon,
+                  size: 15, color: active ? Colors.white : brandRedLight),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: active
+                      ? Colors.white
+                      : (dark ? Colors.white : ink),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Menu page product card — single column, large image, mockup style   */
 /* ------------------------------------------------------------------ */
 
@@ -614,20 +830,18 @@ class MenuProductCard extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: dark ? espressoCard : creamCard,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: dark
-              ? const Color(0xFF3A1F1F)
-              : cs.outlineVariant.withValues(alpha: .9),
+          color: dark ? const Color(0xFF2A1414) : const Color(0xFFF1E2D3),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? .3 : .06),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: dark ? .45 : .08),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
@@ -641,158 +855,151 @@ class MenuProductCard extends StatelessWidget {
               children: [
                 ProductImage(
                   image: product.image,
-                  height: 195,
+                  height: 215,
                   width: double.infinity,
                   borderRadius: BorderRadius.zero,
                 ),
-                if (product.popular)
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: charcoal.withValues(alpha: .82),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                            color: brandGold.withValues(alpha: .9), width: 1.2),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.local_fire_department_rounded,
-                              color: brandGold, size: 15),
-                          SizedBox(width: 4),
-                          Text('الأكثر طلبًا',
-                              style: TextStyle(
-                                  color: brandGoldSoft,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w900)),
-                        ],
-                      ),
-                    ),
-                  ),
                 Positioned(
-                  top: 10,
-                  left: 10,
+                  top: 12,
+                  left: 12,
                   child: Material(
-                    color: charcoal.withValues(alpha: .72),
+                    color: brandRed,
                     shape: const CircleBorder(),
+                    elevation: 4,
+                    shadowColor: brandRed.withValues(alpha: .45),
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: onFavorite,
                       child: Padding(
                         padding: const EdgeInsets.all(8),
                         child: Icon(
-                          isFavorite ? Icons.favorite : Icons.favorite_border,
-                          color: isFavorite ? brandRedLight : Colors.white,
+                          isFavorite
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          color: Colors.white,
                           size: 19,
                         ),
                       ),
                     ),
                   ),
                 ),
+                if (product.popular)
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFD600),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'الأكثر طلباً',
+                            style: TextStyle(
+                                color: Colors.black,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900),
+                          ),
+                          SizedBox(width: 4),
+                          Icon(Icons.local_fire_department_rounded,
+                              color: Colors.black, size: 14),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 15),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     product.name,
                     style: TextStyle(
+                        fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        fontSize: 17,
                         color: cs.onSurface),
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 11, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: brandRed.withValues(alpha: dark ? .2 : .09),
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        child: Text(
-                          product.category,
-                          style: TextStyle(
-                              color: dark ? brandRedLight : brandRed,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w900),
-                        ),
-                      ),
-                      const SizedBox(width: 7),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 11, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: cs.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        child: Text(
-                          product.unit,
-                          style: TextStyle(
-                              color: cs.onSurfaceVariant,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                    ],
-                  ),
                   if (product.desc.trim().isNotEmpty) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 5),
                     Text(
                       product.desc,
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 12,
-                          height: 1.55,
-                          color: cs.onSurfaceVariant),
+                          fontSize: 12, color: cs.onSurfaceVariant),
                     ),
                   ],
-                  const SizedBox(height: 13),
+                  const SizedBox(height: 12),
+                  Divider(
+                    height: 1,
+                    color: dark
+                        ? const Color(0xFF2A1818)
+                        : const Color(0xFFF0E3D6),
+                  ),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
-                      Expanded(
-                        child: Text(
-                          '${product.price} ج.م',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 21,
-                              color: dark ? brandRedLight : brandRed),
+                      Text(
+                        '${product.price}',
+                        style: TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w900,
+                            color: dark ? Colors.white : ink),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'ج.م',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          color: dark ? brandRedLight : brandRed,
                         ),
                       ),
+                      const Spacer(),
                       if (cartQty > 0)
-                        QtyPill(
-                            qty: cartQty, onMinus: onRemove, onPlus: onAdd)
+                        QtyPill(qty: cartQty, onMinus: onRemove, onPlus: onAdd)
                       else
                         Container(
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
+                            borderRadius: BorderRadius.circular(30),
                             boxShadow: [
                               BoxShadow(
-                                color: (dark ? brandRedLight : brandRed)
-                                    .withValues(alpha: .45),
+                                color: brandRed.withValues(alpha: .35),
                                 blurRadius: 14,
-                                spreadRadius: 1,
+                                offset: const Offset(0, 6),
                               ),
                             ],
                           ),
                           child: Material(
                             color: dark ? brandRedLight : brandRed,
-                            shape: const CircleBorder(),
+                            borderRadius: BorderRadius.circular(30),
                             child: InkWell(
-                              customBorder: const CircleBorder(),
+                              borderRadius: BorderRadius.circular(30),
                               onTap: onAdd,
                               child: const Padding(
-                                padding: EdgeInsets.all(11),
-                                child: Icon(Icons.add_rounded,
-                                    color: Colors.white, size: 24),
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 9),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'أضف للسلة',
+                                      style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w900),
+                                    ),
+                                    SizedBox(width: 6),
+                                    Icon(Icons.shopping_bag_outlined,
+                                        color: Colors.white, size: 16),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
