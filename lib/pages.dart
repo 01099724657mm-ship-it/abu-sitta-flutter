@@ -1717,16 +1717,16 @@ class _ProductsPageState extends State<ProductsPage> {
                   color: cs.onSurfaceVariant, fontWeight: FontWeight.w700),
               filled: true,
               fillColor:
-                  dark ? const Color(0xFF160C0C) : creamCard,
+                  dark ? const Color(0xFF141010) : creamCard,
               contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(27),
                 borderSide: BorderSide(
                   color: dark
-                      ? const Color(0xFF2A1717)
+                      ? const Color(0xFF241616)
                       : const Color(0xFFF1DCCB),
-                  width: 1.3,
+                  width: 1.2,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
@@ -1845,28 +1845,23 @@ class _ProductsPageState extends State<ProductsPage> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
           child: Row(
             children: [
-              MenuPill(
-                icon: Icons.filter_alt_rounded,
-                label: 'فلتر',
-                active: _wideLayout,
-                onTap: _openFilterSheet,
+              Expanded(
+                child: MenuPill(
+                  icon: Icons.filter_alt_rounded,
+                  label: 'فلتر',
+                  iconAfter: true,
+                  onTap: _openFilterSheet,
+                ),
               ),
-              const SizedBox(width: 8),
-              MenuPill(
-                icon: Icons.swap_vert_rounded,
-                label: 'ترتيب حسب',
-                onTap: _openSortSheet,
-              ),
-              const Spacer(),
-              Text(
-                '${list.length} منتج',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: cs.onSurfaceVariant,
+              const SizedBox(width: 10),
+              Expanded(
+                child: MenuPill(
+                  icon: Icons.swap_vert_rounded,
+                  label: 'ترتيب حسب',
+                  onTap: _openSortSheet,
                 ),
               ),
             ],

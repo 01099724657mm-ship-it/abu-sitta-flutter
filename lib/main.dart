@@ -1142,39 +1142,44 @@ class _ShopHomeState extends State<ShopHome> {
       MaterialPageRoute(
         builder: (_) => Scaffold(
           backgroundColor: dark ? espressoBg : creamBg,
-          body: Column(
+          body: Stack(
             children: [
-              ValueListenableBuilder<int>(
-                valueListenable: _cartRevision,
-                builder: (_, __, ___) => MenuHeader(
-                  title: 'الميني',
-                  cartCount: _count,
-                  onBack: () => Navigator.of(context).pop(),
-                  onCart: _openCart,
-                  onFavorites: () => _categoryFilter.value = 'المفضلة',
-                ),
-              ),
-              Expanded(
-                child: ValueListenableBuilder<int>(
-                  valueListenable: _cartRevision,
-                  builder: (_, __, ___) => ProductsPage(
-                    catalog: widget.catalog,
-                    cartQtyByName: _cartQtyByName,
-                    onAdd: (p) => addToCart(p),
-                    onRemove: (p) => changeProductQty(p, -1),
-                    onOpen: openProduct,
-                    favorites: widget.favorites,
-                    onToggleFavorite: widget.onToggleFavorite,
-                    categoryFilter: _categoryFilter,
-                    // Brand footer art (mockup): rooster + logo + red waves.
-                    footer: Image.asset(
-                      'assets/design/menu_footer.jpg',
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.bottomCenter,
+              const Positioned.fill(child: MenuBackdrop()),
+              Column(
+                children: [
+                  ValueListenableBuilder<int>(
+                    valueListenable: _cartRevision,
+                    builder: (_, __, ___) => MenuHeader(
+                      title: 'الميني',
+                      cartCount: _count,
+                      onBack: () => Navigator.of(context).pop(),
+                      onCart: _openCart,
+                      onFavorites: () => _categoryFilter.value = 'المفضلة',
                     ),
                   ),
-                ),
+                  Expanded(
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _cartRevision,
+                      builder: (_, __, ___) => ProductsPage(
+                        catalog: widget.catalog,
+                        cartQtyByName: _cartQtyByName,
+                        onAdd: (p) => addToCart(p),
+                        onRemove: (p) => changeProductQty(p, -1),
+                        onOpen: openProduct,
+                        favorites: widget.favorites,
+                        onToggleFavorite: widget.onToggleFavorite,
+                        categoryFilter: _categoryFilter,
+                        // Brand footer art (mockup): rooster + logo + red waves.
+                        footer: Image.asset(
+                          'assets/design/menu_footer.jpg',
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.bottomCenter,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
