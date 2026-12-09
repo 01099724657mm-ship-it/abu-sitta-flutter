@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
 
 import 'auth.dart';
 import 'backend.dart';
@@ -66,9 +67,6 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _initNotifications();
-    Timer(const Duration(seconds: 3), () {
-      if (mounted) setState(() => _showSplash = false);
-    });
     _theme = ThemeMode.values.firstWhere(
       (m) => m.name == widget.prefs.getString('theme'),
       orElse: () => ThemeMode.system,
@@ -816,7 +814,11 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
           child: Directionality(
             textDirection: TextDirection.rtl,
             child: _showSplash
-                ? const SplashScreen()
+                ? SplashScreen(
+                    onDone: () {
+                      if (mounted) setState(() => _showSplash = false);
+                    },
+                  )
                 : !_signedIn
                     ? AuthScreen(
                         authError: _authError,
@@ -1885,48 +1887,74 @@ class _PinkWavesPainter extends CustomPainter {
 /* ------------------------------------------------------------------ */
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  final VoidCallback onDone;
+  const SplashScreen({super.key, required this.onDone});
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 950),
-  )..forward();
-  late final Animation<double> _fade = CurvedAnimation(
-    parent: _controller,
-    curve: Curves.easeOut,
-  );
-  late final Animation<double> _scale = Tween(begin: .92, end: 1.0).animate(
-    CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
-  );
+class _SplashScreenState extends State<SplashScreen> {
+  VideoPlayerController? _video;
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    try {
+      final controller =
+          VideoPlayerController.asset('assets/video/intro.mp4');
+      await controller.initialize();
+      if (!mounted) {
+        controller.dispose();
+        return;
+      }
+      controller.addListener(() {
+        if (controller.value.position >= controller.value.duration &&
+            !controller.value.isBuffering) {
+          _finish();
+        }
+      });
+      setState(() => _video = controller);
+      await controller.play();
+    } catch (_) {
+      // video unavailable (e.g. tests) — skip straight to the app
+      _finish();
+    }
+  }
+
+  void _finish() {
+    if (_done || !mounted) return;
+    _done = true;
+    widget.onDone();
+  }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _video?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: creamBg,
-      alignment: Alignment.center,
-      child: FadeTransition(
-        opacity: _fade,
-        child: ScaleTransition(
-          scale: _scale,
-          child: Image.asset(
-            'assets/splash/welcome.jpg',
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-          ),
-        ),
+    final video = _video;
+    final ready = video != null && video.value.isInitialized;
+    return GestureDetector(
+      onTap: _finish,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        color: Colors.black,
+        alignment: Alignment.center,
+        child: ready
+            ? AspectRatio(
+                aspectRatio: video.value.aspectRatio,
+                child: VideoPlayer(video),
+              )
+            : const ColoredBox(color: Colors.black),
       ),
     );
   }
