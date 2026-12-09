@@ -1183,7 +1183,7 @@ class _PremBreastBanner extends StatelessWidget {
                 left: 14,
                 top: 0,
                 bottom: 0,
-                width: 170,
+                right: 195,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1224,19 +1224,22 @@ class _PremBreastBanner extends StatelessWidget {
                         ),
                         const SizedBox(width: 10),
                         const Expanded(
-                          child: Text(
-                            'صدور فراخ طازة',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 19,
-                              height: 1.1,
-                              fontWeight: FontWeight.w900,
-                              shadows: [
-                                Shadow(
-                                    color: Color(0x99000000), blurRadius: 8),
-                              ],
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              'صدور فراخ طازة',
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 19,
+                                height: 1.1,
+                                fontWeight: FontWeight.w900,
+                                shadows: [
+                                  Shadow(
+                                      color: Color(0x99000000), blurRadius: 8),
+                                ],
+                              ),
                             ),
                           ),
                         ),
