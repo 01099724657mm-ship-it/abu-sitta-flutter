@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1950,9 +1951,35 @@ class _SplashScreenState extends State<SplashScreen> {
         color: Colors.black,
         alignment: Alignment.center,
         child: ready
-            ? AspectRatio(
-                aspectRatio: video.value.aspectRatio,
-                child: VideoPlayer(video),
+            ? Stack(
+                fit: StackFit.expand,
+                children: [
+                  // blurred blow-up of the video fills taller screens
+                  ClipRect(
+                    child: ImageFiltered(
+                      imageFilter:
+                          ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+                      child: Transform.scale(
+                        scale: 1.25,
+                        child: FittedBox(
+                          fit: BoxFit.cover,
+                          child: SizedBox(
+                            width: video.value.size.width,
+                            height: video.value.size.height,
+                            child: VideoPlayer(video),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  // the full, uncropped video on top
+                  Center(
+                    child: AspectRatio(
+                      aspectRatio: video.value.aspectRatio,
+                      child: VideoPlayer(video),
+                    ),
+                  ),
+                ],
               )
             : const ColoredBox(color: Colors.black),
       ),
