@@ -2859,6 +2859,7 @@ class _ProductsPageState extends State<ProductsPage> {
 /* ------------------------------------------------------------------ */
 
 class OrdersPage extends StatefulWidget {
+  final VoidCallback onOpenHome;
   final List<OrderRecord> orders;
   final String shopName;
   final String shopPhone;
@@ -2875,6 +2876,7 @@ class OrdersPage extends StatefulWidget {
 
   const OrdersPage({
     super.key,
+    required this.onOpenHome,
     required this.orders,
     required this.shopName,
     required this.shopPhone,
@@ -2999,8 +3001,29 @@ class _OrdersPageState extends State<OrdersPage> {
               padding: const EdgeInsets.only(bottom: 150),
               children: [
                 _OrdersHeroHeader(
-                  unread: widget.unreadAnnouncements,
-                  onBell: widget.onOpenNotifications,
+                  onBack: widget.onOpenHome,
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text(
+                        'الطلبات',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(
+                        Icons.shopping_basket_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ],
+                  ),
                 ),
                 _OrdersSegmentBar(
                   selected: _filter,
@@ -3191,138 +3214,46 @@ class _OrdersPageState extends State<OrdersPage> {
 enum _OrdersFilter { all, inProgress, delivered }
 
 class _OrdersHeroHeader extends StatelessWidget {
-  final int unread;
-  final VoidCallback onBell;
+  final VoidCallback onBack;
 
-  const _OrdersHeroHeader({required this.unread, required this.onBell});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
-      child: SizedBox(
-        height: 214,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 26),
-                child: Image.asset(
-                  'assets/design/brand_rooster.png',
-                  width: 132,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.center,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Image.asset(
-                  'assets/design/brand_logo.png',
-                  width: 208,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 22),
-                child: Container(
-                  width: 92,
-                  height: 92,
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: const Color(0xFFF6EFE4),
-                    border: Border.all(color: brandRed, width: 2.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: brandRed.withValues(alpha: .35),
-                        blurRadius: 20,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Image.asset(
-                    'assets/icon/app_icon.png',
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                  ),
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.topLeft,
-              child: _OrdersBellButton(unread: unread, onTap: onBell),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _OrdersBellButton extends StatelessWidget {
-  final int unread;
-  final VoidCallback onTap;
-
-  const _OrdersBellButton({required this.unread, required this.onTap});
+  const _OrdersHeroHeader({required this.onBack});
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      customBorder: const CircleBorder(),
-      child: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.black.withValues(alpha: .35),
-          border: Border.all(color: Colors.white.withValues(alpha: .55)),
-        ),
+    return LayoutBuilder(builder: (context, constraints) {
+      final w = constraints.maxWidth;
+      final h = w * 260 / 841;
+      return SizedBox(
+        width: w,
+        height: h,
         child: Stack(
+          fit: StackFit.expand,
           children: [
-            const Center(
-              child: Icon(
-                Icons.notifications_none_rounded,
-                color: Colors.white,
-                size: 24,
-              ),
+            Image.asset(
+              'assets/design/orders_header_v2.png',
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
             ),
-            if (unread > 0)
-              Positioned(
-                top: 7,
-                right: 7,
-                child: Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: brandRed,
-                  ),
-                  constraints:
-                      const BoxConstraints(minWidth: 16, minHeight: 16),
-                  child: Text(
-                    unread > 9 ? '+9' : '$unread',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
+            // The arrow is part of the artwork; put a working tap target on it.
+            Positioned(
+              left: w * .018,
+              top: h * .12,
+              width: w * .135,
+              height: w * .135,
+              child: Material(
+                color: Colors.transparent,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onBack,
                 ),
               ),
+            ),
           ],
         ),
-      ),
-    );
+      );
+    });
   }
 }
 
@@ -3352,11 +3283,11 @@ class _OrdersSegmentBar extends StatelessWidget {
         ),
         child: Row(
           children: [
-            _segment(_OrdersFilter.all, Icons.inventory_2_rounded, 'طلبات'),
-            _segment(_OrdersFilter.inProgress, Icons.schedule_rounded,
+            _segment(_OrdersFilter.all, Icons.assignment_outlined, 'طلبات'),
+            _segment(_OrdersFilter.inProgress, Icons.history_rounded,
                 'قيد التنفيذ'),
             _segment(
-                _OrdersFilter.delivered, Icons.check_circle_rounded, 'تم التوصيل'),
+                _OrdersFilter.delivered, Icons.check_circle_outline, 'تم التوصيل'),
           ],
         ),
       ),
@@ -3414,20 +3345,24 @@ class _OrdersEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
       child: Column(
         children: [
-          SizedBox(
-            height: 250,
-            width: 270,
-            child: CustomPaint(painter: _OrdersEmptyBagPainter()),
+          Image.asset(
+            'assets/design/orders_cart_v2.png',
+            width: double.infinity,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const SizedBox(
+              height: 230,
+              child: Icon(Icons.shopping_cart_rounded,
+                  size: 110, color: Colors.white24),
+            ),
           ),
-          const SizedBox(height: 14),
           const Text(
             'لا توجد طلبات بعد',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 21,
+              fontSize: 22,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -3443,12 +3378,12 @@ class _OrdersEmpty extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           SizedBox(
-            width: 230,
+            width: 250,
             child: Material(
               color: brandRed,
               borderRadius: BorderRadius.circular(99),
-              elevation: 6,
-              shadowColor: brandRed.withValues(alpha: .4),
+              elevation: 8,
+              shadowColor: brandRed.withValues(alpha: .45),
               child: InkWell(
                 borderRadius: BorderRadius.circular(99),
                 onTap: onBrowse,
@@ -3458,16 +3393,18 @@ class _OrdersEmpty extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(Icons.shopping_cart_rounded,
-                          color: Colors.white, size: 20),
-                      SizedBox(width: 8),
+                          color: Colors.white, size: 21),
+                      SizedBox(width: 9),
                       Text(
                         'تسوق الآن',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 16,
+                          fontSize: 16.5,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
+                      SizedBox(width: 9),
+                      Icon(Icons.chevron_left, color: Colors.white, size: 22),
                     ],
                   ),
                 ),
@@ -3492,29 +3429,6 @@ class _OrdersWavesPainter extends CustomPainter {
     const redLight = Color(0xFFE4131B);
     const redDark = Color(0xFF6E0206);
 
-    // Top-right flowing ribbon.
-    final topRight = Path()
-      ..moveTo(w * .46, 0)
-      ..quadraticBezierTo(w * .74, h * .015, w, h * .11)
-      ..lineTo(w, h * .035)
-      ..quadraticBezierTo(w * .72, h * .004, w * .52, 0)
-      ..close();
-    final topRightFill = Path()
-      ..moveTo(w * .40, 0)
-      ..quadraticBezierTo(w * .76, h * .03, w, h * .16)
-      ..lineTo(w, 0)
-      ..close();
-    canvas.drawPath(
-      topRightFill,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [redDark, redLight],
-        ).createShader(Rect.fromLTWH(w * .4, 0, w * .6, h * .2)),
-    );
-    canvas.drawPath(topRight, Paint()..color = redLight);
-
     // Bottom sweeping wave.
     final bottom = Path()
       ..moveTo(0, h * .93)
@@ -3530,173 +3444,6 @@ class _OrdersWavesPainter extends CustomPainter {
           end: Alignment.bottomRight,
           colors: [redDark, redLight],
         ).createShader(Rect.fromLTWH(0, h * .85, w, h * .15)),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _OrdersEmptyBagPainter extends CustomPainter {
-  const _OrdersEmptyBagPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final center = Offset(w * .46, h * .56);
-
-    // Podium.
-    canvas.drawOval(
-      Rect.fromCenter(
-          center: Offset(w * .48, h * .84),
-          width: w * .74,
-          height: h * .11),
-      Paint()..color = const Color(0xFF232323),
-    );
-    canvas.drawOval(
-      Rect.fromCenter(
-          center: Offset(w * .48, h * .82),
-          width: w * .6,
-          height: h * .08),
-      Paint()..color = const Color(0xFF2C2C2C),
-    );
-
-    // Dark leaves behind the bag.
-    final leaf = Paint()..color = const Color(0xFF151F16);
-    for (final spec in [
-      [Offset(w * .12, h * .62), -0.7, 1.25],
-      [Offset(w * .88, h * .52), 0.8, 1.1],
-      [Offset(w * .82, h * .70), 0.5, 0.8],
-      [Offset(w * .18, h * .74), -0.4, 0.7],
-    ]) {
-      final at = spec[0] as Offset;
-      canvas.save();
-      canvas.translate(at.dx, at.dy);
-      canvas.rotate(spec[1] as double);
-      final len = w * .22 * (spec[2] as double);
-      final path = Path()
-        ..moveTo(0, 0)
-        ..quadraticBezierTo(len * .5, -len * .22, len, 0)
-        ..quadraticBezierTo(len * .5, len * .22, 0, 0)
-        ..close();
-      canvas.drawPath(path, leaf);
-      canvas.restore();
-    }
-
-    // Red accents top-left.
-    final accent = Paint()
-      ..color = brandRed
-      ..strokeWidth = w * .028
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(w * .2, h * .2), Offset(w * .26, h * .26), accent);
-    canvas.drawLine(
-        Offset(w * .27, h * .15), Offset(w * .31, h * .22), accent);
-
-    // Bag body (slightly rotated).
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.rotate(-0.06);
-    final bagW = w * .40;
-    final bagH = h * .46;
-    final rect = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset.zero, width: bagW, height: bagH),
-      Radius.circular(bagW * .12),
-    );
-    canvas.drawRRect(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFF7F2E9), Color(0xFFE5DDCE)],
-        ).createShader(Rect.fromCenter(
-            center: Offset.zero, width: bagW, height: bagH)),
-    );
-    // Red side panel.
-    canvas.save();
-    canvas.clipRRect(rect);
-    canvas.drawRect(
-      Rect.fromLTWH(bagW * .58, -bagH, bagW * .42, bagH * 2),
-      Paint()..color = brandRed,
-    );
-    canvas.restore();
-    // Bag outline.
-    canvas.drawRRect(
-      rect,
-      Paint()
-        ..color = Colors.black.withValues(alpha: .12)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-    // Handles.
-    final handle = Paint()
-      ..color = const Color(0xFFC00A10)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * .024
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(
-      Rect.fromCenter(
-          center: Offset(-bagW * .18, -bagH * .5),
-          width: bagW * .36,
-          height: bagH * .5),
-      3.14159,
-      3.14159,
-      false,
-      handle,
-    );
-    canvas.drawArc(
-      Rect.fromCenter(
-          center: Offset(bagW * .18, -bagH * .5),
-          width: bagW * .36,
-          height: bagH * .5),
-      3.14159,
-      3.14159,
-      false,
-      handle,
-    );
-    // Crown mark on the bag.
-    final mark = Paint()..color = const Color(0xFF232323);
-    final crownY = -bagH * .16;
-    final crownPath = Path()
-      ..moveTo(-bagW * .14, crownY + bagH * .07)
-      ..lineTo(-bagW * .14, crownY)
-      ..lineTo(-bagW * .07, crownY + bagH * .035)
-      ..lineTo(0, crownY - bagH * .01)
-      ..lineTo(bagW * .07, crownY + bagH * .035)
-      ..lineTo(bagW * .14, crownY)
-      ..lineTo(bagW * .14, crownY + bagH * .07)
-      ..close();
-    canvas.drawPath(crownPath, mark);
-    // Crossed knives below the crown.
-    final knife = Paint()
-      ..color = const Color(0xFF232323)
-      ..strokeWidth = w * .022
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(-bagW * .12, crownY + bagH * .12),
-        Offset(bagW * .12, crownY + bagH * .3), knife);
-    canvas.drawLine(Offset(bagW * .12, crownY + bagH * .12),
-        Offset(-bagW * .12, crownY + bagH * .3), knife);
-    canvas.restore();
-
-    // Red search badge.
-    final badgeCenter = Offset(w * .68, h * .70);
-    canvas.drawCircle(badgeCenter, w * .13,
-        Paint()..color = brandRed.withValues(alpha: .25));
-    canvas.drawCircle(badgeCenter, w * .115, Paint()..color = brandRed);
-    final lens = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * .022;
-    canvas.drawCircle(
-        badgeCenter.translate(-w * .012, -w * .012), w * .045, lens);
-    canvas.drawLine(
-      badgeCenter.translate(w * .02, w * .02),
-      badgeCenter.translate(w * .055, w * .055),
-      Paint()
-        ..color = Colors.white
-        ..strokeWidth = w * .024
-        ..strokeCap = StrokeCap.round,
     );
   }
 

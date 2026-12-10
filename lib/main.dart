@@ -1373,6 +1373,7 @@ class _ShopHomeState extends State<ShopHome> {
                 unreadAnnouncements: widget.unreadAnnouncements,
               ),
               OrdersPage(
+                onOpenHome: () => setState(() => _index = 0),
                 orders: widget.orders,
                 shopName: widget.catalog.appName,
                 shopPhone: widget.catalog.phone,
