@@ -3578,6 +3578,9 @@ class SettingsPage extends StatefulWidget {
   final VoidCallback onOpenNotifications;
   final int unreadAnnouncements;
   final VoidCallback onOpenFavorites;
+  final int favoritesCount;
+  final VoidCallback onOpenOrders;
+  final VoidCallback onOpenOffers;
   final bool profileVerified;
 
   const SettingsPage({
@@ -3603,6 +3606,9 @@ class SettingsPage extends StatefulWidget {
     required this.onOpenNotifications,
     required this.unreadAnnouncements,
     required this.onOpenFavorites,
+    required this.favoritesCount,
+    required this.onOpenOrders,
+    required this.onOpenOffers,
     required this.profileVerified,
   });
 
@@ -3863,13 +3869,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final inheritedTheme = Theme.of(context);
-    final dark = inheritedTheme.brightness == Brightness.dark;
-    final cs = inheritedTheme.colorScheme;
-    final surface = cs.surface;
-    final border = cs.outlineVariant;
-    final iconSurface = cs.surfaceContainerHighest;
-    final digits = widget.catalog.phone.replaceAll(RegExp(r'[^0-9]'), '');
     final guest = widget.authMethod == 'guest';
     final displayName = widget.customerName.isNotEmpty
         ? widget.customerName
@@ -3878,8 +3877,10 @@ class _SettingsPageState extends State<SettingsPage> {
             : (widget.customerEmail.isNotEmpty
                 ? widget.customerEmail
                 : 'عميل أبو سته'));
+    final phone = widget.customerPhone;
+    final digits = widget.catalog.phone.replaceAll(RegExp(r'[^0-9]'), '');
 
-    Future<void> _confirmSignOut(BuildContext context) async {
+    Future<void> confirmSignOut() async {
       final ok = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -3901,539 +3902,272 @@ class _SettingsPageState extends State<SettingsPage> {
       if (ok == true) widget.onOpenAuth();
     }
 
-    Widget menuGroup(List<Widget> children) => Container(
-          margin: const EdgeInsets.only(bottom: 14),
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: border.withValues(alpha: .8)),
-            boxShadow: [
-              BoxShadow(
-                color: brandRed.withValues(alpha: dark ? .12 : .06),
-                blurRadius: 16,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(children: children),
-        );
-
-    Widget row({
-      required IconData icon,
-      required String title,
-      String? detail,
-      required VoidCallback onTap,
-      bool redDetail = false,
-    }) =>
-        InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            height: 70,
-            child: Padding(
+    return Stack(
+      children: [
+        const Positioned.fill(child: _AccountBackdrop()),
+        ListView(
+          padding: const EdgeInsets.only(bottom: 148),
+          children: [
+            _AccountHeader(
+              unread: widget.unreadAnnouncements,
+              onBell: widget.onOpenNotifications,
+              onGear: _showAccountSettingsSheet,
+              photoPath: widget.customerPhotoPath,
+              onEdit: guest ? widget.onOpenAuth : _changeProfilePhoto,
+              onTap: guest ? widget.onOpenAuth : _showAccountDetails,
+            ),
+            Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: iconSurface,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: border),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              Colors.black.withValues(alpha: dark ? .18 : .04),
-                          blurRadius: 7,
-                          offset: const Offset(0, 2),
+                  Text(
+                    displayName,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      height: 1.1,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  if (phone.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.phone_rounded,
+                            color: Colors.white, size: 17),
+                        const SizedBox(width: 6),
+                        Text(
+                          phone,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: .6,
+                          ),
                         ),
                       ],
                     ),
-                    child: Icon(icon, color: cs.primary, size: 29),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      title,
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: cs.onSurface,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  if (detail != null) ...[
-                    const SizedBox(width: 8),
-                    Text(
-                      detail,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: redDetail ? cs.primary : cs.onSurfaceVariant,
-                      ),
-                    ),
                   ],
-                  Icon(Icons.chevron_left_rounded, color: cs.primary, size: 31),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: _AccountEditButton(
+                      label: guest ? 'تسجيل الدخول' : 'تعديل البيانات',
+                      onTap: guest ? widget.onOpenAuth : _showAccountDetails,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _AccountStatCard(
+                          icon: Icons.favorite_rounded,
+                          label: 'المفضلة',
+                          value: '${widget.favoritesCount}',
+                          onTap: widget.onOpenFavorites,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _AccountStatCard(
+                          icon: Icons.confirmation_number_rounded,
+                          label: 'الكوبونات',
+                          value: '${widget.catalog.coupons.length}',
+                          onTap: _showCouponsSheet,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _AccountStatCard(
+                          icon: Icons.shopping_cart_rounded,
+                          label: 'طلباتي',
+                          value: '${widget.orders.length}',
+                          onTap: widget.onOpenOrders,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  _AccountOffersBanner(onTap: widget.onOpenOffers),
+                  const SizedBox(height: 14),
+                  _AccountMenuRow(
+                    icon: Icons.person_rounded,
+                    title: 'بياناتي الشخصية',
+                    onTap: guest ? widget.onOpenAuth : _showAccountDetails,
+                  ),
+                  _AccountMenuRow(
+                    icon: Icons.favorite_rounded,
+                    title: 'قائمة المفضلة',
+                    onTap: widget.onOpenFavorites,
+                  ),
+                  _AccountMenuRow(
+                    icon: Icons.notifications_rounded,
+                    title: 'الإشعارات',
+                    badge: widget.unreadAnnouncements,
+                    onTap: widget.onOpenNotifications,
+                  ),
+                  _AccountMenuRow(
+                    icon: Icons.location_on_rounded,
+                    title: 'عناويني',
+                    onTap: widget.onEditDelivery,
+                  ),
+                  _AccountMenuRow(
+                    icon: Icons.headset_mic_rounded,
+                    title: 'مساعدة ودعم',
+                    onTap: () => _showContact(digits),
+                  ),
+                  _AccountMenuRow(
+                    icon: Icons.settings_rounded,
+                    title: 'الإعدادات',
+                    onTap: _showAccountSettingsSheet,
+                  ),
+                  const SizedBox(height: 12),
+                  if (!guest)
+                    _AccountSignOutButton(
+                      onTap: () => confirmSignOut(),
+                    )
+                  else
+                    _AccountSignOutButton(
+                      label: 'تسجيل الدخول',
+                      icon: Icons.login_rounded,
+                      onTap: widget.onOpenAuth,
+                    ),
+                  const SizedBox(height: 10),
                 ],
-              ),
-            ),
-          ),
-        );
-
-    return Stack(
-      children: [
-        const _BlushBackdrop(),
-        ListView(
-          padding: const EdgeInsets.only(bottom: 154),
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(18, 20, 18, 42),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: dark
-                      ? [const Color(0xFF7F080D), const Color(0xFF350305)]
-                      : [const Color(0xFFE4131B), const Color(0xFF790006)],
-                ),
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(42),
-                ),
-              ),
-              child: SafeArea(
-                bottom: false,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Stack(
-                            children: [
-                              Container(
-                                width: 116,
-                                height: 116,
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: dark
-                                      ? espressoCard
-                                      : const Color(0xFFFFF9F3),
-                                  border: Border.all(
-                                    color: brandGold,
-                                    width: 4,
-                                  ),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Colors.black26,
-                                      blurRadius: 12,
-                                      offset: Offset(0, 5),
-                                    ),
-                                  ],
-                                ),
-                                child: CircleAvatar(
-                                  backgroundColor: iconSurface,
-                                  child: ClipOval(
-                                    child: widget.customerPhotoPath.isEmpty
-                                        ? Icon(
-                                            Icons.person_rounded,
-                                            size: 72,
-                                            color: cs.primary
-                                                .withValues(alpha: .82),
-                                          )
-                                        : Image.file(
-                                            File(widget.customerPhotoPath),
-                                            width: 104,
-                                            height: 104,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) => Icon(
-                                              Icons.person_rounded,
-                                              size: 72,
-                                              color: cs.primary
-                                                  .withValues(alpha: .82),
-                                            ),
-                                          ),
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                bottom: 0,
-                                right: 0,
-                                child: Material(
-                                  color: cs.primary,
-                                  shape: const CircleBorder(),
-                                  child: InkWell(
-                                    customBorder: const CircleBorder(),
-                                    onTap: guest
-                                        ? widget.onOpenAuth
-                                        : _changeProfilePhoto,
-                                    child: const Padding(
-                                      padding: EdgeInsets.all(10),
-                                      child: Icon(
-                                        Icons.camera_alt_rounded,
-                                        color: Colors.white,
-                                        size: 21,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  displayName,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 23,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              if (widget.profileVerified) ...[
-                                const SizedBox(width: 6),
-                                const Icon(
-                                  Icons.verified_rounded,
-                                  color: brandGold,
-                                  size: 22,
-                                  shadows: [
-                                    Shadow(
-                                      color: Colors.black38,
-                                      blurRadius: 6,
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          ),
-                          InkWell(
-                            onTap: _showAccountDetails,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  widget.customerPhone.isNotEmpty
-                                      ? widget.customerPhone
-                                      : (widget.customerEmail.isNotEmpty
-                                          ? widget.customerEmail
-                                          : 'أضف رقمك'),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(width: 7),
-                                const Icon(
-                                  Icons.edit_rounded,
-                                  size: 18,
-                                  color: Colors.white,
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (widget.customerPhone.isNotEmpty)
-                            const Padding(
-                              padding: EdgeInsets.only(top: 3),
-                              child: Text(
-                                'رقم تواصل للتوصيل · غير موثّق',
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      width: 104,
-                      height: 104,
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: dark ? espressoCard : const Color(0xFFFFF8EE),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: brandGold, width: 3),
-                      ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          'assets/icon/app_icon.png',
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Transform.translate(
-              offset: const Offset(0, -22),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  children: [
-                    Container(
-                      height: 146,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      decoration: BoxDecoration(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(color: border),
-                        boxShadow: [
-                          BoxShadow(
-                            color: brandRed.withValues(alpha: .08),
-                            blurRadius: 14,
-                            offset: const Offset(0, 5),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _AccountMetric(
-                              icon: Icons.workspace_premium_rounded,
-                              title: 'طلباتي',
-                              value: '${widget.orders.length}',
-                              color: cs.primary,
-                            ),
-                          ),
-                          Container(
-                            width: 1,
-                            height: 90,
-                            color: brandGold.withValues(alpha: .65),
-                          ),
-                          Expanded(
-                            child: _AccountMetric(
-                              icon: Icons.local_offer_rounded,
-                              title: 'الكوبونات',
-                              value: '${widget.catalog.coupons.length}',
-                              color: cs.primary,
-                            ),
-                          ),
-                          Container(
-                            width: 1,
-                            height: 90,
-                            color: brandGold.withValues(alpha: .65),
-                          ),
-                          Expanded(
-                            child: _AccountMetric(
-                              icon: Icons.favorite_rounded,
-                              title: 'المفضلة',
-                              value: 'متاحة',
-                              color: cs.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    menuGroup([
-                      row(
-                        icon: Icons.person_rounded,
-                        title: 'البيانات الشخصية',
-                        onTap: guest ? widget.onOpenAuth : _showAccountDetails,
-                      ),
-                      Divider(
-                        height: 1,
-                        indent: 16,
-                        endIndent: 16,
-                        color: border,
-                      ),
-                      row(
-                        icon: Icons.favorite_rounded,
-                        title: 'قائمتي المفضلة',
-                        onTap: widget.onOpenFavorites,
-                      ),
-                      Divider(
-                        height: 1,
-                        indent: 16,
-                        endIndent: 16,
-                        color: border,
-                      ),
-                      row(
-                        icon: Icons.notifications_active_rounded,
-                        title: 'الإشعارات',
-                        detail: widget.unreadAnnouncements > 0
-                            ? '${widget.unreadAnnouncements} جديدة'
-                            : null,
-                        onTap: widget.onOpenNotifications,
-                      ),
-                      Divider(
-                        height: 1,
-                        indent: 16,
-                        endIndent: 16,
-                        color: border,
-                      ),
-                      row(
-                        icon: Icons.location_on_rounded,
-                        title: 'عناويني',
-                        detail: widget.address.isEmpty ? null : 'مضاف',
-                        onTap: widget.onEditDelivery,
-                      ),
-                      Divider(
-                        height: 1,
-                        indent: 16,
-                        endIndent: 16,
-                        color: border,
-                      ),
-                      row(
-                        icon: Icons.credit_card_rounded,
-                        title: 'البطاقات المحفوظة',
-                        onTap: () => _showInfo(
-                          'البطاقات المحفوظة',
-                          'لا توجد بطاقات دفع محفوظة. يمكنك اختيار طريقة الدفع المتاحة عند تأكيد الطلب.',
-                        ),
-                      ),
-                    ]),
-                    menuGroup([
-                      row(
-                        icon: Icons.language_rounded,
-                        title: 'اللغة',
-                        detail: 'العربية',
-                        redDetail: true,
-                        onTap: () => _showInfo(
-                          'لغة التطبيق',
-                          'واجهة التطبيق متاحة باللغة العربية.',
-                        ),
-                      ),
-                      Divider(
-                        height: 1,
-                        indent: 16,
-                        endIndent: 16,
-                        color: border,
-                      ),
-                      row(
-                        icon: Icons.settings_rounded,
-                        title: 'الإعدادات',
-                        detail: themeLabel(widget.theme),
-                        onTap: _showThemePicker,
-                      ),
-                    ]),
-                    menuGroup([
-                      row(
-                        icon: Icons.headset_mic_rounded,
-                        title: 'تواصل معنا',
-                        onTap: () => _showContact(digits),
-                      ),
-                      Divider(
-                        height: 1,
-                        indent: 16,
-                        endIndent: 16,
-                        color: border,
-                      ),
-                      row(
-                        icon: Icons.groups_rounded,
-                        title: 'اعمل معنا',
-                        onTap: () => _showWorkWithUs(context),
-                      ),
-                      Divider(
-                        height: 1,
-                        indent: 16,
-                        endIndent: 16,
-                        color: border,
-                      ),
-                      row(
-                        icon: Icons.info_rounded,
-                        title: 'عن التطبيق',
-                        onTap: () => _showInfo(
-                          widget.catalog.appName,
-                          '${widget.catalog.tagline}\n\nتطبيق طلبات الفراخ والدواجن والمصنعات.',
-                        ),
-                      ),
-                    ]),
-                    if (!guest)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: OutlinedButton.icon(
-                          onPressed: () => _confirmSignOut(context),
-                          icon: const Icon(Icons.logout_rounded),
-                          label: const Text('تسجيل الخروج'),
-                        ),
-                      ),
-                    Container(
-                      padding: const EdgeInsets.all(15),
-                      decoration: BoxDecoration(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: border),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Text(
-                            'مزامنة المتجر',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 15,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            widget.lastSynced.isEmpty
-                                ? 'الأسعار والمنتجات تتحدث من إدارة المحل.'
-                                : 'آخر تحديث: ${widget.lastSynced}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          OutlinedButton.icon(
-                            onPressed:
-                                widget.syncing ? null : widget.onSyncCatalog,
-                            icon: widget.syncing
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(Icons.sync_rounded),
-                            label: Text(
-                              widget.syncing
-                                  ? 'جاري التحديث...'
-                                  : 'تحديث الأسعار والمنتجات',
-                            ),
-                          ),
-                          for (final c in widget.catalog.coupons)
-                            _CouponCard(
-                              code: c.code,
-                              label: c.label,
-                              copied: _copied == c.code,
-                              onCopy: () => _copyCoupon(c.code),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Center(
-                      child: Text(
-                        '${widget.catalog.appName} · ${widget.catalog.tagline}',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ),
           ],
         ),
       ],
+    );
+  }
+
+  void _showAccountSettingsSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: const Color(0xFF140B0B),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(bottom: 4),
+              child: Text(
+                'الإعدادات',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            _AccountSheetTile(
+              icon: Icons.palette_rounded,
+              title: 'المظهر',
+              detail: themeLabel(widget.theme),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _showThemePicker();
+              },
+            ),
+            _AccountSheetTile(
+              icon: Icons.sync_rounded,
+              title: 'تحديث الأسعار والمنتجات',
+              detail: widget.syncing
+                  ? 'جاري التحديث...'
+                  : (widget.lastSynced.isEmpty ? null : widget.lastSynced),
+              onTap: widget.syncing
+                  ? null
+                  : () {
+                      Navigator.pop(sheetContext);
+                      widget.onSyncCatalog();
+                    },
+            ),
+            _AccountSheetTile(
+              icon: Icons.work_rounded,
+              title: 'اعمل معنا',
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _showWorkWithUs(context);
+              },
+            ),
+            _AccountSheetTile(
+              icon: Icons.info_rounded,
+              title: 'عن التطبيق',
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _showInfo(
+                  widget.catalog.appName,
+                  '${widget.catalog.tagline}\n\nتطبيق طلبات الفراخ والدواجن والمصنعات.',
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showCouponsSheet() {
+    final coupons = widget.catalog.coupons;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: const Color(0xFF140B0B),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'كوبوناتك',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (coupons.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 26),
+                  child: Text(
+                    'لا توجد كوبونات متاحة حاليًا.\nتابع صفحة العروض باستمرار.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Color(0xFFB9A9A0),
+                      fontSize: 12.5,
+                      height: 1.7,
+                    ),
+                  ),
+                )
+              else
+                for (final c in coupons)
+                  _CouponCard(
+                    code: c.code,
+                    label: c.label,
+                    copied: _copied == c.code,
+                    onCopy: () => _copyCoupon(c.code),
+                  ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -4457,6 +4191,919 @@ class _SettingsPageState extends State<SettingsPage> {
           phoneDigits: digits,
         ),
       ),
+    );
+  }
+}
+
+class _AccountBackdrop extends StatelessWidget {
+  const _AccountBackdrop();
+
+  @override
+  Widget build(BuildContext context) {
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF0A0303), Color(0xFF050202)],
+        ),
+      ),
+      child: CustomPaint(painter: _AccountGlowPainter()),
+    );
+  }
+}
+
+class _AccountGlowPainter extends CustomPainter {
+  const _AccountGlowPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final rect = Offset.zero & size;
+
+    final topGlow =
+        Rect.fromCircle(center: Offset(w * .90, h * .04), radius: w * .55);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const RadialGradient(
+          colors: [Color(0x66D40C13), Color(0x00D40C13)],
+        ).createShader(topGlow),
+    );
+
+    final bottomGlow =
+        Rect.fromCircle(center: Offset(-w * .1, h * .92), radius: w * .7);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const RadialGradient(
+          colors: [Color(0x33B8080E), Color(0x00B8080E)],
+        ).createShader(bottomGlow),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _AccountHeader extends StatelessWidget {
+  final int unread;
+  final VoidCallback onBell;
+  final VoidCallback onGear;
+  final String photoPath;
+  final VoidCallback onEdit;
+  final VoidCallback onTap;
+
+  const _AccountHeader({
+    required this.unread,
+    required this.onBell,
+    required this.onGear,
+    required this.photoPath,
+    required this.onEdit,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.of(context).padding.top;
+
+    return SizedBox(
+      height: top + 206,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 0,
+            top: 0,
+            width: 236,
+            height: top + 164,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  'assets/products/beef.jpg',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) =>
+                      const ColoredBox(color: Color(0xFF1A0909)),
+                ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerRight,
+                      end: Alignment.centerLeft,
+                      colors: [Color(0xFF0A0303), Color(0x000A0303)],
+                    ),
+                  ),
+                ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x000A0303), Color(0xFF0A0303)],
+                      stops: [.45, 1],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _AccountRibbonPainter()),
+            ),
+          ),
+          Positioned(
+            top: top + 8,
+            left: 12,
+            child: _AccountIconButton(
+              icon: Icons.notifications_none_rounded,
+              badge: unread,
+              onTap: onBell,
+            ),
+          ),
+          Positioned(
+            top: top + 8,
+            right: 12,
+            child: _AccountIconButton(
+              icon: Icons.settings_rounded,
+              onTap: onGear,
+            ),
+          ),
+          Positioned(
+            top: top + 54,
+            right: 12,
+            width: 158,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Image.asset(
+                  'assets/design/brand_rooster.png',
+                  width: 54,
+                  height: 54,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+                const SizedBox(height: 2),
+                const Text(
+                  'أبو سته',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 26,
+                    height: 1,
+                    fontWeight: FontWeight.w900,
+                    shadows: [
+                      Shadow(color: Color(0xCC000000), blurRadius: 10),
+                      Shadow(color: Color(0xFFB8080E), blurRadius: 3),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Container(
+                  width: 92,
+                  height: 2.4,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(3),
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0x00FF2A31),
+                        Color(0xFFFF2A31),
+                        Color(0x00FF2A31)
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'جودة .. ثقة .. سعر مناسب',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFFEADFD6),
+                    fontSize: 10,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Center(
+              child: _AccountAvatar(
+                photoPath: photoPath,
+                onEdit: onEdit,
+                onTap: onTap,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountRibbonPainter extends CustomPainter {
+  const _AccountRibbonPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final rect = Offset.zero & size;
+
+    final band = Path()
+      ..moveTo(w * .52, -h * .12)
+      ..cubicTo(w * .82, h * .16, w * .24, h * .48, -w * .06, h * .58)
+      ..lineTo(-w * .06, h * .78)
+      ..cubicTo(w * .34, h * .66, w * .92, h * .34, w * 1.02, h * .06)
+      ..close();
+    canvas.drawPath(
+      band,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [Color(0xFF8E0508), Color(0xFFFF3A40), Color(0xFFC4070D)],
+        ).createShader(rect),
+    );
+
+    final edge = Path()
+      ..moveTo(w * .52, -h * .12)
+      ..cubicTo(w * .82, h * .16, w * .24, h * .48, -w * .06, h * .58);
+    canvas.drawPath(
+      edge,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0x00FFFFFF), Color(0x88FFD3D3)],
+        ).createShader(rect)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+
+    final bottomBand = Path()
+      ..moveTo(w * .58, h * 1.02)
+      ..cubicTo(w * .72, h * .86, w * .90, h * .80, w * 1.04, h * .78)
+      ..lineTo(w * 1.04, h * 1.04)
+      ..lineTo(w * .58, h * 1.04)
+      ..close();
+    canvas.drawPath(
+      bottomBand,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0xFF9E0509), Color(0xFFFF2A31)],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _AccountIconButton extends StatelessWidget {
+  final IconData icon;
+  final int badge;
+  final VoidCallback onTap;
+
+  const _AccountIconButton({
+    required this.icon,
+    this.badge = 0,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xCC140A0A),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFE01A1F), width: 1.5),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x66E01A1F),
+                    blurRadius: 12,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+              child: Icon(icon, color: Colors.white, size: 21),
+            ),
+            if (badge > 0)
+              Positioned(
+                top: -3,
+                right: -3,
+                child: Container(
+                  width: 17,
+                  height: 17,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFF2A31),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '$badge',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountAvatar extends StatelessWidget {
+  final String photoPath;
+  final VoidCallback onEdit;
+  final VoidCallback onTap;
+
+  const _AccountAvatar({
+    required this.photoPath,
+    required this.onEdit,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 122,
+      height: 122,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Material(
+              color: Colors.transparent,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onTap,
+                child: Container(
+                  padding: const EdgeInsets.all(3.5),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color(0xFFFF5A5F),
+                        Color(0xFFB8080E),
+                        Color(0xFF5E0204)
+                      ],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0xCCE01A1F),
+                        blurRadius: 20,
+                        spreadRadius: 2,
+                      ),
+                      BoxShadow(
+                        color: Color(0x99000000),
+                        blurRadius: 14,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF0B0404),
+                      shape: BoxShape.circle,
+                    ),
+                    child: ClipOval(
+                      child: photoPath.isEmpty
+                          ? Image.asset(
+                              'assets/design/brand_rooster.png',
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.person_rounded,
+                                color: Colors.white,
+                                size: 60,
+                              ),
+                            )
+                          : Image.file(
+                              File(photoPath),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Image.asset(
+                                'assets/design/brand_rooster.png',
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 2,
+            bottom: 4,
+            child: Material(
+              color: Colors.white,
+              shape: const CircleBorder(),
+              elevation: 2,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onEdit,
+                child: const Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Icon(
+                    Icons.edit_rounded,
+                    color: Color(0xFF1A0D0D),
+                    size: 17,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountEditButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _AccountEditButton({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(30),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(30),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFFF2A31), Color(0xFF9E0509)],
+            ),
+            border: Border.all(color: const Color(0x55FFD9A0), width: .8),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x99B8080E),
+                blurRadius: 14,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(width: 7),
+              const Icon(Icons.edit_rounded, color: Colors.white, size: 18),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountStatCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  const _AccountStatCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          height: 88,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF201010), Color(0xFF080303)],
+            ),
+            border: Border.all(color: const Color(0x66E01A1F), width: 1.2),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x44E01A1F),
+                blurRadius: 12,
+                spreadRadius: 1,
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: const Color(0xFFFF2A31), size: 26),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Color(0xFFF3E9E3),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                value,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  height: 1.1,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountOffersBanner extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _AccountOffersBanner({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 96,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [Color(0xFF3A0204), Color(0xFFB8080E)],
+            ),
+            border: Border.all(color: const Color(0x88E01A1F), width: 1.2),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x55E01A1F),
+                blurRadius: 16,
+                spreadRadius: 1,
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: 170,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset(
+                      'assets/products/chicken_whole.jpeg',
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) =>
+                          const ColoredBox(color: Color(0xFF2A0909)),
+                    ),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [Color(0xF2B8080E), Color(0x00B8080E)],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 14,
+                top: 0,
+                bottom: 0,
+                right: 150,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'عروض خاصة',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w900,
+                            shadows: [
+                              Shadow(color: Color(0xCC000000), blurRadius: 8),
+                            ],
+                          ),
+                        ),
+                        SizedBox(width: 5),
+                        Icon(Icons.auto_awesome_rounded,
+                            color: Color(0xFFFFB4B6), size: 15),
+                      ],
+                    ),
+                    const SizedBox(height: 1),
+                    const Text(
+                      'لعملائنا الكرام',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.5,
+                        height: 1.2,
+                        fontWeight: FontWeight.w900,
+                        shadows: [
+                          Shadow(color: Color(0xCC000000), blurRadius: 8),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF7C0205),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                            color: const Color(0x55FFD9A0), width: .7),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'اكتشف العروض',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          SizedBox(width: 3),
+                          Icon(Icons.chevron_left_rounded,
+                              color: Colors.white, size: 15),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountMenuRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final int badge;
+  final VoidCallback onTap;
+
+  const _AccountMenuRow({
+    required this.icon,
+    required this.title,
+    this.badge = 0,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            height: 58,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF1D0F0F), Color(0xFF080303)],
+              ),
+              border: Border.all(color: const Color(0x44E01A1F), width: 1),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFFFF2A31), Color(0xFF9E0509)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x66E01A1F),
+                        blurRadius: 10,
+                      ),
+                    ],
+                  ),
+                  child: Icon(icon, color: Colors.white, size: 21),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                if (badge > 0)
+                  Container(
+                    margin: const EdgeInsets.only(right: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE01A1F),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$badge',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 2),
+                const Icon(Icons.chevron_left_rounded,
+                    color: Color(0xFFE9DCD2), size: 24),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountSignOutButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _AccountSignOutButton({
+    this.label = 'تسجيل الخروج',
+    this.icon = Icons.logout_rounded,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(30),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(30),
+        onTap: onTap,
+        child: Container(
+          height: 46,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: const Color(0xFFE01A1F), width: 1.6),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x33E01A1F),
+                blurRadius: 12,
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Color(0xFFFF3A40),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(icon, color: const Color(0xFFFF3A40), size: 19),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountSheetTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? detail;
+  final VoidCallback? onTap;
+
+  const _AccountSheetTile({
+    required this.icon,
+    required this.title,
+    this.detail,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      onTap: onTap,
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFF2A31), Color(0xFF9E0509)],
+          ),
+        ),
+        child: Icon(icon, color: Colors.white, size: 20),
+      ),
+      title: Text(
+        title,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      subtitle: detail == null
+          ? null
+          : Text(
+              detail!,
+              style: const TextStyle(
+                color: Color(0xFFB9A9A0),
+                fontSize: 11,
+              ),
+            ),
+      trailing: const Icon(Icons.chevron_left_rounded,
+          color: Color(0xFFB9A9A0), size: 22),
     );
   }
 }

@@ -1412,6 +1412,9 @@ class _ShopHomeState extends State<ShopHome> {
                   _categoryFilter.value = 'المفضلة';
                   _openMenu();
                 },
+                favoritesCount: widget.favorites.length,
+                onOpenOrders: () => setState(() => _index = 2),
+                onOpenOffers: () => setState(() => _index = 1),
                 profileVerified: widget.customerPhone.isNotEmpty &&
                     widget.address.isNotEmpty,
               ),

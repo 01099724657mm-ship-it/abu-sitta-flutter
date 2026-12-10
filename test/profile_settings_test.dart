@@ -40,6 +40,9 @@ Widget _settingsPage({
           unreadAnnouncements: 0,
           profileVerified: true,
           onOpenFavorites: () {},
+          favoritesCount: 0,
+          onOpenOrders: () {},
+          onOpenOffers: () {},
         ),
       ),
     );
@@ -58,9 +61,9 @@ void main() {
       onSaveProfilePhoto: (_) async {},
     ));
 
-    await tester.tap(find.text('01000000000'));
+    await tester.tap(find.text('تعديل البيانات'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('تحديث بياناتك الشخصية'), findsOneWidget);
+    expect(find.textContaining('البيانات الشخصية'), findsOneWidget);
 
     await tester.enterText(
       find.byType(TextFormField).at(0),
@@ -92,7 +95,9 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.camera_alt_rounded));
+    await tester.tap(find.text('تعديل البيانات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.photo_camera_rounded));
     await tester.pumpAndSettle();
     await tester.tap(find.text('إزالة الصورة'));
     await tester.pumpAndSettle();

@@ -48,14 +48,17 @@ Widget _settingsPage() => MaterialApp(
           unreadAnnouncements: 0,
           profileVerified: true,
           onOpenFavorites: () {},
+          favoritesCount: 0,
+          onOpenOrders: () {},
+          onOpenOffers: () {},
         ),
       ),
     );
 
 Future<void> _openAssistant(WidgetTester tester) async {
-  await tester.scrollUntilVisible(find.text('تواصل معنا'), 300);
+  await tester.scrollUntilVisible(find.text('مساعدة ودعم'), 300);
   await tester.pumpAndSettle();
-  await tester.tap(find.text('تواصل معنا'));
+  await tester.tap(find.text('مساعدة ودعم'));
   await tester.pumpAndSettle();
 }
 
@@ -170,7 +173,9 @@ void main() {
   testWidgets('work with us screen opens the job form', (tester) async {
     await tester.pumpWidget(_settingsPage());
 
-    await tester.scrollUntilVisible(find.text('اعمل معنا'), 300);
+    await tester.scrollUntilVisible(find.text('الإعدادات'), 300);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الإعدادات'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('اعمل معنا'));
     await tester.pumpAndSettle();
