@@ -683,21 +683,24 @@ class _PremHeader extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.location_on_rounded,
-                                color: Colors.white, size: 14),
-                            SizedBox(width: 3),
-                            Text(
-                              'أسيوط - الميدوب',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w900,
+                        child: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.location_on_rounded,
+                                  color: Colors.white, size: 14),
+                              SizedBox(width: 3),
+                              Text(
+                                'أسيوط - الميدوب',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -1234,21 +1237,24 @@ class _PremBreastBanner extends StatelessWidget {
                               ),
                             ],
                           ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.shopping_cart_rounded,
-                                  color: Colors.white, size: 14),
-                              SizedBox(width: 6),
-                              Text(
-                                'اطلب الآن',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w900,
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.shopping_cart_rounded,
+                                    color: Colors.white, size: 14),
+                                SizedBox(width: 6),
+                                Text(
+                                  'اطلب الآن',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
