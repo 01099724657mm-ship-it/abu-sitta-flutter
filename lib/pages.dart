@@ -2899,26 +2899,66 @@ class OrdersPage extends StatefulWidget {
 class _OrdersPageState extends State<OrdersPage> {
   List<OrderRecord> _serverOrders = const [];
   bool _fetching = true;
+  bool _loadedOnce = false;
   _OrdersFilter _filter = _OrdersFilter.all;
+  Timer? _statusTimer;
 
   @override
   void initState() {
     super.initState();
     unawaited(_fetchServerOrders());
+    // Live status: when the admin accepts or advances an order, the page
+    // picks it up on its own without the customer reopening it.
+    _statusTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => unawaited(_fetchServerOrders(silent: true)),
+    );
   }
 
-  Future<void> _fetchServerOrders() async {
+  @override
+  void dispose() {
+    _statusTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _fetchServerOrders({bool silent = false}) async {
     try {
       final rows = await BasitBackend.myOrders();
       if (!mounted) return;
+      final next = rows
+          .where((row) => (row['id'] ?? '').toString().isNotEmpty)
+          .map(OrderRecord.fromServerRow)
+          .toList(growable: false);
+      String? changeNote;
+      if (silent && _loadedOnce) {
+        final oldStatus = {
+          for (final o in _serverOrders) o.id: o.serverStatus,
+        };
+        for (final o in next) {
+          final before = oldStatus[o.id];
+          if (before != null && before != o.serverStatus) {
+            changeNote = 'تم تحديث حالة طلبك (${o.id}): ${o.statusLabel}';
+            break;
+          }
+        }
+      }
       setState(() {
-        _serverOrders = rows
-            .where((row) => (row['id'] ?? '').toString().isNotEmpty)
-            .map(OrderRecord.fromServerRow)
-            .toList(growable: false);
+        _serverOrders = next;
         _fetching = false;
+        _loadedOnce = true;
       });
+      if (changeNote != null && mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(changeNote),
+              duration: const Duration(seconds: 3),
+            ),
+          );
+      }
     } catch (_) {
+      if (mounted && !_fetching) return;
       if (mounted) setState(() => _fetching = false);
     }
   }
