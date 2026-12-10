@@ -2990,9 +2990,10 @@ class _OrdersPageState extends State<OrdersPage> {
       color: const Color(0xFF0B0B0B),
       child: Stack(
         children: [
-          const Positioned.fill(
-            child: CustomPaint(painter: _OrdersWavesPainter()),
-          ),
+          if (filtered.isNotEmpty)
+            const Positioned.fill(
+              child: CustomPaint(painter: _OrdersWavesPainter()),
+            ),
           RefreshIndicator(
             onRefresh: _fetchServerOrders,
             color: Colors.white,
@@ -3347,77 +3348,55 @@ class _OrdersEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
-      child: Column(
-        children: [
-          Image.asset(
-            'assets/design/orders_cart_v2.png',
-            width: double.infinity,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const SizedBox(
-              height: 230,
-              child: Icon(Icons.shopping_cart_rounded,
-                  size: 110, color: Colors.white24),
-            ),
-          ),
-          const Text(
-            'لا توجد طلبات بعد',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'ابدأ بالتسوق الآن واستمتع بأفضل العروض',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Color(0xFFB9B3AD),
-              fontSize: 13.5,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 22),
-          SizedBox(
-            width: 250,
-            child: Material(
-              color: brandRed,
-              borderRadius: BorderRadius.circular(99),
-              elevation: 8,
-              shadowColor: brandRed.withValues(alpha: .45),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(99),
-                onTap: onBrowse,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.shopping_cart_rounded,
-                          color: Colors.white, size: 21),
-                      SizedBox(width: 9),
-                      Text(
-                        'تسوق الآن',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      SizedBox(width: 9),
-                      Icon(Icons.chevron_left, color: Colors.white, size: 22),
-                    ],
+    // The artwork (cart, texts, button, wave) is taken from the design itself;
+    // only the button gets a live tap target on top of its exact position.
+    return LayoutBuilder(builder: (context, constraints) {
+      final w = constraints.maxWidth;
+      final h = w * 1023 / 841;
+      return SizedBox(
+        width: w,
+        height: h,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              'assets/design/orders_empty_full.png',
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              errorBuilder: (_, __, ___) => Column(
+                children: [
+                  const SizedBox(
+                    height: 230,
+                    child: Icon(Icons.shopping_cart_rounded,
+                        size: 110, color: Colors.white24),
                   ),
-                ),
+                  const Text('لا توجد طلبات بعد',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900)),
+                  FilledButton(
+                    onPressed: onBrowse,
+                    style: FilledButton.styleFrom(backgroundColor: brandRed),
+                    child: const Text('تسوق الآن'),
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-        ],
-      ),
-    );
+            Positioned(
+              left: w * .1427,
+              top: h * .7468,
+              width: w * .7015,
+              height: h * .1173,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(onTap: onBrowse),
+              ),
+            ),
+          ],
+        ),
+      );
+    });
   }
 }
 
