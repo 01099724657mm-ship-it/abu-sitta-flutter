@@ -1478,10 +1478,10 @@ class _ShopHomeState extends State<ShopHome> {
         destinations: const [
           BasitNavDestination(
               Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
-          BasitNavDestination(Icons.confirmation_number_outlined,
-              Icons.confirmation_number_rounded, 'العروض'),
-          BasitNavDestination(Icons.receipt_long_outlined,
-              Icons.receipt_long_rounded, 'الطلبات'),
+          BasitNavDestination(
+              Icons.discount_outlined, Icons.discount_rounded, 'العروض'),
+          BasitNavDestination(
+              Icons.assignment_outlined, Icons.assignment_rounded, 'الطلبات'),
           BasitNavDestination(
               Icons.person_outline_rounded, Icons.person_rounded, 'حسابي'),
         ],
@@ -1907,8 +1907,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _start() async {
     try {
-      final controller =
-          VideoPlayerController.asset('assets/video/intro.mp4');
+      final controller = VideoPlayerController.asset('assets/video/intro.mp4');
       await controller.initialize();
       if (!mounted) {
         controller.dispose();
@@ -1957,8 +1956,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   // blurred blow-up of the video fills taller screens
                   ClipRect(
                     child: ImageFiltered(
-                      imageFilter:
-                          ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+                      imageFilter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
                       child: Transform.scale(
                         scale: 1.25,
                         child: FittedBox(

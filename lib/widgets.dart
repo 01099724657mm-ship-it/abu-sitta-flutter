@@ -960,9 +960,8 @@ class MenuProductCard extends StatelessWidget {
         color: dark ? const Color(0xFF100A0A) : creamCard,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: dark
-              ? brandRed.withValues(alpha: .35)
-              : const Color(0xFFF1E2D3),
+          color:
+              dark ? brandRed.withValues(alpha: .35) : const Color(0xFFF1E2D3),
           width: 1.2,
         ),
         boxShadow: [
@@ -1183,58 +1182,81 @@ class BasitBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final children = <Widget>[];
+    for (var i = 0; i < destinations.length; i++) {
+      if (i > 0) children.add(const _NavDivider());
+      children.add(
+        Expanded(
+          child: _NavItem(
+            destination: destinations[i],
+            selected: i == index,
+            onTap: () => onSelect(i),
+          ),
+        ),
+      );
+    }
+
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
       child: SizedBox(
-        height: 94,
+        height: 92,
         child: Stack(
-          clipBehavior: Clip.none,
           children: [
             Positioned(
               left: 0,
               right: 0,
-              top: 16,
+              top: 14,
               bottom: 0,
               child: Container(
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Color(0xFF150B0B), Color(0xFF080404)],
+                    colors: [Color(0xFF170C0C), Color(0xFF070303)],
                   ),
-                  borderRadius: BorderRadius.circular(34),
+                  borderRadius: BorderRadius.circular(36),
                   border: Border.all(
-                    color: brandGold.withValues(alpha: .75),
+                    color: const Color(0xFFE01A1F),
                     width: 1.4,
                   ),
-                  boxShadow: [
+                  boxShadow: const [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: .55),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
+                      color: Color(0x66B8080E),
+                      blurRadius: 22,
+                      spreadRadius: 1,
                     ),
                     BoxShadow(
-                      color: brandGold.withValues(alpha: .16),
+                      color: Color(0x66000000),
                       blurRadius: 18,
+                      offset: Offset(0, 8),
                     ),
                   ],
                 ),
               ),
             ),
-            Row(
-              children: [
-                for (var i = 0; i < destinations.length; i++)
-                  Expanded(
-                    child: _NavItem(
-                      destination: destinations[i],
-                      selected: i == index,
-                      onTap: () => onSelect(i),
-                    ),
-                  ),
-              ],
-            ),
+            Row(children: children),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavDivider extends StatelessWidget {
+  const _NavDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 1.2,
+      height: 30,
+      margin: const EdgeInsets.only(top: 38),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x00E01A1F), Color(0xFFE01A1F), Color(0x00E01A1F)],
         ),
       ),
     );
@@ -1259,80 +1281,65 @@ class _NavItem extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         customBorder: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(30)),
+          borderRadius: BorderRadius.all(Radius.circular(34)),
         ),
         child: SizedBox(
-          height: 94,
-          child: Stack(
-            alignment: Alignment.topCenter,
-            clipBehavior: Clip.none,
-            children: [
-              if (selected) ...[
-                Positioned(
-                  top: -6,
-                  child: Container(
-                    width: 62,
-                    height: 62,
-                    padding: const EdgeInsets.all(2),
+          height: 92,
+          child: Center(
+            child: selected
+                ? Container(
+                    width: 66,
+                    height: 66,
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: goldGradient,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFFF2A31), Color(0xFF9E0509)],
+                      ),
+                      border: Border.fromBorderSide(
+                        BorderSide(color: Color(0x66FFD9A0), width: 1.2),
+                      ),
                       boxShadow: [
                         BoxShadow(
-                          color: Color(0x55E8B54A),
-                          blurRadius: 16,
-                          spreadRadius: 1,
+                          color: Color(0x99E01A1F),
+                          blurRadius: 22,
+                          spreadRadius: 2,
+                        ),
+                        BoxShadow(
+                          color: Color(0x99000000),
+                          blurRadius: 12,
+                          offset: Offset(0, 5),
                         ),
                       ],
                     ),
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: royalRedGradient,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Color(0x88B8080E),
-                            blurRadius: 18,
-                            spreadRadius: 2,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(destination.activeIcon,
+                            size: 26, color: Colors.white),
+                        const SizedBox(height: 1),
+                        Text(
+                          destination.label,
+                          maxLines: 1,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 10.5,
+                            height: 1.1,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
                           ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        destination.activeIcon,
-                        size: 29,
-                        color: Colors.white,
-                      ),
+                        ),
+                      ],
                     ),
-                  ),
-                ),
-                Positioned(
-                  top: 60,
-                  left: 2,
-                  right: 2,
-                  child: Text(
-                    destination.label,
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      color: royalGold,
-                    ),
-                  ),
-                ),
-              ] else ...[
-                Positioned(
-                  top: 22,
-                  left: 2,
-                  right: 2,
-                  child: Column(
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(destination.icon,
-                          size: 29, color: brandGold.withValues(alpha: .85)),
-                      const SizedBox(height: 6),
+                      Icon(destination.icon, size: 27, color: Colors.white),
+                      const SizedBox(height: 3),
                       Text(
                         destination.label,
                         maxLines: 1,
@@ -1341,15 +1348,13 @@ class _NavItem extends StatelessWidget {
                         style: const TextStyle(
                           fontFamily: 'Cairo',
                           fontSize: 11.5,
+                          height: 1.1,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFFE6DCD4),
+                          color: Color(0xFFF3E9E1),
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ],
           ),
         ),
       ),
