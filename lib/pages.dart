@@ -2998,7 +2998,10 @@ class _OrdersPageState extends State<OrdersPage> {
             color: Colors.white,
             backgroundColor: const Color(0xFF1D1D1D),
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 150),
+              padding: EdgeInsets.only(
+                top: MediaQuery.of(context).padding.top,
+                bottom: 150,
+              ),
               children: [
                 _OrdersHeroHeader(
                   onBack: widget.onOpenHome,
