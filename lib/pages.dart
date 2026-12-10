@@ -68,191 +68,6 @@ class _BlushBackdrop extends StatelessWidget {
   }
 }
 
-class _RoundIcon extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-  final int badge;
-  final bool plain;
-  final double size;
-
-  const _RoundIcon({
-    required this.icon,
-    this.onTap,
-    this.badge = 0,
-    this.plain = false,
-    this.size = 42,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg =
-        plain ? Colors.transparent : (dark ? espressoSoft : Colors.white);
-    final fg = dark ? const Color(0xFFF6EFE7) : brandRed;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      child: Material(
-        color: bg,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: [
-                Icon(icon, size: size * .48, color: fg),
-                if (badge > 0)
-                  Positioned(
-                    top: 3,
-                    right: 3,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 4.5, vertical: 1),
-                      constraints: const BoxConstraints(minWidth: 15),
-                      decoration: BoxDecoration(
-                        color: brandRed,
-                        borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: Colors.white, width: 1.2),
-                      ),
-                      child: Text(
-                        badge > 9 ? '9+' : '$badge',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w900,
-                          height: 1.35,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StoreTopBar extends StatelessWidget {
-  final ShopCatalog catalog;
-  final ThemeMode theme;
-  final ValueChanged<ThemeMode> onThemeChanged;
-  final VoidCallback onNotifications;
-  final VoidCallback onCart;
-  final int cartCount;
-  final int unread;
-
-  const _StoreTopBar({
-    required this.catalog,
-    required this.theme,
-    required this.onThemeChanged,
-    required this.onNotifications,
-    required this.onCart,
-    required this.cartCount,
-    required this.unread,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 2),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(2.5),
-              decoration: BoxDecoration(
-                color: dark ? espressoSoft : Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                    color: brandGold.withValues(alpha: .85), width: 1.3),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: dark ? .25 : .06),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(13),
-                child: Image.asset(
-                  'assets/icon/app_icon.png',
-                  width: 44,
-                  height: 44,
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
-            const SizedBox(width: 9),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'ابو سته',
-                  style: TextStyle(
-                    fontSize: 22,
-                    height: 1.1,
-                    fontWeight: FontWeight.w900,
-                    color: dark ? const Color(0xFFF6EFE7) : brandRed,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  'أسيوط . الميدوب',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: dark
-                        ? const Color(0xFFBBAFA4)
-                        : const Color(0xFF8C6F63),
-                  ),
-                ),
-              ],
-            ),
-            const Spacer(),
-            _RoundIcon(
-              icon: Icons.notifications_none_rounded,
-              badge: unread,
-              plain: true,
-              size: 38,
-              onTap: onNotifications,
-            ),
-            _RoundIcon(
-              icon: themeIcon(theme),
-              plain: true,
-              size: 38,
-              onTap: () {
-                final next = theme == ThemeMode.light
-                    ? ThemeMode.dark
-                    : theme == ThemeMode.dark
-                        ? ThemeMode.system
-                        : ThemeMode.light;
-                onThemeChanged(next);
-              },
-            ),
-            _RoundIcon(
-              icon: Icons.shopping_bag_outlined,
-              badge: cartCount,
-              plain: true,
-              size: 38,
-              onTap: onCart,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _GoldPill extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
@@ -3082,6 +2897,7 @@ class OrdersPage extends StatefulWidget {
 class _OrdersPageState extends State<OrdersPage> {
   List<OrderRecord> _serverOrders = const [];
   bool _fetching = true;
+  _OrdersFilter _filter = _OrdersFilter.all;
 
   @override
   void initState() {
@@ -3157,334 +2973,498 @@ class _OrdersPageState extends State<OrdersPage> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final orders = _mergedOrders;
+    final List<OrderRecord> filtered;
+    switch (_filter) {
+      case _OrdersFilter.all:
+        filtered = orders;
+      case _OrdersFilter.inProgress:
+        filtered = orders.where((o) => o.step < 3).toList();
+      case _OrdersFilter.delivered:
+        filtered = orders.where((o) => o.step >= 3).toList();
+    }
 
-    return Stack(
-      children: [
-        const _BlushBackdrop(),
-        if (orders.isEmpty)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: dark ? .25 : .55,
-                child: Image.asset(
-                  'assets/design/orders_farm.jpg',
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
-              ),
-            ),
+    return Container(
+      color: const Color(0xFF0B0B0B),
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: CustomPaint(painter: _OrdersWavesPainter()),
           ),
-        RefreshIndicator(
-          onRefresh: _fetchServerOrders,
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 150),
-            children: [
-              _StoreTopBar(
-                catalog: widget.catalog,
-                theme: widget.theme,
-                onThemeChanged: widget.onThemeChanged,
-                onNotifications: widget.onOpenNotifications,
-                onCart: widget.onOpenCart,
-                cartCount: widget.cartCount,
-                unread: widget.unreadAnnouncements,
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 20, 18),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.centerRight,
-                          end: Alignment.centerLeft,
-                          colors: [Color(0xFFC00A10), Color(0xFF7C0306)],
-                        ),
-                        borderRadius: BorderRadius.circular(22),
-                        boxShadow: [
-                          BoxShadow(
-                            color: brandRed.withValues(alpha: .28),
-                            blurRadius: 18,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'طلباتي والتوصيل',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  _fetching
-                                      ? 'جاري تحديث حالة الطلبات...'
-                                      : _serverOrders.isNotEmpty
-                                          ? '${orders.length} طلب · الحالة محدّثة لحظياً من المتجر'
-                                          : '${orders.length} طلب محفوظ على جهازك',
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: .85),
-                                    fontSize: 11.5,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Icon(
-                            Icons.assignment_outlined,
-                            color: Colors.white,
-                            size: 46,
-                          ),
-                          if (orders.isNotEmpty) ...[
-                            const SizedBox(width: 2),
-                            IconButton(
-                              tooltip: 'تفريغ السجل',
-                              onPressed: () => _confirmClear(context),
-                              icon: Icon(
-                                Icons.delete_outline,
-                                color: Colors.white.withValues(alpha: .85),
-                                size: 21,
-                              ),
-                            ),
-                          ],
-                        ],
+          RefreshIndicator(
+            onRefresh: _fetchServerOrders,
+            color: Colors.white,
+            backgroundColor: const Color(0xFF1D1D1D),
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 150),
+              children: [
+                _OrdersHeroHeader(
+                  unread: widget.unreadAnnouncements,
+                  onBell: widget.onOpenNotifications,
+                ),
+                _OrdersSegmentBar(
+                  selected: _filter,
+                  onChanged: (value) => setState(() => _filter = value),
+                ),
+                if (_fetching)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 10),
+                    child: Text(
+                      'جاري تحديث حالة الطلبات...',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Color(0xFFB9B3AD),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    if (orders.isEmpty)
-                      _EmptyOrders(onBrowse: widget.onBrowse)
-                    else
-                      ...orders.map(
-                        (o) => Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.all(15),
-                          decoration: BoxDecoration(
-                            color: cs.surface,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                                color: cs.outlineVariant.withValues(alpha: .7)),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black
-                                    .withValues(alpha: dark ? .2 : .04),
-                                blurRadius: 14,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    o.id,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 15,
-                                      color: cs.onSurface,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 9, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: o.step >= 3
-                                          ? successGreen.withValues(alpha: .15)
-                                          : brandGold.withValues(alpha: .18),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      o.statusLabel,
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: o.step >= 3
-                                            ? successGreen
-                                            : cs.onSurface,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Text(
-                                    '${o.total} ج.م',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 16,
-                                      color: brandRed,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '${o.date} · ميعاد المندوب: ${o.deliverySlot}',
-                                style: TextStyle(
-                                    fontSize: 11, color: cs.onSurfaceVariant),
-                              ),
-                              if (o.address.isNotEmpty) ...[
-                                const SizedBox(height: 3),
-                                Text(
-                                  'العنوان: ${o.address}',
-                                  style: TextStyle(
-                                      fontSize: 11, color: cs.onSurfaceVariant),
-                                ),
-                              ],
-                              const SizedBox(height: 10),
-                              _OrderProgressBar(step: o.step),
-                              const SizedBox(height: 10),
-                              Text(
-                                o.items
-                                    .map((i) => '${i.name} × ${i.qty}')
-                                    .join(' · '),
-                                style: TextStyle(
-                                    fontSize: 12, color: cs.onSurface),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 12),
-                              Row(
-                                children: [
-                                  if (o.step < 3)
-                                    Text(
-                                      'الحالة تُحدّث من المتجر',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: cs.onSurfaceVariant,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  const Spacer(),
-                                  OutlinedButton.icon(
-                                    onPressed: () =>
-                                        _sendOrderWhatsapp(context, o),
-                                    icon: const Icon(Icons.chat_bubble_outline,
-                                        size: 15),
-                                    label: const Text('واتساب',
-                                        style: TextStyle(fontSize: 11)),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  FilledButton.icon(
-                                    onPressed: () => widget.onReorder(o),
-                                    icon: const Icon(Icons.replay, size: 15),
-                                    label: const Text('إعادة الطلب',
-                                        style: TextStyle(fontSize: 11)),
-                                  ),
-                                ],
-                              ),
-                            ],
+                  ),
+                if (filtered.isEmpty)
+                  _OrdersEmpty(onBrowse: widget.onBrowse)
+                else ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+                    child: Row(
+                      children: [
+                        Text(
+                          '${filtered.length} طلب',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
-                      ),
-                  ],
+                        const Spacer(),
+                        IconButton(
+                          tooltip: 'تفريغ السجل',
+                          onPressed: () => _confirmClear(context),
+                          icon: const Icon(
+                            Icons.delete_outline,
+                            color: Color(0xFFB9B3AD),
+                            size: 20,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                    child: Column(
+                      children: [
+                        for (final o in filtered)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _orderCard(context, o),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _orderCard(BuildContext context, OrderRecord o) {
+    final delivered = o.step >= 3;
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A1A1A),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: .07)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .35),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                o.id,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 15,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: delivered
+                      ? successGreen.withValues(alpha: .18)
+                      : brandGold.withValues(alpha: .2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  o.statusLabel,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: delivered ? successGreen : brandGold,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${o.total} ج.م',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                  color: Color(0xFFFF6B6B),
                 ),
               ),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 6),
+          Text(
+            '${o.date} · ميعاد المندوب: ${o.deliverySlot}',
+            style: const TextStyle(
+                fontSize: 11, color: Color(0xFFB9B3AD)),
+          ),
+          if (o.address.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text(
+              'العنوان: ${o.address}',
+              style: const TextStyle(
+                  fontSize: 11, color: Color(0xFFB9B3AD)),
+            ),
+          ],
+          const SizedBox(height: 10),
+          _OrderProgressBar(step: o.step),
+          const SizedBox(height: 10),
+          Text(
+            o.items.map((i) => '${i.name} × ${i.qty}').join(' · '),
+            style: const TextStyle(fontSize: 12, color: Color(0xFFF0EAE2)),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              if (o.step < 3)
+                const Text(
+                  'الحالة تُحدّث من المتجر',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFFB9B3AD),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              const Spacer(),
+              OutlinedButton.icon(
+                onPressed: () => _sendOrderWhatsapp(context, o),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: BorderSide(color: Colors.white.withValues(alpha: .25)),
+                ),
+                icon: const Icon(Icons.chat_bubble_outline, size: 15),
+                label: const Text('واتساب', style: TextStyle(fontSize: 11)),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.icon(
+                onPressed: () => widget.onReorder(o),
+                style: FilledButton.styleFrom(backgroundColor: brandRed),
+                icon: const Icon(Icons.replay, size: 15),
+                label: const Text('إعادة الطلب',
+                    style: TextStyle(fontSize: 11)),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _EmptyOrders extends StatelessWidget {
-  final VoidCallback onBrowse;
+enum _OrdersFilter { all, inProgress, delivered }
 
-  const _EmptyOrders({required this.onBrowse});
+class _OrdersHeroHeader extends StatelessWidget {
+  final int unread;
+  final VoidCallback onBell;
+
+  const _OrdersHeroHeader({required this.unread, required this.onBell});
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Column(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: Image.asset(
-              'assets/design/empty_orders.jpg',
-              width: 240,
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) =>
-                  const Icon(Icons.egg_alt_outlined, size: 120),
-            ),
-          ),
-          Transform.translate(
-            offset: const Offset(0, -6),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-              decoration: BoxDecoration(
-                color: cs.brightness == Brightness.dark
-                    ? espressoSoft
-                    : const Color(0xFFFBE3E2),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: brandRed.withValues(alpha: .08),
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+      child: SizedBox(
+        height: 214,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 26),
+                child: Image.asset(
+                  'assets/design/brand_rooster.png',
+                  width: 132,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                 ),
               ),
-              child: Column(
-                children: [
-                  Text(
-                    'لا توجد طلبات بعد',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w900,
-                      color: cs.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'بعد تأكيد أي طلب سيظهر هنا لتتبع الطلبات وتفاصيلها.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.5,
-                      color: cs.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+            ),
+            Align(
+              alignment: Alignment.center,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Image.asset(
+                  'assets/design/brand_logo.png',
+                  width: 208,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
               ),
             ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 22),
+                child: Container(
+                  width: 92,
+                  height: 92,
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFFF6EFE4),
+                    border: Border.all(color: brandRed, width: 2.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: brandRed.withValues(alpha: .35),
+                        blurRadius: 20,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Image.asset(
+                    'assets/icon/app_icon.png',
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.topLeft,
+              child: _OrdersBellButton(unread: unread, onTap: onBell),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OrdersBellButton extends StatelessWidget {
+  final int unread;
+  final VoidCallback onTap;
+
+  const _OrdersBellButton({required this.unread, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      customBorder: const CircleBorder(),
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.black.withValues(alpha: .35),
+          border: Border.all(color: Colors.white.withValues(alpha: .55)),
+        ),
+        child: Stack(
+          children: [
+            const Center(
+              child: Icon(
+                Icons.notifications_none_rounded,
+                color: Colors.white,
+                size: 24,
+              ),
+            ),
+            if (unread > 0)
+              Positioned(
+                top: 7,
+                right: 7,
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: brandRed,
+                  ),
+                  constraints:
+                      const BoxConstraints(minWidth: 16, minHeight: 16),
+                  child: Text(
+                    unread > 9 ? '+9' : '$unread',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OrdersSegmentBar extends StatelessWidget {
+  final _OrdersFilter selected;
+  final ValueChanged<_OrdersFilter> onChanged;
+
+  const _OrdersSegmentBar({required this.selected, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+      child: Container(
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: const Color(0xFF181818),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Colors.white.withValues(alpha: .07)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: .4),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            _segment(_OrdersFilter.all, Icons.inventory_2_rounded, 'طلبات'),
+            _segment(_OrdersFilter.inProgress, Icons.schedule_rounded,
+                'قيد التنفيذ'),
+            _segment(
+                _OrdersFilter.delivered, Icons.check_circle_rounded, 'تم التوصيل'),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _segment(
+      _OrdersFilter value, IconData icon, String label) {
+    final active = selected == value;
+    return Expanded(
+      child: Material(
+        color: active ? brandRed : Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => onChanged(value),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 18,
+                  color: active ? Colors.white : Colors.white70,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color:
+                          active ? Colors.white : Colors.white.withValues(alpha: .8),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OrdersEmpty extends StatelessWidget {
+  final VoidCallback onBrowse;
+
+  const _OrdersEmpty({required this.onBrowse});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 250,
+            width: 270,
+            child: CustomPaint(painter: _OrdersEmptyBagPainter()),
           ),
           const SizedBox(height: 14),
+          const Text(
+            'لا توجد طلبات بعد',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 21,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'ابدأ بالتسوق الآن واستمتع بأفضل العروض',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Color(0xFFB9B3AD),
+              fontSize: 13.5,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 22),
           SizedBox(
-            width: 220,
+            width: 230,
             child: Material(
               color: brandRed,
               borderRadius: BorderRadius.circular(99),
+              elevation: 6,
+              shadowColor: brandRed.withValues(alpha: .4),
               child: InkWell(
                 borderRadius: BorderRadius.circular(99),
                 onTap: onBrowse,
                 child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 13),
+                  padding: EdgeInsets.symmetric(vertical: 14),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.shopping_cart_outlined,
+                      Icon(Icons.shopping_cart_rounded,
                           color: Colors.white, size: 20),
-                      SizedBox(width: 7),
+                      SizedBox(width: 8),
                       Text(
                         'تسوق الآن',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 15,
+                          fontSize: 16,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -3499,6 +3479,229 @@ class _EmptyOrders extends StatelessWidget {
       ),
     );
   }
+}
+
+class _OrdersWavesPainter extends CustomPainter {
+  const _OrdersWavesPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    const redLight = Color(0xFFE4131B);
+    const redDark = Color(0xFF6E0206);
+
+    // Top-right flowing ribbon.
+    final topRight = Path()
+      ..moveTo(w * .46, 0)
+      ..quadraticBezierTo(w * .74, h * .015, w, h * .11)
+      ..lineTo(w, h * .035)
+      ..quadraticBezierTo(w * .72, h * .004, w * .52, 0)
+      ..close();
+    final topRightFill = Path()
+      ..moveTo(w * .40, 0)
+      ..quadraticBezierTo(w * .76, h * .03, w, h * .16)
+      ..lineTo(w, 0)
+      ..close();
+    canvas.drawPath(
+      topRightFill,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [redDark, redLight],
+        ).createShader(Rect.fromLTWH(w * .4, 0, w * .6, h * .2)),
+    );
+    canvas.drawPath(topRight, Paint()..color = redLight);
+
+    // Bottom sweeping wave.
+    final bottom = Path()
+      ..moveTo(0, h * .93)
+      ..cubicTo(w * .3, h * .87, w * .55, h * .99, w, h * .9)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      bottom,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [redDark, redLight],
+        ).createShader(Rect.fromLTWH(0, h * .85, w, h * .15)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _OrdersEmptyBagPainter extends CustomPainter {
+  const _OrdersEmptyBagPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final center = Offset(w * .46, h * .56);
+
+    // Podium.
+    canvas.drawOval(
+      Rect.fromCenter(
+          center: Offset(w * .48, h * .84),
+          width: w * .74,
+          height: h * .11),
+      Paint()..color = const Color(0xFF232323),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+          center: Offset(w * .48, h * .82),
+          width: w * .6,
+          height: h * .08),
+      Paint()..color = const Color(0xFF2C2C2C),
+    );
+
+    // Dark leaves behind the bag.
+    final leaf = Paint()..color = const Color(0xFF151F16);
+    for (final spec in [
+      [Offset(w * .12, h * .62), -0.7, 1.25],
+      [Offset(w * .88, h * .52), 0.8, 1.1],
+      [Offset(w * .82, h * .70), 0.5, 0.8],
+      [Offset(w * .18, h * .74), -0.4, 0.7],
+    ]) {
+      final at = spec[0] as Offset;
+      canvas.save();
+      canvas.translate(at.dx, at.dy);
+      canvas.rotate(spec[1] as double);
+      final len = w * .22 * (spec[2] as double);
+      final path = Path()
+        ..moveTo(0, 0)
+        ..quadraticBezierTo(len * .5, -len * .22, len, 0)
+        ..quadraticBezierTo(len * .5, len * .22, 0, 0)
+        ..close();
+      canvas.drawPath(path, leaf);
+      canvas.restore();
+    }
+
+    // Red accents top-left.
+    final accent = Paint()
+      ..color = brandRed
+      ..strokeWidth = w * .028
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(w * .2, h * .2), Offset(w * .26, h * .26), accent);
+    canvas.drawLine(
+        Offset(w * .27, h * .15), Offset(w * .31, h * .22), accent);
+
+    // Bag body (slightly rotated).
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(-0.06);
+    final bagW = w * .40;
+    final bagH = h * .46;
+    final rect = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: bagW, height: bagH),
+      Radius.circular(bagW * .12),
+    );
+    canvas.drawRRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFF7F2E9), Color(0xFFE5DDCE)],
+        ).createShader(Rect.fromCenter(
+            center: Offset.zero, width: bagW, height: bagH)),
+    );
+    // Red side panel.
+    canvas.save();
+    canvas.clipRRect(rect);
+    canvas.drawRect(
+      Rect.fromLTWH(bagW * .58, -bagH, bagW * .42, bagH * 2),
+      Paint()..color = brandRed,
+    );
+    canvas.restore();
+    // Bag outline.
+    canvas.drawRRect(
+      rect,
+      Paint()
+        ..color = Colors.black.withValues(alpha: .12)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    // Handles.
+    final handle = Paint()
+      ..color = const Color(0xFFC00A10)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * .024
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      Rect.fromCenter(
+          center: Offset(-bagW * .18, -bagH * .5),
+          width: bagW * .36,
+          height: bagH * .5),
+      3.14159,
+      3.14159,
+      false,
+      handle,
+    );
+    canvas.drawArc(
+      Rect.fromCenter(
+          center: Offset(bagW * .18, -bagH * .5),
+          width: bagW * .36,
+          height: bagH * .5),
+      3.14159,
+      3.14159,
+      false,
+      handle,
+    );
+    // Crown mark on the bag.
+    final mark = Paint()..color = const Color(0xFF232323);
+    final crownY = -bagH * .16;
+    final crownPath = Path()
+      ..moveTo(-bagW * .14, crownY + bagH * .07)
+      ..lineTo(-bagW * .14, crownY)
+      ..lineTo(-bagW * .07, crownY + bagH * .035)
+      ..lineTo(0, crownY - bagH * .01)
+      ..lineTo(bagW * .07, crownY + bagH * .035)
+      ..lineTo(bagW * .14, crownY)
+      ..lineTo(bagW * .14, crownY + bagH * .07)
+      ..close();
+    canvas.drawPath(crownPath, mark);
+    // Crossed knives below the crown.
+    final knife = Paint()
+      ..color = const Color(0xFF232323)
+      ..strokeWidth = w * .022
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(-bagW * .12, crownY + bagH * .12),
+        Offset(bagW * .12, crownY + bagH * .3), knife);
+    canvas.drawLine(Offset(bagW * .12, crownY + bagH * .12),
+        Offset(-bagW * .12, crownY + bagH * .3), knife);
+    canvas.restore();
+
+    // Red search badge.
+    final badgeCenter = Offset(w * .68, h * .70);
+    canvas.drawCircle(badgeCenter, w * .13,
+        Paint()..color = brandRed.withValues(alpha: .25));
+    canvas.drawCircle(badgeCenter, w * .115, Paint()..color = brandRed);
+    final lens = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * .022;
+    canvas.drawCircle(
+        badgeCenter.translate(-w * .012, -w * .012), w * .045, lens);
+    canvas.drawLine(
+      badgeCenter.translate(w * .02, w * .02),
+      badgeCenter.translate(w * .055, w * .055),
+      Paint()
+        ..color = Colors.white
+        ..strokeWidth = w * .024
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _OrderProgressBar extends StatelessWidget {
