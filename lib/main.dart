@@ -1364,6 +1364,7 @@ class _ShopHomeState extends State<ShopHome> {
                 onAddOffer: addOfferToCart,
                 onRefresh: widget.onSyncCatalog,
                 onBrowse: _openMenu,
+                onBack: () => setState(() => _index = 0),
                 theme: widget.theme,
                 onThemeChanged: widget.onThemeChanged,
                 onOpenCart: _openCart,

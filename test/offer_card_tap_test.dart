@@ -28,6 +28,7 @@ void main() {
         onAddOffer: (o) => offersCalled.add(o),
         onRefresh: () async {},
         onBrowse: () {},
+        onBack: () {},
         theme: ThemeMode.light,
         onThemeChanged: (_) {},
         onOpenCart: () {},
@@ -72,6 +73,7 @@ void main() {
         onAddOffer: (o) => offersCalled.add(o),
         onRefresh: () async {},
         onBrowse: () {},
+        onBack: () {},
         theme: ThemeMode.light,
         onThemeChanged: (_) {},
         onOpenCart: () {},
@@ -82,9 +84,9 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('أضف للسلة').first);
+    await tester.ensureVisible(find.text('اطلب الآن').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('أضف للسلة').first);
+    await tester.tap(find.text('اطلب الآن').first);
     await tester.pumpAndSettle();
 
     expect(offersCalled, hasLength(1));
