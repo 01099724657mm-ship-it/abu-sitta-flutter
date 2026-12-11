@@ -87,8 +87,7 @@ Widget goldBanner(
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
           decoration: BoxDecoration(
-            color:
-                dark ? const Color(0xFF170C0C) : const Color(0xFFFFF6E3),
+            color: dark ? const Color(0xFF170C0C) : const Color(0xFFFFF6E3),
             borderRadius: BorderRadius.circular(30),
             border: Border.all(color: gold, width: 1.6),
           ),
@@ -680,8 +679,8 @@ class _ProductSheetState extends State<ProductSheet> {
                     child: Text(
                       'المتاح في السلة ${_formatWeight(widget.remainingOrderWeightKg)} كجم · الحد الأقصى للطلب ${_formatWeight(maxOrderWeightKg)} كجم',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 11, color: cs.onSurfaceVariant),
+                      style:
+                          TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                     ),
                   ),
                 ],
@@ -696,7 +695,8 @@ class _ProductSheetState extends State<ProductSheet> {
                 ),
               ),
             const SizedBox(height: 18),
-            _sectionTitle(context, 'التقطيع والتجهيز', Icons.restaurant_rounded),
+            _sectionTitle(
+                context, 'التقطيع والتجهيز', Icons.restaurant_rounded),
             const SizedBox(height: 11),
             LayoutBuilder(
               builder: (context, constraints) {
@@ -748,8 +748,8 @@ class _ProductSheetState extends State<ProductSheet> {
                   fontWeight: FontWeight.w600),
               decoration: InputDecoration(
                 hintText: 'أضف ملاحظة (اختياري)...',
-                hintStyle: TextStyle(
-                    color: cs.onSurfaceVariant, fontSize: 12.5),
+                hintStyle:
+                    TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5),
                 filled: true,
                 fillColor: fieldBg,
                 contentPadding:
@@ -803,8 +803,7 @@ class _ProductSheetState extends State<ProductSheet> {
                       color: dark ? const Color(0xFF1C1011) : creamCard,
                       borderRadius: BorderRadius.circular(30),
                       border: Border.all(
-                          color: brandRed.withValues(alpha: .85),
-                          width: 1.4),
+                          color: brandRed.withValues(alpha: .85), width: 1.4),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -937,9 +936,7 @@ class _ProductSheetState extends State<ProductSheet> {
           child: Text(
             title,
             style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w900,
-                color: cs.onSurface),
+                fontSize: 17, fontWeight: FontWeight.w900, color: cs.onSurface),
           ),
         ),
         Icon(icon, color: brandRed, size: 22),
@@ -987,8 +984,7 @@ class _ProductSheetState extends State<ProductSheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (selected) ...[
-                const Icon(Icons.check_rounded,
-                    color: Colors.white, size: 17),
+                const Icon(Icons.check_rounded, color: Colors.white, size: 17),
                 const SizedBox(width: 5),
               ],
               Text(
@@ -1211,7 +1207,8 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: Text('إلغاء', style: TextStyle(color: cs.onSurfaceVariant)),
+              child:
+                  Text('إلغاء', style: TextStyle(color: cs.onSurfaceVariant)),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext),
@@ -1324,9 +1321,8 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
       customerName: _name.text.trim(),
       customerPhone: _phone.text.trim(),
       address: _address.text.trim(),
-      selectedSlot: _isCustom && _customSlot.text.trim().isEmpty
-          ? 'أقرب وقت'
-          : _slot,
+      selectedSlot:
+          _isCustom && _customSlot.text.trim().isEmpty ? 'أقرب وقت' : _slot,
     );
     Navigator.pop(context);
   }
@@ -1351,24 +1347,20 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(30),
               border: Border.all(
-                color: dark
-                    ? const Color(0xFFE21B23)
-                    : const Color(0xFFF1C7C7),
+                color: dark ? const Color(0xFFE21B23) : const Color(0xFFF1C7C7),
                 width: 1.4,
               ),
               boxShadow: dark
                   ? [
                       BoxShadow(
-                        color:
-                            const Color(0xFFE21B23).withValues(alpha: .3),
+                        color: const Color(0xFFE21B23).withValues(alpha: .3),
                         blurRadius: 18,
                         offset: const Offset(0, 4),
                       ),
                     ]
                   : null,
             ),
-            padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             child: Row(
               children: [
                 Container(
@@ -1376,9 +1368,8 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
                   height: 44,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: dark
-                        ? Colors.white
-                        : cs.primary.withValues(alpha: .08),
+                    color:
+                        dark ? Colors.white : cs.primary.withValues(alpha: .08),
                   ),
                   child: Icon(
                     icon,
@@ -1447,7 +1438,9 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final slotLabel = _isCustom
-        ? (_customSlot.text.trim().isEmpty ? 'أقرب وقت' : _customSlot.text.trim())
+        ? (_customSlot.text.trim().isEmpty
+            ? 'أقرب وقت'
+            : _customSlot.text.trim())
         : _slot;
     final gold = dark ? const Color(0xFFE5B54B) : const Color(0xFFC99A34);
 
@@ -1571,8 +1564,8 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
                 Icon(Icons.star_rounded, color: gold, size: 22),
                 const SizedBox(width: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 20, vertical: 9),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
                   decoration: BoxDecoration(
                     color: dark
                         ? const Color(0xFF170C0C)
@@ -1814,8 +1807,7 @@ class _CartSheetState extends State<CartSheet> {
       prefixIcon: icon == null ? null : Icon(icon),
       filled: true,
       fillColor: dark ? const Color(0xFF160C0C) : creamCard,
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(28),
         borderSide: BorderSide.none,
@@ -1823,9 +1815,7 @@ class _CartSheetState extends State<CartSheet> {
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(28),
         borderSide: BorderSide(
-          color: dark
-              ? const Color(0xFFE21B23)
-              : const Color(0xFFF1C7C7),
+          color: dark ? const Color(0xFFE21B23) : const Color(0xFFF1C7C7),
           width: 1.3,
         ),
       ),
@@ -1981,8 +1971,13 @@ class _CartSheetState extends State<CartSheet> {
       note: _note.text.trim(),
     );
     if (serverOrderId != null && serverOrderId.isNotEmpty) {
-      order =
-          order.copyWith(id: '#${serverOrderId.substring(0, 8).toUpperCase()}');
+      // Server order ids may be shorter than 8 chars (e.g. numeric ids);
+      // substring(0, 8) would throw and silently kill the whole confirm
+      // flow right after the order was placed on the server.
+      final shortId = serverOrderId.length > 8
+          ? serverOrderId.substring(0, 8)
+          : serverOrderId;
+      order = order.copyWith(id: '#${shortId.toUpperCase()}');
     }
     final navContext = Navigator.of(context).context;
     widget.onClear();
@@ -2014,359 +2009,373 @@ class _CartSheetState extends State<CartSheet> {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(18, 10, 18, 20 + bottom),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 42,
-                height: 4,
-                decoration: BoxDecoration(
-                    color: cs.outlineVariant,
-                    borderRadius: BorderRadius.circular(4)),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Text('سلة الطلب والتوصيل',
-                    style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w900,
-                        color: cs.onSurface)),
-                const Spacer(),
-                if (widget.lines.isNotEmpty)
-                  TextButton(
-                      onPressed: widget.onClear, child: const Text('تفريغ')),
-                IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context)),
-              ],
-            ),
-            if (widget.lines.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  children: [
-                    Icon(Icons.shopping_bag_outlined,
-                        size: 46, color: cs.outlineVariant),
-                    const SizedBox(height: 10),
-                    Text('السلة فارغة حالياً',
-                        style: TextStyle(color: cs.onSurfaceVariant)),
-                  ],
-                ),
-              )
-            else ...[
-              if (freeAbove > 0) ...[
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                  decoration: BoxDecoration(
-                    color: remainingForFree == 0
-                        ? successGreen.withValues(alpha: .14)
-                        : (dark
-                            ? const Color(0xFF170C0C)
-                            : const Color(0xFFFFF6E3)),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: remainingForFree == 0
-                          ? successGreen.withValues(alpha: .8)
-                          : gold.withValues(alpha: .9),
-                      width: 1.3,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The confirm button lives BELOW the scroll area (pinned
+          // footer): when the content is taller than the screen, the
+          // scrolled column pushed the button under the viewport clip
+          // where taps missed it entirely (seen on real devices).
+          // Keeping it outside the scroll view keeps it tappable.
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                          color: cs.outlineVariant,
+                          borderRadius: BorderRadius.circular(4)),
                     ),
                   ),
-                  child: Row(
+                  const SizedBox(height: 12),
+                  Row(
                     children: [
-                      Icon(
-                        remainingForFree == 0
-                            ? Icons.check_circle_outline
-                            : Icons.local_shipping_outlined,
-                        size: 18,
-                        color: remainingForFree == 0 ? successGreen : gold,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          remainingForFree == 0
-                              ? 'حصلت على توصيل مجاني داخل أسيوط!'
-                              : 'أضف منتجات بـ $remainingForFree ج.م للحصول على توصيل مجاني',
+                      Text('سلة الطلب والتوصيل',
                           style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            color: remainingForFree == 0
-                                ? successGreen
-                                : cs.onSurface,
-                          ),
-                        ),
-                      ),
+                              fontSize: 19,
+                              fontWeight: FontWeight.w900,
+                              color: cs.onSurface)),
+                      const Spacer(),
+                      if (widget.lines.isNotEmpty)
+                        TextButton(
+                            onPressed: widget.onClear,
+                            child: const Text('تفريغ')),
+                      IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.pop(context)),
                     ],
                   ),
-                ),
-                const SizedBox(height: 10),
-              ],
-              ...widget.lines.map((l) => Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color:
-                          dark ? const Color(0xFF1B0F0F) : creamCard,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: dark
-                            ? const Color(0xFFE21B23).withValues(alpha: .75)
-                            : const Color(0xFFF1C7C7),
-                        width: 1.3,
+                  if (widget.lines.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Column(
+                        children: [
+                          Icon(Icons.shopping_bag_outlined,
+                              size: 46, color: cs.outlineVariant),
+                          const SizedBox(height: 10),
+                          Text('السلة فارغة حالياً',
+                              style: TextStyle(color: cs.onSurfaceVariant)),
+                        ],
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        ProductImage(
-                          image: l.product.image,
-                          width: 48,
-                          height: 48,
-                          borderRadius: BorderRadius.circular(10),
+                    )
+                  else ...[
+                    if (freeAbove > 0) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: remainingForFree == 0
+                              ? successGreen.withValues(alpha: .14)
+                              : (dark
+                                  ? const Color(0xFF170C0C)
+                                  : const Color(0xFFFFF6E3)),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: remainingForFree == 0
+                                ? successGreen.withValues(alpha: .8)
+                                : gold.withValues(alpha: .9),
+                            width: 1.3,
+                          ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(l.product.name,
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 13,
-                                      color: cs.onSurface)),
-                              Text(
-                                l.option.isEmpty
-                                    ? '${l.unitPrice} ج.م · ${l.product.unit}'
-                                    : '${l.unitPrice} ج.م · ${l.option}',
+                        child: Row(
+                          children: [
+                            Icon(
+                              remainingForFree == 0
+                                  ? Icons.check_circle_outline
+                                  : Icons.local_shipping_outlined,
+                              size: 18,
+                              color:
+                                  remainingForFree == 0 ? successGreen : gold,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                remainingForFree == 0
+                                    ? 'حصلت على توصيل مجاني داخل أسيوط!'
+                                    : 'أضف منتجات بـ $remainingForFree ج.م للحصول على توصيل مجاني',
                                 style: TextStyle(
-                                    fontSize: 10.5, color: cs.onSurfaceVariant),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: remainingForFree == 0
+                                      ? successGreen
+                                      : cs.onSurface,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    ...widget.lines.map((l) => Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: dark ? const Color(0xFF1B0F0F) : creamCard,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: dark
+                                  ? const Color(0xFFE21B23)
+                                      .withValues(alpha: .75)
+                                  : const Color(0xFFF1C7C7),
+                              width: 1.3,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              ProductImage(
+                                image: l.product.image,
+                                width: 48,
+                                height: 48,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(l.product.name,
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 13,
+                                            color: cs.onSurface)),
+                                    Text(
+                                      l.option.isEmpty
+                                          ? '${l.unitPrice} ج.م · ${l.product.unit}'
+                                          : '${l.unitPrice} ج.م · ${l.option}',
+                                      style: TextStyle(
+                                          fontSize: 10.5,
+                                          color: cs.onSurfaceVariant),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              QtyPill(
+                                qty: l.qty,
+                                onMinus: () => widget.onQty(l, -1),
+                                onPlus: () => widget.onQty(l, 1),
+                                compact: true,
                               ),
                             ],
                           ),
+                        )),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _couponCtrl,
+                            decoration: _cartField(
+                              'كود الخصم (مثل ABO10)',
+                              icon: Icons.confirmation_number_outlined,
+                              dark: dark,
+                            ),
+                          ),
                         ),
-                        QtyPill(
-                          qty: l.qty,
-                          onMinus: () => widget.onQty(l, -1),
-                          onPlus: () => widget.onQty(l, 1),
-                          compact: true,
+                        const SizedBox(width: 8),
+                        FilledButton(
+                            onPressed: _applyCoupon,
+                            child: const Text('تطبيق')),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Icon(Icons.star_rounded, color: gold, size: 17),
+                        const SizedBox(width: 5),
+                        Text('بيانات التوصيل',
+                            style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w900,
+                                color: cs.onSurface)),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _name,
+                            decoration: _cartField('الاسم',
+                                icon: Icons.person_outline, dark: dark),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: _phone,
+                            keyboardType: TextInputType.phone,
+                            textDirection: TextDirection.ltr,
+                            decoration: _cartField('رقم الموبايل',
+                                icon: Icons.phone_outlined, dark: dark),
+                          ),
                         ),
                       ],
                     ),
-                  )),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _couponCtrl,
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _address,
                       decoration: _cartField(
-                        'كود الخصم (مثل ABO10)',
-                        icon: Icons.confirmation_number_outlined,
+                        'العنوان بالتفصيل في أسيوط (مثال: الميدوب، شارع ...)',
+                        icon: Icons.place_outlined,
                         dark: dark,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                      onPressed: _applyCoupon, child: const Text('تطبيق')),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Icon(Icons.star_rounded, color: gold, size: 17),
-                  const SizedBox(width: 5),
-                  Text('بيانات التوصيل',
-                      style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          color: cs.onSurface)),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _name,
-                      decoration:
-                          _cartField('الاسم', icon: Icons.person_outline, dark: dark),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _phone,
-                      keyboardType: TextInputType.phone,
-                      textDirection: TextDirection.ltr,
-                      decoration: _cartField('رقم الموبايل',
-                          icon: Icons.phone_outlined, dark: dark),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _address,
-                decoration: _cartField(
-                  'العنوان بالتفصيل في أسيوط (مثال: الميدوب، شارع ...)',
-                  icon: Icons.place_outlined,
-                  dark: dark,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _note,
-                decoration: _cartField(
-                  'ملاحظة للتقطيع أو التوصيل (اختياري)',
-                  icon: Icons.edit_note_outlined,
-                  dark: dark,
-                ),
-              ),
-              const SizedBox(height: 16),
-              goldBanner(context, text: 'مميزات أبو ستّه', gold: gold, dark: dark),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: featureChip(context,
-                        icon: Icons.bolt_rounded,
-                        title: 'توصيل سريع',
-                        subtitle: '',
-                        gold: gold,
-                        dark: dark),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: featureChip(context,
-                        icon: Icons.headset_mic_rounded,
-                        title: 'دعم فني',
-                        subtitle: 'على مدار الساعة',
-                        gold: gold,
-                        dark: dark),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: featureChip(context,
-                        icon: Icons.verified_user_rounded,
-                        title: 'آمن',
-                        subtitle: 'وموثوقية',
-                        gold: gold,
-                        dark: dark),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: featureChip(context,
-                        icon: Icons.card_giftcard_rounded,
-                        title: 'عروض حصرية',
-                        subtitle: 'ومفاجآت مميزة',
-                        gold: gold,
-                        dark: dark),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: dark ? const Color(0xFF1B0F0F) : creamCard,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: dark
-                        ? const Color(0xFFE21B23).withValues(alpha: .75)
-                        : const Color(0xFFF1C7C7),
-                    width: 1.3,
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    _PriceRow(
-                        label: 'المجموع الفرعي',
-                        value: '${widget.subtotal} ج.م'),
-                    const SizedBox(height: 6),
-                    _PriceRow(
-                      label: 'رسوم التوصيل',
-                      value: _deliveryFee == 0 ? 'مجاني' : '$_deliveryFee ج.م',
-                      highlight: _deliveryFee == 0,
-                    ),
-                    if (_discount > 0) ...[
-                      const SizedBox(height: 6),
-                      _PriceRow(
-                        label: 'خصم (${_appliedCoupon!.code})',
-                        value: '-$_discount ج.م',
-                        highlight: true,
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _note,
+                      decoration: _cartField(
+                        'ملاحظة للتقطيع أو التوصيل (اختياري)',
+                        icon: Icons.edit_note_outlined,
+                        dark: dark,
                       ),
-                    ],
-                    const Divider(height: 18),
+                    ),
+                    const SizedBox(height: 16),
+                    goldBanner(context,
+                        text: 'مميزات أبو ستّه', gold: gold, dark: dark),
+                    const SizedBox(height: 10),
                     Row(
                       children: [
-                        const Text('الإجمالي النهائي',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w900, fontSize: 15)),
-                        const Spacer(),
-                        Text('$_finalTotal ج.م',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 20,
-                                color: cs.primary)),
+                        Expanded(
+                          child: featureChip(context,
+                              icon: Icons.bolt_rounded,
+                              title: 'توصيل سريع',
+                              subtitle: '',
+                              gold: gold,
+                              dark: dark),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: featureChip(context,
+                              icon: Icons.headset_mic_rounded,
+                              title: 'دعم فني',
+                              subtitle: 'على مدار الساعة',
+                              gold: gold,
+                              dark: dark),
+                        ),
                       ],
                     ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: featureChip(context,
+                              icon: Icons.verified_user_rounded,
+                              title: 'آمن',
+                              subtitle: 'وموثوقية',
+                              gold: gold,
+                              dark: dark),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: featureChip(context,
+                              icon: Icons.card_giftcard_rounded,
+                              title: 'عروض حصرية',
+                              subtitle: 'ومفاجآت مميزة',
+                              gold: gold,
+                              dark: dark),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: dark ? const Color(0xFF1B0F0F) : creamCard,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: dark
+                              ? const Color(0xFFE21B23).withValues(alpha: .75)
+                              : const Color(0xFFF1C7C7),
+                          width: 1.3,
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          _PriceRow(
+                              label: 'المجموع الفرعي',
+                              value: '${widget.subtotal} ج.م'),
+                          const SizedBox(height: 6),
+                          _PriceRow(
+                            label: 'رسوم التوصيل',
+                            value: _deliveryFee == 0
+                                ? 'مجاني'
+                                : '$_deliveryFee ج.م',
+                            highlight: _deliveryFee == 0,
+                          ),
+                          if (_discount > 0) ...[
+                            const SizedBox(height: 6),
+                            _PriceRow(
+                              label: 'خصم (${_appliedCoupon!.code})',
+                              value: '-$_discount ج.م',
+                              highlight: true,
+                            ),
+                          ],
+                          const Divider(height: 18),
+                          Row(
+                            children: [
+                              const Text('الإجمالي النهائي',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15)),
+                              const Spacer(),
+                              Text('$_finalTotal ج.م',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 20,
+                                      color: cs.primary)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
-                ),
+                ],
               ),
-              const SizedBox(height: 14),
-              SizedBox(
-                height: 56,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
+            ),
+          ),
+          if (widget.lines.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(99),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFE21B23).withValues(alpha: .45),
+                    blurRadius: 22,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: FilledButton.icon(
+                onPressed: _confirmInApp,
+                icon:
+                    const Icon(Icons.check_circle_outline, color: Colors.white),
+                label: Text(
+                  'تأكيد الطلب داخل التطبيق · $_finalTotal ج.م',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 14,
+                  ),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFE4141C),
+                  minimumSize: const Size.fromHeight(56),
+                  shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(99),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFFE4141C), Color(0xFFB8080E)],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color:
-                            const Color(0xFFE21B23).withValues(alpha: .45),
-                        blurRadius: 22,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                    ),
-                    onPressed: _confirmInApp,
-                    icon: const Icon(Icons.check_circle_outline,
-                        color: Colors.white),
-                    label: Text(
-                      'تأكيد الطلب داخل التطبيق · $_finalTotal ج.م',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 14,
-                      ),
-                    ),
                   ),
                 ),
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
