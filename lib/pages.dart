@@ -6462,43 +6462,44 @@ class _OffersDealCard extends StatelessWidget {
                   ),
                 ],
               ),
-              Positioned(
-                left: 1,
-                top: 6,
-                child: Transform.rotate(
-                  angle: -.1,
-                  child: CustomPaint(
-                    painter: _OffersBrushPainter(),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 5),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text(
-                            'خصم',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              height: 1.05,
-                              fontWeight: FontWeight.w900,
+              if (percent > 0)
+                Positioned(
+                  left: 1,
+                  top: 6,
+                  child: Transform.rotate(
+                    angle: -.1,
+                    child: CustomPaint(
+                      painter: _OffersBrushPainter(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 5),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'خصم',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                height: 1.05,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
-                          ),
-                          Text(
-                            '$percent%',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              height: 1.05,
-                              fontWeight: FontWeight.w900,
+                            Text(
+                              '$percent%',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                height: 1.05,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
