@@ -1,0 +1,56 @@
+name: Build Admin APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout admin app
+        uses: actions/checkout@v4
+        with:
+          repository: 01099724657mm-ship-it/abu-sitta-admin
+          ref: main
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.1"
+          cache: true
+
+      - name: Local properties
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+          echo "flutter.sdk=$FLUTTER_ROOT" >> android/local.properties
+
+      - name: Gradle wrapper
+        working-directory: android
+        run: |
+          curl -fsSL https://services.gradle.org/distributions/gradle-9.5.0-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp/gradle
+          /tmp/gradle/gradle-9.5.0/bin/gradle wrapper --gradle-version 9.5.0 --distribution-type bin
+
+      - run: flutter pub get
+      - name: Build configured APK
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          BASIT_BRANCH_ID: ${{ secrets.BASIT_BRANCH_ID }}
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=BASIT_BRANCH_ID="$BASIT_BRANCH_ID"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: admin-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
