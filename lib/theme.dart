@@ -220,3 +220,42 @@ String themeLabel(ThemeMode m) => m == ThemeMode.light
     : m == ThemeMode.dark
         ? 'غامق'
         : 'تلقائي';
+
+/* ------------------------------------------------------------------ */
+/* Theme-aware palette for the hand-drawn page families.               */
+/* Every "royal" page reads its colors from here instead of            */
+/* hardcoding dark values, so light mode actually looks light.         */
+/* ------------------------------------------------------------------ */
+
+class AppPalette {
+  final bool dark;
+  const AppPalette(this.dark);
+
+  static AppPalette of(BuildContext context) =>
+      AppPalette(Theme.of(context).brightness == Brightness.dark);
+
+  // Backgrounds
+  Color get pageBg => dark ? const Color(0xFF0B0404) : creamBg;
+  Color get cardBg => dark ? const Color(0xFF1A1A1A) : creamCard;
+  Color get panelBg => dark ? const Color(0xFF231010) : creamCard;
+  Color get panelBgDeep => dark ? const Color(0xFF090404) : creamSoft;
+  Color get chipBg => dark ? const Color(0xFF160909) : creamCard;
+
+  // Borders & shadows
+  Color get cardBorder => dark
+      ? Colors.white.withValues(alpha: .07)
+      : const Color(0xFFEFE2D2);
+  Color get strongBorder => dark
+      ? const Color(0xFF4A3A34)
+      : const Color(0xFFE8D9C6);
+
+  // Text
+  Color get text => dark ? Colors.white : ink;
+  Color get textMuted => dark ? const Color(0xFFB9B3AD) : mutedInk;
+  Color get textSoft => dark ? const Color(0xFFF0EAE2) : ink;
+
+  // Accent glows (softer in light mode so cards don't look smudged)
+  Color get redGlow => dark ? const Color(0x66E01A1F) : const Color(0x22E01A1F);
+  Color get goldGlow =>
+      dark ? const Color(0x55E8B54A) : const Color(0x33E8B54A);
+}

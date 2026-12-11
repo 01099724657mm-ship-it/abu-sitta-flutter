@@ -6,6 +6,9 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:workmanager/workmanager.dart';
+
+import 'notifications_bg.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,6 +28,19 @@ import 'widgets.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await BasitBackend.initialize();
+  // Background worker: delivers store notifications (chat replies, order
+  // updates) as system notifications even when the app is closed.
+  await Workmanager().initialize(
+    callbackDispatcher,
+    isInDebugMode: false,
+  );
+  unawaited(Workmanager().registerPeriodicTask(
+    'abu_sitta_bg_poll',
+    'abuSittaPoll',
+    frequency: const Duration(minutes: 15),
+    constraints: Constraints(networkType: NetworkType.connected),
+    existingWorkPolicy: ExistingWorkPolicy.keep,
+  ));
   final prefs = await SharedPreferences.getInstance();
   // Release hardening: unexpected widget/async errors must not show the
   // grey error screen to store users — log them and show a friendly panel.
@@ -863,12 +879,9 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
         final dark = Theme.of(context).brightness == Brightness.dark;
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle(
-            // The app shell (home tabs) keeps the royal dark identity in both
-            // modes, so the status bar stays dark there; the menu route
-            // overrides this with its own theme-matched style.
-            statusBarColor: const Color(0xFF0B0B0B),
-            statusBarIconBrightness: Brightness.light,
-            statusBarBrightness: Brightness.dark,
+            statusBarColor: dark ? espressoBg : creamBg,
+            statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+            statusBarBrightness: dark ? Brightness.dark : Brightness.light,
             systemNavigationBarColor: dark ? espressoBg : creamBg,
             systemNavigationBarIconBrightness:
                 dark ? Brightness.light : Brightness.dark,
@@ -1396,12 +1409,11 @@ class _ShopHomeState extends State<ShopHome> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final qtyMap = _cartQtyByName;
 
     return Scaffold(
-      // Royal dark shell: all four home tabs are dark-by-design, so the
-      // area behind the floating nav and status bar stays dark in both modes.
-      backgroundColor: const Color(0xFF0B0B0B),
+      backgroundColor: dark ? espressoBg : creamBg,
       body: Stack(
         children: [
           IndexedStack(

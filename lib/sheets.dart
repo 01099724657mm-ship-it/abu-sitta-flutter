@@ -7,6 +7,44 @@ import 'widgets.dart';
 
 bool isConfirmedServerOrder(String? id) => id != null && id.trim().isNotEmpty;
 
+/// Maps raw server/RPC errors to short Arabic messages the customer can act
+/// on, instead of showing exception internals in the checkout sheet.
+String orderErrorText(Object error) {
+  final raw = error.toString();
+  String pick(String code) {
+    final i = raw.indexOf(code);
+    return i < 0 ? '' : raw.substring(i);
+  }
+
+  if (pick('authentication_required').isNotEmpty ||
+      raw.contains('AuthException') ||
+      raw.toLowerCase().contains('jwt')) {
+    return 'سجّل الدخول بحسابك أولاً ثم أعد إرسال الطلب';
+  }
+  if (pick('minimum_order_not_met').isNotEmpty) {
+    return 'الحد الأدنى لقيمة الطلب لم يتحقق بعد — أضف منتجات أخرى';
+  }
+  if (pick('insufficient_stock').isNotEmpty ||
+      pick('insufficient_unexpired_stock').isNotEmpty) {
+    return 'الكمية المطلوبة أكبر من المتاح حالياً — عدّل الكمية أو اختر منتجاً آخر';
+  }
+  if (pick('product_unavailable').isNotEmpty) {
+    return 'أحد المنتجات لم يعد متاحاً — حدّث القائمة وأعد المحاولة';
+  }
+  if (pick('coupon_invalid_or_expired').isNotEmpty ||
+      pick('coupon_minimum_not_met').isNotEmpty) {
+    return 'الكوبون غير صالح لهذا الطلب';
+  }
+  if (pick('delivery_zone_unavailable').isNotEmpty ||
+      pick('delivery_slot_unavailable').isNotEmpty) {
+    return 'إعداد التوصيل من المتجر غير مكتمل حالياً — تواصل معنا واتساب';
+  }
+  if (pick('backend_not_configured').isNotEmpty) {
+    return 'خدمة الطلبات غير مفعّلة في هذه النسخة';
+  }
+  return 'تعذر إرسال الطلب، حاول مرة أخرى';
+}
+
 Widget featureChip(
   BuildContext context, {
   required IconData icon,
@@ -1919,10 +1957,43 @@ class _CartSheetState extends State<CartSheet> {
 
     String? serverOrderId;
     if (widget.catalog.deliveryZones.isEmpty) {
-      _fail('إعداد مناطق التوصيل غير مكتمل. لم يتم إرسال الطلب');
-      return;
-    }
-    if (widget.catalog.deliveryZones.isNotEmpty) {
+      // No zones published on the server either: place_order_v2 falls back
+      // to the branch's active zone, so still try instead of blocking.
+      final items = widget.lines.map((line) {
+        final unitWeight =
+            selectedProductWeightKg(line.product.unit, line.option);
+        final quantity = line.qty * (unitWeight ?? 1);
+        return <String, dynamic>{
+          'product_id': line.product.id,
+          'quantity': quantity,
+        };
+      }).toList();
+      try {
+        serverOrderId = await widget.onPlaceServerOrder(
+          zoneId: '',
+          slotId: '',
+          address: {
+            'name': _name.text.trim(),
+            'recipientName': _name.text.trim(),
+            'phone': _phone.text.trim(),
+            'line': _address.text.trim(),
+            'address': _address.text.trim(),
+            'city': 'أسيوط',
+          },
+          items: items,
+          couponCode: _appliedCoupon?.code ?? '',
+          note: slot.isNotEmpty
+              ? '${_note.text.trim()} | ميعاد التوصيل: $slot'.trim()
+              : _note.text.trim(),
+        );
+        if (!isConfirmedServerOrder(serverOrderId)) {
+          throw StateError('server_order_not_confirmed');
+        }
+      } catch (error) {
+        _fail(orderErrorText(error));
+        return;
+      }
+    } else {
       final zone = widget.catalog.deliveryZones.first;
       DeliveryOption? selectedOption;
       selectedOption = widget.catalog.deliveryOptions.firstWhere(
@@ -1967,7 +2038,7 @@ class _CartSheetState extends State<CartSheet> {
             throw StateError('server_order_not_confirmed');
           }
         } catch (error) {
-          _fail('تعذر إرسال الطلب للخادم: $error');
+          _fail(orderErrorText(error));
           return;
         }
       } else {

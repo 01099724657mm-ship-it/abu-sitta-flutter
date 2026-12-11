@@ -307,36 +307,43 @@ class _PremBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppPalette.of(context);
     return Positioned.fill(
       child: IgnorePointer(
         child: Stack(
           fit: StackFit.expand,
-          children: const [
-            ColoredBox(color: Color(0xFF050202)),
+          children: [
+            ColoredBox(color: pal.pageBg),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
-                  center: Alignment(1.05, -1.05),
+                  center: const Alignment(1.05, -1.05),
                   radius: 1.15,
-                  colors: [Color(0xCC8E0508), Color(0x00000000)],
+                  colors: pal.dark
+                      ? const [Color(0xCC8E0508), Color(0x00000000)]
+                      : const [Color(0x2E8E0508), Color(0x00000000)],
                 ),
               ),
             ),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
-                  center: Alignment(1.1, 1.15),
+                  center: const Alignment(1.1, 1.15),
                   radius: .9,
-                  colors: [Color(0x99B8080E), Color(0x00000000)],
+                  colors: pal.dark
+                      ? const [Color(0x99B8080E), Color(0x00000000)]
+                      : const [Color(0x22B8080E), Color(0x00000000)],
                 ),
               ),
             ),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
-                  center: Alignment(-1.15, .1),
+                  center: const Alignment(-1.15, .1),
                   radius: .85,
-                  colors: [Color(0x55B8080E), Color(0x00000000)],
+                  colors: pal.dark
+                      ? const [Color(0x55B8080E), Color(0x00000000)]
+                      : const [Color(0x1AB8080E), Color(0x00000000)],
                 ),
               ),
             ),
@@ -609,7 +616,9 @@ class _PremIcon extends StatelessWidget {
         style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900),
       ),
       child: Material(
-        color: const Color(0xFF170A0A),
+        color: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF170A0A)
+            : creamCard,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -617,7 +626,13 @@ class _PremIcon extends StatelessWidget {
           child: SizedBox(
             width: 39,
             height: 39,
-            child: Icon(icon, color: Colors.white, size: 22),
+            child: Icon(
+              icon,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white
+                  : brandRed,
+              size: 22,
+            ),
           ),
         ),
       ),
@@ -675,6 +690,7 @@ class _PremSearch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppPalette.of(context);
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(30),
@@ -687,15 +703,15 @@ class _PremSearch extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF231010), Color(0xFF090404)],
+              colors: [pal.panelBg, pal.panelBgDeep],
             ),
             border: Border.all(color: const Color(0xFFE01A1F), width: 1.8),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x66E01A1F),
+                color: pal.redGlow,
                 blurRadius: 16,
                 spreadRadius: 1,
               ),
@@ -711,11 +727,12 @@ class _PremSearch extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: Colors.grey.shade300,
+                    color: pal.dark ? Colors.grey.shade300 : mutedInk,
                   ),
                 ),
               ),
-              const Icon(Icons.search_rounded, color: Colors.white, size: 27),
+              Icon(Icons.search_rounded,
+                  color: pal.dark ? Colors.white : brandRed, size: 27),
             ],
           ),
         ),
@@ -1117,10 +1134,10 @@ class _PremSectionRow extends StatelessWidget {
         Text(
           title,
           maxLines: 1,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w900,
-            color: Colors.white,
+            color: AppPalette.of(context).text,
           ),
         ),
         const SizedBox(width: 12),
@@ -1383,15 +1400,16 @@ class _RoyalBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The offers cards, pills and headline are styled for the royal dark
-    // identity, so the backdrop stays dark in light mode too.
-    return const Positioned.fill(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Positioned.fill(
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: RadialGradient(
-            center: Alignment(0, -0.35),
+            center: const Alignment(0, -0.35),
             radius: 1.45,
-            colors: [Color(0xFF1B0809), Color(0xFF080303)],
+            colors: dark
+                ? const [Color(0xFF1B0809), Color(0xFF080303)]
+                : const [Color(0xFFFFFCF7), Color(0xFFF6EADB)],
           ),
         ),
       ),
@@ -2161,8 +2179,9 @@ class _OrdersPageState extends State<OrdersPage> {
         filtered = orders.where((o) => o.step >= 3).toList();
     }
 
+    final pal = AppPalette.of(context);
     return Container(
-      color: const Color(0xFF0B0B0B),
+      color: pal.pageBg,
       child: Stack(
         children: [
           if (filtered.isNotEmpty)
@@ -2171,8 +2190,8 @@ class _OrdersPageState extends State<OrdersPage> {
             ),
           RefreshIndicator(
             onRefresh: _fetchServerOrders,
-            color: Colors.white,
-            backgroundColor: const Color(0xFF1D1D1D),
+            color: pal.dark ? Colors.white : brandRed,
+            backgroundColor: pal.dark ? const Color(0xFF1D1D1D) : creamCard,
             child: ListView(
               padding: EdgeInsets.only(
                 top: MediaQuery.of(context).padding.top,
@@ -2189,8 +2208,8 @@ class _OrdersPageState extends State<OrdersPage> {
                     children: [
                       Text(
                         'الطلبات',
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: pal.text,
                           fontSize: 20,
                           fontWeight: FontWeight.w900,
                         ),
@@ -2198,7 +2217,7 @@ class _OrdersPageState extends State<OrdersPage> {
                       const SizedBox(width: 8),
                       Icon(
                         Icons.shopping_basket_rounded,
-                        color: Colors.white,
+                        color: pal.text,
                         size: 24,
                       ),
                     ],
@@ -2209,13 +2228,13 @@ class _OrdersPageState extends State<OrdersPage> {
                   onChanged: (value) => setState(() => _filter = value),
                 ),
                 if (_fetching)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 10),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
                     child: Text(
                       'جاري تحديث حالة الطلبات...',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Color(0xFFB9B3AD),
+                        color: pal.textMuted,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -2240,9 +2259,9 @@ class _OrdersPageState extends State<OrdersPage> {
                         IconButton(
                           tooltip: 'تفريغ السجل',
                           onPressed: () => _confirmClear(context),
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.delete_outline,
-                            color: Color(0xFFB9B3AD),
+                            color: pal.textMuted,
                             size: 20,
                           ),
                         ),
@@ -2272,12 +2291,13 @@ class _OrdersPageState extends State<OrdersPage> {
 
   Widget _orderCard(BuildContext context, OrderRecord o) {
     final delivered = o.step >= 3;
+    final pal = AppPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1A1A),
+        color: pal.cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: .07)),
+        border: Border.all(color: pal.cardBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: .35),
@@ -2293,10 +2313,10 @@ class _OrdersPageState extends State<OrdersPage> {
             children: [
               Text(
                 o.id,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 15,
-                  color: Colors.white,
+                  color: pal.text,
                 ),
               ),
               const SizedBox(width: 8),
@@ -2321,10 +2341,10 @@ class _OrdersPageState extends State<OrdersPage> {
               const Spacer(),
               Text(
                 '${o.total} ج.م',
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 16,
-                  color: Color(0xFFFF6B6B),
+                  color: pal.dark ? const Color(0xFFFF6B6B) : brandRed,
                 ),
               ),
             ],
@@ -2332,15 +2352,15 @@ class _OrdersPageState extends State<OrdersPage> {
           const SizedBox(height: 6),
           Text(
             '${o.date} · ميعاد المندوب: ${o.deliverySlot}',
-            style: const TextStyle(
-                fontSize: 11, color: Color(0xFFB9B3AD)),
+            style: TextStyle(
+                fontSize: 11, color: pal.textMuted),
           ),
           if (o.address.isNotEmpty) ...[
             const SizedBox(height: 3),
             Text(
               'العنوان: ${o.address}',
-              style: const TextStyle(
-                  fontSize: 11, color: Color(0xFFB9B3AD)),
+              style: TextStyle(
+                  fontSize: 11, color: pal.textMuted),
             ),
           ],
           const SizedBox(height: 10),
@@ -2348,7 +2368,7 @@ class _OrdersPageState extends State<OrdersPage> {
           const SizedBox(height: 10),
           Text(
             o.items.map((i) => '${i.name} × ${i.qty}').join(' · '),
-            style: const TextStyle(fontSize: 12, color: Color(0xFFF0EAE2)),
+            style: TextStyle(fontSize: 12, color: pal.textSoft),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -2356,11 +2376,11 @@ class _OrdersPageState extends State<OrdersPage> {
           Row(
             children: [
               if (o.step < 3 && !_canCancel(o))
-                const Text(
+                Text(
                   'الحالة تُحدّث من المتجر',
                   style: TextStyle(
                     fontSize: 11,
-                    color: Color(0xFFB9B3AD),
+                    color: pal.textMuted,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -2368,7 +2388,8 @@ class _OrdersPageState extends State<OrdersPage> {
                 TextButton.icon(
                   onPressed: () => _confirmCancelOrder(context, o),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFFF6B6B),
+                    foregroundColor:
+                        pal.dark ? const Color(0xFFFF6B6B) : brandRed,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                   ),
                   icon: const Icon(Icons.cancel_outlined, size: 15),
@@ -2379,8 +2400,8 @@ class _OrdersPageState extends State<OrdersPage> {
               OutlinedButton.icon(
                 onPressed: () => _sendOrderWhatsapp(context, o),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: BorderSide(color: Colors.white.withValues(alpha: .25)),
+                  foregroundColor: pal.text,
+                  side: BorderSide(color: pal.strongBorder),
                 ),
                 icon: const Icon(Icons.chat_bubble_outline, size: 15),
                 label: const Text('واتساب', style: TextStyle(fontSize: 11)),
@@ -2455,17 +2476,18 @@ class _OrdersSegmentBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppPalette.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
       child: Container(
         padding: const EdgeInsets.all(5),
         decoration: BoxDecoration(
-          color: const Color(0xFF181818),
+          color: pal.panelBg,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Colors.white.withValues(alpha: .07)),
+          border: Border.all(color: pal.cardBorder),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: .4),
+              color: Colors.black.withValues(alpha: pal.dark ? .4 : .08),
               blurRadius: 16,
               offset: const Offset(0, 6),
             ),
@@ -2473,11 +2495,12 @@ class _OrdersSegmentBar extends StatelessWidget {
         ),
         child: Row(
           children: [
-            _segment(_OrdersFilter.all, Icons.assignment_outlined, 'طلبات'),
-            _segment(_OrdersFilter.inProgress, Icons.history_rounded,
+            _segment(context, _OrdersFilter.all, Icons.assignment_outlined,
+                'طلبات'),
+            _segment(context, _OrdersFilter.inProgress, Icons.history_rounded,
                 'قيد التنفيذ'),
-            _segment(
-                _OrdersFilter.delivered, Icons.check_circle_outline, 'تم التوصيل'),
+            _segment(context, _OrdersFilter.delivered,
+                Icons.check_circle_outline, 'تم التوصيل'),
           ],
         ),
       ),
@@ -2485,8 +2508,9 @@ class _OrdersSegmentBar extends StatelessWidget {
   }
 
   Widget _segment(
-      _OrdersFilter value, IconData icon, String label) {
+      BuildContext context, _OrdersFilter value, IconData icon, String label) {
     final active = selected == value;
+    final pal = AppPalette.of(context);
     return Expanded(
       child: Material(
         color: active ? brandRed : Colors.transparent,
@@ -2502,7 +2526,7 @@ class _OrdersSegmentBar extends StatelessWidget {
                 Icon(
                   icon,
                   size: 18,
-                  color: active ? Colors.white : Colors.white70,
+                  color: active ? Colors.white : pal.textMuted,
                 ),
                 const SizedBox(width: 6),
                 Flexible(
@@ -2512,7 +2536,7 @@ class _OrdersSegmentBar extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color:
-                          active ? Colors.white : Colors.white.withValues(alpha: .8),
+                          active ? Colors.white : pal.textMuted,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w900,
                     ),
@@ -2556,9 +2580,9 @@ class _OrdersEmpty extends StatelessWidget {
                     child: Icon(Icons.shopping_cart_rounded,
                         size: 110, color: Colors.white24),
                   ),
-                  const Text('لا توجد طلبات بعد',
+                  Text('لا توجد طلبات بعد',
                       style: TextStyle(
-                          color: Colors.white,
+                          color: AppPalette.of(context).text,
                           fontSize: 22,
                           fontWeight: FontWeight.w900)),
                   FilledButton(
@@ -3044,8 +3068,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppPalette.of(context).text,
                       fontSize: 24,
                       height: 1.1,
                       fontWeight: FontWeight.w900,
@@ -3056,13 +3080,13 @@ class _SettingsPageState extends State<SettingsPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.phone_rounded,
-                            color: Colors.white, size: 17),
+                        Icon(Icons.phone_rounded,
+                            color: AppPalette.of(context).textMuted, size: 17),
                         const SizedBox(width: 6),
                         Text(
                           phone,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: AppPalette.of(context).textMuted,
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             letterSpacing: .6,
@@ -3168,7 +3192,7 @@ class _SettingsPageState extends State<SettingsPage> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: const Color(0xFF140B0B),
+      backgroundColor: AppPalette.of(context).panelBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
@@ -3176,12 +3200,12 @@ class _SettingsPageState extends State<SettingsPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
-              padding: EdgeInsets.only(bottom: 4),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
               child: Text(
                 'الإعدادات',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppPalette.of(context).text,
                   fontSize: 17,
                   fontWeight: FontWeight.w900,
                 ),
@@ -3240,7 +3264,7 @@ class _SettingsPageState extends State<SettingsPage> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: const Color(0xFF140B0B),
+      backgroundColor: AppPalette.of(context).panelBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
@@ -3251,24 +3275,24 @@ class _SettingsPageState extends State<SettingsPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'كوبوناتك',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppPalette.of(context).text,
                   fontSize: 17,
                   fontWeight: FontWeight.w900,
                 ),
               ),
               const SizedBox(height: 8),
               if (coupons.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 26),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 26),
                   child: Text(
                     'لا توجد كوبونات متاحة حاليًا.\nتابع صفحة العروض باستمرار.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Color(0xFFB9A9A0),
+                      color: AppPalette.of(context).textMuted,
                       fontSize: 12.5,
                       height: 1.7,
                     ),
@@ -3318,21 +3342,25 @@ class _AccountBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const DecoratedBox(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF0A0303), Color(0xFF050202)],
+          colors: dark
+              ? const [Color(0xFF0A0303), Color(0xFF050202)]
+              : const [Color(0xFFFBF4E9), Color(0xFFF6EADB)],
         ),
       ),
-      child: CustomPaint(painter: _AccountGlowPainter()),
+      child: CustomPaint(painter: _AccountGlowPainter(dark: dark)),
     );
   }
 }
 
 class _AccountGlowPainter extends CustomPainter {
-  const _AccountGlowPainter();
+  final bool dark;
+  const _AccountGlowPainter({required this.dark});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -3345,8 +3373,10 @@ class _AccountGlowPainter extends CustomPainter {
     canvas.drawRect(
       rect,
       Paint()
-        ..shader = const RadialGradient(
-          colors: [Color(0x66D40C13), Color(0x00D40C13)],
+        ..shader = RadialGradient(
+          colors: dark
+              ? const [Color(0x66D40C13), Color(0x00D40C13)]
+              : const [Color(0x22D40C13), Color(0x00D40C13)],
         ).createShader(topGlow),
     );
 
@@ -3355,14 +3385,17 @@ class _AccountGlowPainter extends CustomPainter {
     canvas.drawRect(
       rect,
       Paint()
-        ..shader = const RadialGradient(
-          colors: [Color(0x33B8080E), Color(0x00B8080E)],
+        ..shader = RadialGradient(
+          colors: dark
+              ? const [Color(0x33B8080E), Color(0x00B8080E)]
+              : const [Color(0x11B8080E), Color(0x00B8080E)],
         ).createShader(bottomGlow),
     );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _AccountGlowPainter oldDelegate) =>
+      oldDelegate.dark != dark;
 }
 
 class _AccountHeader extends StatelessWidget {
@@ -3405,21 +3438,35 @@ class _AccountHeader extends StatelessWidget {
                   errorBuilder: (_, __, ___) =>
                       const ColoredBox(color: Color(0xFF1A0909)),
                 ),
-                const DecoratedBox(
+                DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.centerRight,
                       end: Alignment.centerLeft,
-                      colors: [Color(0xFF0A0303), Color(0x000A0303)],
+                      colors: [
+                        Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFF0A0303)
+                            : const Color(0xFFFBF4E9),
+                        Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0x000A0303)
+                            : const Color(0x00FBF4E9),
+                      ],
                     ),
                   ),
                 ),
-                const DecoratedBox(
+                DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0x000A0303), Color(0xFF0A0303)],
+                      colors: [
+                        Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0x000A0303)
+                            : const Color(0x00FBF4E9),
+                        Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFF0A0303)
+                            : const Color(0xFFFBF4E9),
+                      ],
                       stops: [.45, 1],
                     ),
                   ),
@@ -3703,8 +3750,8 @@ class _AccountAvatar extends StatelessWidget {
                   ),
                   child: Container(
                     padding: const EdgeInsets.all(3),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF0B0404),
+                    decoration: BoxDecoration(
+                      color: AppPalette.of(context).cardBg,
                       shape: BoxShape.circle,
                     ),
                     child: ClipOval(
@@ -3837,15 +3884,18 @@ class _AccountStatCard extends StatelessWidget {
           height: 88,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF201010), Color(0xFF080303)],
+            color: AppPalette.of(context).cardBg,
+            border: Border.all(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0x66E01A1F)
+                  : const Color(0x33E01A1F),
+              width: 1.2,
             ),
-            border: Border.all(color: const Color(0x66E01A1F), width: 1.2),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x44E01A1F),
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0x44E01A1F)
+                    : const Color(0x14B8080E),
                 blurRadius: 12,
                 spreadRadius: 1,
               ),
@@ -3858,8 +3908,8 @@ class _AccountStatCard extends StatelessWidget {
               const SizedBox(height: 5),
               Text(
                 label,
-                style: const TextStyle(
-                  color: Color(0xFFF3E9E3),
+                style: TextStyle(
+                  color: AppPalette.of(context).textMuted,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                 ),
@@ -3867,8 +3917,8 @@ class _AccountStatCard extends StatelessWidget {
               const SizedBox(height: 1),
               Text(
                 value,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppPalette.of(context).text,
                   fontSize: 17,
                   height: 1.1,
                   fontWeight: FontWeight.w900,
@@ -4048,12 +4098,13 @@ class _AccountMenuRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF1D0F0F), Color(0xFF080303)],
+              color: AppPalette.of(context).cardBg,
+              border: Border.all(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0x44E01A1F)
+                    : const Color(0x2EE01A1F),
+                width: 1,
               ),
-              border: Border.all(color: const Color(0x44E01A1F), width: 1),
             ),
             child: Row(
               children: [
@@ -4083,8 +4134,8 @@ class _AccountMenuRow extends StatelessWidget {
                     textAlign: TextAlign.right,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppPalette.of(context).text,
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                     ),
@@ -4109,8 +4160,8 @@ class _AccountMenuRow extends StatelessWidget {
                     ),
                   ),
                 const SizedBox(width: 2),
-                const Icon(Icons.chevron_left_rounded,
-                    color: Color(0xFFE9DCD2), size: 24),
+                Icon(Icons.chevron_left_rounded,
+                    color: AppPalette.of(context).textMuted, size: 24),
               ],
             ),
           ),
@@ -4205,8 +4256,8 @@ class _AccountSheetTile extends StatelessWidget {
       ),
       title: Text(
         title,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: AppPalette.of(context).text,
           fontSize: 14.5,
           fontWeight: FontWeight.w800,
         ),
@@ -4215,13 +4266,13 @@ class _AccountSheetTile extends StatelessWidget {
           ? null
           : Text(
               detail!,
-              style: const TextStyle(
-                color: Color(0xFFB9A9A0),
+              style: TextStyle(
+                color: AppPalette.of(context).textMuted,
                 fontSize: 11,
               ),
             ),
-      trailing: const Icon(Icons.chevron_left_rounded,
-          color: Color(0xFFB9A9A0), size: 22),
+      trailing: Icon(Icons.chevron_left_rounded,
+          color: AppPalette.of(context).textMuted, size: 22),
     );
   }
 }
@@ -5608,7 +5659,7 @@ class _OffersPageState extends State<OffersPage> {
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(22),
-                          color: const Color(0xFF140B0B),
+                          color: AppPalette.of(context).panelBg,
                           border: Border.all(color: const Color(0xFFE01A1F)),
                         ),
                         child: Column(
@@ -5616,21 +5667,21 @@ class _OffersPageState extends State<OffersPage> {
                             const Icon(Icons.local_offer_outlined,
                                 size: 44, color: brandGold),
                             const SizedBox(height: 12),
-                            const Text(
+                            Text(
                               'لا توجد عروض في هذا القسم',
                               style: TextStyle(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 15,
-                                color: Colors.white,
+                                color: AppPalette.of(context).text,
                               ),
                             ),
                             const SizedBox(height: 6),
-                            const Text(
+                            Text(
                               'تصفح كل العروض أو المنيو، نضيف باقات جديدة باستمرار.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                   fontSize: 12,
-                                  color: Color(0xFFA79B93),
+                                  color: AppPalette.of(context).textMuted,
                                   height: 1.6),
                             ),
                             const SizedBox(height: 12),
@@ -6234,6 +6285,7 @@ class _OffersFilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppPalette.of(context);
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(22),
@@ -6251,19 +6303,21 @@ class _OffersFilterPill extends StatelessWidget {
                     end: Alignment.bottomCenter,
                     colors: [Color(0xFFFF2A31), Color(0xFF9E0509)],
                   )
-                : const LinearGradient(
+                : LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Color(0xFF1A0D0D), Color(0xFF070303)],
+                    colors: [pal.cardBg, pal.panelBgDeep],
                   ),
             border: Border.all(
               color:
                   selected ? const Color(0xFFFF5A5F) : const Color(0xFFE01A1F),
               width: 1.5,
             ),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x55E01A1F),
+                color: selected
+                    ? const Color(0x55E01A1F)
+                    : pal.redGlow.withValues(alpha: .2),
                 blurRadius: 12,
                 spreadRadius: 1,
               ),
@@ -6273,7 +6327,8 @@ class _OffersFilterPill extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (image.isEmpty)
-                const Icon(Icons.star_rounded, color: Colors.white, size: 22)
+                Icon(Icons.star_rounded,
+                    color: selected ? Colors.white : brandRed, size: 22)
               else
                 ClipRRect(
                   borderRadius: BorderRadius.circular(5),
@@ -6282,9 +6337,9 @@ class _OffersFilterPill extends StatelessWidget {
                     width: 28,
                     height: 28,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const Icon(
+                    errorBuilder: (_, __, ___) => Icon(
                         Icons.set_meal_rounded,
-                        color: Colors.white,
+                        color: selected ? Colors.white : brandRed,
                         size: 21),
                   ),
                 ),
@@ -6294,8 +6349,8 @@ class _OffersFilterPill extends StatelessWidget {
                 child: Text(
                   label,
                   maxLines: 1,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: selected ? Colors.white : pal.text,
                     fontSize: 12,
                     height: 1.1,
                     fontWeight: FontWeight.w900,
@@ -6323,6 +6378,7 @@ class _OffersDealCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppPalette.of(context);
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(20),
@@ -6333,15 +6389,21 @@ class _OffersDealCard extends StatelessWidget {
           height: 132,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            gradient: const LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [Color(0xFF0B0404), Color(0xFF200808)],
-            ),
+            gradient: pal.dark
+                ? const LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [Color(0xFF0B0404), Color(0xFF200808)],
+                  )
+                : const LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [Color(0xFFFFFCF7), Color(0xFFF6EADB)],
+                  ),
             border: Border.all(color: const Color(0xFFE01A1F), width: 1.8),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x66E01A1F),
+                color: pal.redGlow.withValues(alpha: pal.dark ? 1 : .5),
                 blurRadius: 16,
                 spreadRadius: 1,
               ),
@@ -6362,12 +6424,20 @@ class _OffersDealCard extends StatelessWidget {
                           errorBuilder: (_, __, ___) =>
                               const ColoredBox(color: Color(0xFF241616)),
                         ),
-                        const DecoratedBox(
+                        DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.centerRight,
                               end: Alignment.centerLeft,
-                              colors: [Color(0x000B0404), Color(0xF20B0404)],
+                              colors: pal.dark
+                                  ? const [
+                                      Color(0x000B0404),
+                                      Color(0xF20B0404)
+                                    ]
+                                  : const [
+                                      Color(0x00FFFCF7),
+                                      Color(0xF2FFFCF7)
+                                    ],
                             ),
                           ),
                         ),
@@ -6386,14 +6456,18 @@ class _OffersDealCard extends StatelessWidget {
                             maxLines: 2,
                             textAlign: TextAlign.center,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: pal.text,
                               fontSize: 15,
                               height: 1.12,
                               fontWeight: FontWeight.w900,
-                              shadows: [
-                                Shadow(color: Color(0xCC000000), blurRadius: 8),
-                              ],
+                              shadows: pal.dark
+                                  ? const [
+                                      Shadow(
+                                          color: Color(0xCC000000),
+                                          blurRadius: 8)
+                                    ]
+                                  : null,
                             ),
                           ),
                           const SizedBox(height: 5),
@@ -6563,8 +6637,8 @@ class _OfferPriceStrip extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
                   '${offer.oldPrice} ج.م',
-                  style: const TextStyle(
-                    color: Color(0xFFBBAFA4),
+                  style: TextStyle(
+                    color: AppPalette.of(context).textMuted,
                     fontSize: 10.5,
                     height: 1,
                     fontWeight: FontWeight.w700,

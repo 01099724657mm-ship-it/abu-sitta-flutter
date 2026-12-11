@@ -1182,6 +1182,7 @@ class BasitBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppPalette.of(context);
     final children = <Widget>[];
     for (var i = 0; i < destinations.length; i++) {
       if (i > 0) children.add(const _NavDivider());
@@ -1210,26 +1211,36 @@ class BasitBottomNav extends StatelessWidget {
               bottom: 0,
               child: Container(
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFF170C0C), Color(0xFF070303)],
-                  ),
+                  gradient: pal.dark
+                      ? const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xFF170C0C), Color(0xFF070303)],
+                        )
+                      : const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xFFFFFCF7), Color(0xFFF6EADB)],
+                        ),
                   borderRadius: BorderRadius.circular(36),
                   border: Border.all(
                     color: const Color(0xFFE01A1F),
                     width: 1.4,
                   ),
-                  boxShadow: const [
+                  boxShadow: [
                     BoxShadow(
-                      color: Color(0x66B8080E),
+                      color: pal.dark
+                          ? const Color(0x66B8080E)
+                          : const Color(0x22B8080E),
                       blurRadius: 22,
                       spreadRadius: 1,
                     ),
                     BoxShadow(
-                      color: Color(0x66000000),
+                      color: pal.dark
+                          ? const Color(0x66000000)
+                          : const Color(0x14000000),
                       blurRadius: 18,
-                      offset: Offset(0, 8),
+                      offset: const Offset(0, 8),
                     ),
                   ],
                 ),
@@ -1338,19 +1349,22 @@ class _NavItem extends StatelessWidget {
                 : Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(destination.icon, size: 27, color: Colors.white),
+                      Icon(destination.icon,
+                          size: 27,
+                          color:
+                              AppPalette.of(context).dark ? Colors.white : ink),
                       const SizedBox(height: 3),
                       Text(
                         destination.label,
                         maxLines: 1,
                         textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Cairo',
                           fontSize: 11.5,
                           height: 1.1,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFFF3E9E1),
+                          color: AppPalette.of(context).text,
                         ),
                       ),
                     ],
