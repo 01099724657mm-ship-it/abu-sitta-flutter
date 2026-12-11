@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'models.dart';
 import 'backend.dart';
@@ -2365,6 +2366,10 @@ class _OrdersPageState extends State<OrdersPage> {
           ],
           const SizedBox(height: 10),
           _OrderProgressBar(step: o.step),
+          if (o.step == 2 && o.hasDriverLocation) ...[
+            const SizedBox(height: 10),
+            _DriverTrackingRow(order: o),
+          ],
           const SizedBox(height: 10),
           Text(
             o.items.map((i) => '${i.name} × ${i.qty}').join(' · '),
@@ -2685,6 +2690,90 @@ class _OrderProgressBar extends StatelessWidget {
           }),
         ),
       ],
+    );
+  }
+}
+
+/// Live "driver on the way" banner inside an order card: shows that the
+/// driver's position is being shared and opens Google Maps with the route
+/// from the driver's last known position to the customer's address.
+class _DriverTrackingRow extends StatelessWidget {
+  final OrderRecord order;
+  const _DriverTrackingRow({required this.order});
+
+  String get _lastUpdateLabel {
+    final at = DateTime.tryParse(order.driverLocAt)?.toLocal();
+    if (at == null) return '';
+    final minutes = DateTime.now().difference(at).inMinutes;
+    if (minutes < 1) return 'الآن';
+    if (minutes < 60) return 'قبل $minutes دقيقة';
+    return 'قبل ${minutes ~/ 60} ساعة';
+  }
+
+  Future<void> _openMap() async {
+    final dest = order.address.trim();
+    final origin = '${order.driverLat},${order.driverLng}';
+    final uri = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1&origin=$origin'
+      '${dest.isEmpty ? '' : '&destination=${Uri.encodeComponent(dest)}'}'
+      '&travelmode=driving',
+    );
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = AppPalette.of(context);
+    final fresh = _lastUpdateLabel;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: brandGold.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: brandGold.withValues(alpha: .45)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.moped_rounded, size: 20, color: Colors.black87),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'المندوب في الطريق إليك',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    color: pal.text,
+                  ),
+                ),
+                if (fresh.isNotEmpty)
+                  Text(
+                    'آخر تحديث لموقع المندوب: $fresh',
+                    style: TextStyle(fontSize: 10, color: pal.textMuted),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          FilledButton.icon(
+            onPressed: _openMap,
+            style: FilledButton.styleFrom(
+              backgroundColor: brandGold,
+              foregroundColor: Colors.black,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              minimumSize: const Size(0, 32),
+            ),
+            icon: const Icon(Icons.map_outlined, size: 15),
+            label: const Text('تتبع المندوب',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
     );
   }
 }

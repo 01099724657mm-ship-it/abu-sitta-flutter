@@ -589,6 +589,10 @@ class OrderRecord {
   final String serverStatus; // raw status from the store server, '' if local.
   final int
       step; // 0: تم الاستلام, 1: جاري التجهيز, 2: المندوب في الطريق, 3: تم التسليم
+  // Live driver position, present once the driver is out for delivery.
+  final double? driverLat;
+  final double? driverLng;
+  final String driverLocAt; // ISO timestamp of the last position update, ''.
 
   const OrderRecord({
     required this.id,
@@ -605,7 +609,13 @@ class OrderRecord {
     required this.note,
     this.serverStatus = '',
     this.step = 0,
+    this.driverLat,
+    this.driverLng,
+    this.driverLocAt = '',
   });
+
+  bool get hasDriverLocation =>
+      driverLat != null && driverLng != null;
 
   OrderRecord copyWith({int? step, String? id}) => OrderRecord(
         id: id ?? this.id,
@@ -622,6 +632,9 @@ class OrderRecord {
         note: note,
         serverStatus: serverStatus,
         step: step ?? this.step,
+        driverLat: driverLat,
+        driverLng: driverLng,
+        driverLocAt: driverLocAt,
       );
 
   /// Human status for a raw server status code.
@@ -685,6 +698,8 @@ class OrderRecord {
       date = '${createdAt.day}/${createdAt.month}/${createdAt.year} '
           '${createdAt.hour}:${createdAt.minute.toString().padLeft(2, '0')}';
     }
+    final addressLine = (row['address'] ?? '').toString().trim();
+    final city = (row['city'] ?? '').toString().trim();
     return OrderRecord(
       id: (row['id'] ?? '').toString(),
       date: date,
@@ -695,11 +710,16 @@ class OrderRecord {
       total: (row['total'] as num?)?.toInt() ?? 0,
       customerName: '',
       customerPhone: '',
-      address: '',
-      deliverySlot: '',
+      address: [addressLine, city]
+          .where((part) => part.isNotEmpty)
+          .join('، '),
+      deliverySlot: (row['deliverySlot'] ?? '').toString(),
       note: (row['note'] ?? '').toString(),
       serverStatus: status,
       step: OrderRecord.serverStatusStep(status),
+      driverLat: (row['driverLat'] as num?)?.toDouble(),
+      driverLng: (row['driverLng'] as num?)?.toDouble(),
+      driverLocAt: (row['driverLocAt'] ?? '').toString(),
     );
   }
 
@@ -728,6 +748,9 @@ class OrderRecord {
         'deliverySlot': deliverySlot,
         'note': note,
         'step': step,
+        if (driverLat != null) 'driverLat': driverLat,
+        if (driverLng != null) 'driverLng': driverLng,
+        'driverLocAt': driverLocAt,
       };
 
   factory OrderRecord.fromJson(Map<String, dynamic> json) => OrderRecord(
@@ -748,6 +771,9 @@ class OrderRecord {
         deliverySlot: (json['deliverySlot'] ?? 'أقرب وقت').toString(),
         note: (json['note'] ?? '').toString(),
         step: (json['step'] as num?)?.toInt() ?? 0,
+        driverLat: (json['driverLat'] as num?)?.toDouble(),
+        driverLng: (json['driverLng'] as num?)?.toDouble(),
+        driverLocAt: (json['driverLocAt'] ?? '').toString(),
       );
 }
 
