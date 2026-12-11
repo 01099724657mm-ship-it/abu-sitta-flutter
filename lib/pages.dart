@@ -1383,16 +1383,15 @@ class _RoyalBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Positioned.fill(
+    // The offers cards, pills and headline are styled for the royal dark
+    // identity, so the backdrop stays dark in light mode too.
+    return const Positioned.fill(
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: RadialGradient(
-            center: const Alignment(0, -0.35),
+            center: Alignment(0, -0.35),
             radius: 1.45,
-            colors: dark
-                ? const [Color(0xFF1B0809), Color(0xFF080303)]
-                : const [creamBg, creamSoft],
+            colors: [Color(0xFF1B0809), Color(0xFF080303)],
           ),
         ),
       ),

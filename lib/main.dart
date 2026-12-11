@@ -863,9 +863,12 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
         final dark = Theme.of(context).brightness == Brightness.dark;
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle(
-            statusBarColor: dark ? espressoBg : creamBg,
-            statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
-            statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+            // The app shell (home tabs) keeps the royal dark identity in both
+            // modes, so the status bar stays dark there; the menu route
+            // overrides this with its own theme-matched style.
+            statusBarColor: const Color(0xFF0B0B0B),
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
             systemNavigationBarColor: dark ? espressoBg : creamBg,
             systemNavigationBarIconBrightness:
                 dark ? Brightness.light : Brightness.dark,
@@ -1203,16 +1206,26 @@ class _ShopHomeState extends State<ShopHome> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => Scaffold(
-          backgroundColor: dark ? espressoBg : creamBg,
-          body: Stack(
-            children: [
-              const Positioned.fill(child: MenuBackdrop()),
-              Column(
-                children: [
-                  ValueListenableBuilder<int>(
-                    valueListenable: _cartRevision,
-                    builder: (_, __, ___) => MenuHeader(
+        builder: (_) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle(
+            statusBarColor: dark ? espressoBg : creamBg,
+            statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+            statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+            systemNavigationBarColor: dark ? espressoBg : creamBg,
+            systemNavigationBarIconBrightness:
+                dark ? Brightness.light : Brightness.dark,
+            systemNavigationBarContrastEnforced: false,
+          ),
+          child: Scaffold(
+            backgroundColor: dark ? espressoBg : creamBg,
+            body: Stack(
+              children: [
+                const Positioned.fill(child: MenuBackdrop()),
+                Column(
+                  children: [
+                    ValueListenableBuilder<int>(
+                      valueListenable: _cartRevision,
+                      builder: (_, __, ___) => MenuHeader(
                       title: 'الميني',
                       cartCount: _count,
                       onBack: () => Navigator.of(context).pop(),
@@ -1248,6 +1261,7 @@ class _ShopHomeState extends State<ShopHome> {
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -1385,6 +1399,9 @@ class _ShopHomeState extends State<ShopHome> {
     final qtyMap = _cartQtyByName;
 
     return Scaffold(
+      // Royal dark shell: all four home tabs are dark-by-design, so the
+      // area behind the floating nav and status bar stays dark in both modes.
+      backgroundColor: const Color(0xFF0B0B0B),
       body: Stack(
         children: [
           IndexedStack(
