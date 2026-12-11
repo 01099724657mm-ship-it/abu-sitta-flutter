@@ -6737,8 +6737,11 @@ class _PersonalInfoScreenState extends State<_PersonalInfoScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
+      final message = error is PhoneTakenError
+          ? error.toString()
+          : 'تعذر حفظ البيانات. تحقق من الاتصال ثم أعد المحاولة.';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر حفظ البيانات: $error')),
+        SnackBar(content: Text(message)),
       );
     }
   }

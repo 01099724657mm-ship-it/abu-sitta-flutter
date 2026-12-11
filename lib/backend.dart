@@ -3,6 +3,17 @@ import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+/// Thrown when a customer tries to save a phone number that is already
+/// registered on a different account. Each account can hold exactly one
+/// phone number, and the same number cannot be reused by another account.
+class PhoneTakenError implements Exception {
+  const PhoneTakenError();
+
+  @override
+  String toString() =>
+      'رقم الموبايل ده مسجل بالفعل على حساب تاني. كل حساب لازم يكون له رقم موبايل مختلف.';
+}
+
 class BasitBackend {
   static const _url = String.fromEnvironment('SUPABASE_URL');
   static const _anonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -504,5 +515,50 @@ class BasitBackend {
   static Future<void> signOut() async {
     if (!isConfigured) return;
     await client.auth.signOut();
+  }
+
+  // ------------------------------------------------------- phone uniqueness
+
+  /// Returns false when [phone] is already registered on a different
+  /// customer account. Returns true whenever the check cannot run (backend
+  /// not configured, guest session, RPC not deployed yet, or network
+  /// failure) so the caller can fall back to saving and let the server
+  /// trigger be the backstop.
+  static Future<bool> contactPhoneAvailable(String phone) async {
+    final trimmed = phone.trim();
+    if (!isConfigured || trimmed.isEmpty || client.auth.currentUser == null) {
+      return true;
+    }
+    try {
+      final result = await client.rpc(
+        'contact_phone_available',
+        params: {'p_phone': trimmed},
+      );
+      return result != false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Guards [save] against a phone number claimed by another account:
+  /// runs the server-side availability check first and maps the server
+  /// rejection (unique index / trigger) to [PhoneTakenError].
+  static Future<void> guardContactPhone(
+    String phone,
+    Future<void> Function() save,
+  ) async {
+    if (!(await contactPhoneAvailable(phone))) {
+      throw const PhoneTakenError();
+    }
+    try {
+      await save();
+    } catch (error) {
+      final text = error.toString().toLowerCase();
+      if (text.contains('phone_already_in_use') ||
+          text.contains('profiles_phone_unique')) {
+        throw const PhoneTakenError();
+      }
+      rethrow;
+    }
   }
 }

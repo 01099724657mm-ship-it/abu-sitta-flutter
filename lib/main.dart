@@ -615,6 +615,11 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
         latitude: latitude,
         longitude: longitude,
       );
+    } on PhoneTakenError {
+      // A different account already owns this phone number: surface it to
+      // the profile form instead of saving local values that would never
+      // be accepted server-side.
+      rethrow;
     } catch (_) {
       // Server profile update is best-effort; the local values below are
       // what the order flow uses.
@@ -715,13 +720,15 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
   }) async {
     if (BasitBackend.isConfigured &&
         BasitBackend.client.auth.currentUser != null) {
-      await BasitBackend.updateProfile(
-        name: name,
-        contactPhone: contactPhone,
-        address: address,
-        latitude: latitude,
-        longitude: longitude,
-      );
+      await BasitBackend.guardContactPhone(contactPhone, () async {
+        await BasitBackend.updateProfile(
+          name: name,
+          contactPhone: contactPhone,
+          address: address,
+          latitude: latitude,
+          longitude: longitude,
+        );
+      });
     }
     if (!mounted) return;
     setState(() {
@@ -1359,6 +1366,11 @@ class _ShopHomeState extends State<ShopHome> {
           selectedSlot: widget.selectedSlot,
           slots: widget.catalog.deliverySlots,
           onSave: widget.onSaveDelivery,
+          lockPhone: widget.authMethod != 'guest' && widget.customerPhone.isNotEmpty,
+          validatePhone: (BasitBackend.isConfigured &&
+                  BasitBackend.client.auth.currentUser != null)
+              ? (phone) => BasitBackend.contactPhoneAvailable(phone)
+              : null,
         ),
       ),
     );
@@ -1386,6 +1398,7 @@ class _ShopHomeState extends State<ShopHome> {
           customerPhone: widget.customerPhone,
           address: widget.address,
           selectedSlot: widget.selectedSlot,
+          lockPhone: widget.authMethod != 'guest' && widget.customerPhone.isNotEmpty,
           onQty: changeCartLineQty,
           onClear: clearCart,
           onSaveDelivery: widget.onSaveDelivery,

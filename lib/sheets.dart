@@ -1173,6 +1173,16 @@ class DeliverySetupSheet extends StatefulWidget {
     required String selectedSlot,
   }) onSave;
 
+  /// When true the phone number is locked to the customer's account:
+  /// each account can hold exactly one number, and it cannot be swapped
+  /// for another one here.
+  final bool lockPhone;
+
+  /// Optional server-side availability check used when the phone field is
+  /// editable, so a signed-in customer cannot claim a number that already
+  /// belongs to a different account. Returns false when the number is taken.
+  final Future<bool> Function(String phone)? validatePhone;
+
   const DeliverySetupSheet({
     super.key,
     required this.customerName,
@@ -1181,6 +1191,8 @@ class DeliverySetupSheet extends StatefulWidget {
     required this.selectedSlot,
     required this.slots,
     required this.onSave,
+    this.lockPhone = false,
+    this.validatePhone,
   });
 
   @override
@@ -1195,6 +1207,7 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
   late String _slot;
   bool _isCustom = false;
   String? _errorText;
+  bool _checkingPhone = false;
 
   @override
   void initState() {
@@ -1343,7 +1356,7 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
     });
   }
 
-  void _continue() {
+  Future<void> _continue() async {
     setState(() => _errorText = null);
     if (_name.text.trim().isEmpty) {
       setState(() => _errorText = 'اكتب الاسم');
@@ -1352,6 +1365,19 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
     if (_address.text.trim().isEmpty) {
       setState(() => _errorText = 'اكتب العنوان بالتفصيل');
       return;
+    }
+    if (!widget.lockPhone &&
+        widget.validatePhone != null &&
+        _phone.text.trim() != widget.customerPhone) {
+      setState(() => _checkingPhone = true);
+      final available = await widget.validatePhone!(_phone.text.trim());
+      if (!mounted) return;
+      setState(() => _checkingPhone = false);
+      if (!available) {
+        setState(() => _errorText =
+            'رقم الموبايل ده مسجل بالفعل على حساب تاني. كل حساب لازم يكون له رقم موبايل مختلف.');
+        return;
+      }
     }
     widget.onSave(
       customerName: _name.text.trim(),
@@ -1555,12 +1581,15 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
             icon: Icons.phone_rounded,
             label: 'رقم الموبايل',
             value: _phone.text.trim(),
-            onTap: () => _editText(
-              'رقم الموبايل',
-              _phone,
-              keyboard: TextInputType.phone,
-              hint: 'أدخل رقم هاتفك',
-            ),
+            onTap: widget.lockPhone
+                ? () => setState(() => _errorText =
+                    'الرقم مرتبط بحسابك ولا يمكن تغييره من هنا')
+                : () => _editText(
+                      'رقم الموبايل',
+                      _phone,
+                      keyboard: TextInputType.phone,
+                      hint: 'أدخل رقم هاتفك',
+                    ),
           ),
           _row(
             icon: Icons.location_on_rounded,
@@ -1750,8 +1779,14 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),
-                  onPressed: _continue,
-                  child: const Row(
+                  onPressed: _checkingPhone ? null : _continue,
+                  child: _checkingPhone
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.4),
+                        )
+                      : const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
@@ -1792,6 +1827,11 @@ class CartSheet extends StatefulWidget {
   final String customerPhone;
   final String address;
   final String selectedSlot;
+
+  /// When true the phone number is locked to the customer's account during
+  /// checkout: one account, one phone number.
+  final bool lockPhone;
+
   final Function(CartLine, int) onQty;
   final VoidCallback onClear;
   final Function({
@@ -1830,6 +1870,7 @@ class CartSheet extends StatefulWidget {
     required this.customerPhone,
     required this.address,
     required this.selectedSlot,
+    this.lockPhone = false,
     required this.onQty,
     required this.onClear,
     required this.onSaveDelivery,
@@ -1946,6 +1987,10 @@ class _CartSheetState extends State<CartSheet> {
     if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
       _fail('اكتب الاسم ورقم الموبايل للتوصيل');
       return;
+    }
+    if (widget.lockPhone && _phone.text.trim() != widget.customerPhone) {
+      // One account holds exactly one phone number: ignore any local edit.
+      _phone.text = widget.customerPhone;
     }
     final slot = _chosenSlot();
     widget.onSaveDelivery(
@@ -2301,8 +2346,16 @@ class _CartSheetState extends State<CartSheet> {
                             controller: _phone,
                             keyboardType: TextInputType.phone,
                             textDirection: TextDirection.ltr,
-                            decoration: _cartField('رقم الموبايل',
-                                icon: Icons.phone_outlined, dark: dark),
+                            readOnly: widget.lockPhone,
+                            decoration: _cartField(
+                              widget.lockPhone
+                                  ? 'رقم حسابك (ثابت)'
+                                  : 'رقم الموبايل',
+                              icon: widget.lockPhone
+                                  ? Icons.lock_outline_rounded
+                                  : Icons.phone_outlined,
+                              dark: dark,
+                            ),
                           ),
                         ),
                       ],

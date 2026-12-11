@@ -1,7 +1,7 @@
 name: abu_sitta
 description: "محل ابو سته للدواجن واللحوم والمصنعات"
 publish_to: "none"
-version: 1.0.0+144
+version: 1.0.0+145
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'backend.dart';
 import 'theme.dart';
 
 /// Mandatory post-login step: the customer must confirm a valid phone number
@@ -247,7 +248,9 @@ class _ProfileRequiredScreenState extends State<ProfileRequiredScreen> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'تعذر حفظ البيانات. تحقق من الاتصال ثم أعد المحاولة.';
+        _error = error is PhoneTakenError
+            ? error.toString()
+            : 'تعذر حفظ البيانات. تحقق من الاتصال ثم أعد المحاولة.';
       });
       return;
     }
