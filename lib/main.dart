@@ -39,7 +39,7 @@ void main() async {
     'abuSittaPoll',
     frequency: const Duration(minutes: 15),
     constraints: Constraints(networkType: NetworkType.connected),
-    existingWorkPolicy: ExistingWorkPolicy.keep,
+    existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
   ));
   final prefs = await SharedPreferences.getInstance();
   // Release hardening: unexpected widget/async errors must not show the
