@@ -26,7 +26,68 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await BasitBackend.initialize();
   final prefs = await SharedPreferences.getInstance();
+  // Release hardening: unexpected widget/async errors must not show the
+  // grey error screen to store users — log them and show a friendly panel.
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+  };
+  ErrorWidget.builder = (details) => _FriendlyErrorScreen(details: details);
   runApp(AbuSittaApp(prefs: prefs));
+}
+
+/// Shown instead of the grey error box when a widget fails to build.
+class _FriendlyErrorScreen extends StatelessWidget {
+  final FlutterErrorDetails details;
+  const _FriendlyErrorScreen({required this.details});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFF0F0808),
+      child: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline_rounded,
+                    color: Color(0xFFD93A3F), size: 52),
+                const SizedBox(height: 18),
+                const Text(
+                  'حصل خطأ غير متوقع',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFF6EFE7),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'جرّب تقفل الصفحة دي وترجع تاني. لو المشكلة قامت تاني اعمل تحديث للتطبيق.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 13,
+                    height: 1.5,
+                    color: Color(0xFFBBAFA4),
+                  ),
+                ),
+                const SizedBox(height: 22),
+                FilledButton(
+                  onPressed: () =>
+                      Navigator.maybePop(context),
+                  child: const Text('رجوع'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class AbuSittaApp extends StatefulWidget {
