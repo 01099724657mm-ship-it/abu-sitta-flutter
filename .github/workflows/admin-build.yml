@@ -14,6 +14,7 @@ jobs:
         with:
           repository: 01099724657mm-ship-it/abu-sitta-admin
           ref: main
+          token: ${{ secrets.ADMIN_REPO_PAT }}
 
       - uses: actions/setup-java@v4
         with:
