@@ -388,6 +388,22 @@ class BasitBackend {
         .toList(growable: false);
   }
 
+  /// Cancels the signed-in customer's own order. The server policy
+  /// (set_order_status) only allows this while the order is still 'received'.
+  static Future<void> cancelMyOrder(String orderId) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    final user = client.auth.currentUser;
+    if (user == null) throw const AuthException('authentication_required');
+    await client.rpc(
+      'set_order_status',
+      params: {
+        'p_order_id': orderId,
+        'p_new_status': 'cancelled',
+        'p_note': '',
+      },
+    );
+  }
+
   static Future<List<Map<String, dynamic>>> notifications() async {
     if (!isConfigured) return const [];
     final user = client.auth.currentUser;

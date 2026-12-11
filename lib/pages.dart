@@ -1987,6 +1987,7 @@ class _OrdersPageState extends State<OrdersPage> {
   bool _loadedOnce = false;
   _OrdersFilter _filter = _OrdersFilter.all;
   Timer? _statusTimer;
+  final Set<String> _cancelling = {};
 
   @override
   void initState() {
@@ -2056,6 +2057,56 @@ class _OrdersPageState extends State<OrdersPage> {
       ..._serverOrders,
       ...widget.orders.where((o) => !serverIds.contains(o.id)),
     ];
+  }
+
+  /// The store lets a customer cancel only before the order is accepted
+  /// (status 'received') — matches the set_order_status policy.
+  bool _canCancel(OrderRecord o) =>
+      o.serverStatus.toLowerCase() == 'received' && !_cancelling.contains(o.id);
+
+  Future<void> _confirmCancelOrder(BuildContext context, OrderRecord o) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('إلغاء الطلب؟'),
+          content: Text(
+              'هيتم إلغاء الطلب ${o.id} وتفريغ الكميات اللي اتحجزت له. الرصيد لو اتحاسب هيرجع حسب طريقة الدفع.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('رجوع'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: brandRed),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('إلغاء الطلب'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _cancelling.add(o.id));
+    try {
+      await BasitBackend.cancelMyOrder(o.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تم إلغاء الطلب (${o.id})')),
+      );
+      await _fetchServerOrders(silent: true);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'مش قادرين نلغي الطلب دلوقتي — يمكن المتجر قبله بالفعل. جرب تاني أو كلمنا واتساب.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _cancelling.remove(o.id));
+    }
   }
 
   Future<void> _confirmClear(BuildContext context) async {
@@ -2305,7 +2356,7 @@ class _OrdersPageState extends State<OrdersPage> {
           const SizedBox(height: 12),
           Row(
             children: [
-              if (o.step < 3)
+              if (o.step < 3 && !_canCancel(o))
                 const Text(
                   'الحالة تُحدّث من المتجر',
                   style: TextStyle(
@@ -2313,6 +2364,17 @@ class _OrdersPageState extends State<OrdersPage> {
                     color: Color(0xFFB9B3AD),
                     fontWeight: FontWeight.w700,
                   ),
+                ),
+              if (_canCancel(o))
+                TextButton.icon(
+                  onPressed: () => _confirmCancelOrder(context, o),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFFF6B6B),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                  ),
+                  icon: const Icon(Icons.cancel_outlined, size: 15),
+                  label: const Text('إلغاء الطلب',
+                      style: TextStyle(fontSize: 11)),
                 ),
               const Spacer(),
               OutlinedButton.icon(
