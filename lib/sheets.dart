@@ -1156,6 +1156,7 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
   late final TextEditingController _customSlot;
   late String _slot;
   bool _isCustom = false;
+  String? _errorText;
 
   @override
   void initState() {
@@ -1305,16 +1306,13 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
   }
 
   void _continue() {
+    setState(() => _errorText = null);
     if (_name.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('اكتب الاسم')),
-      );
+      setState(() => _errorText = 'اكتب الاسم');
       return;
     }
     if (_address.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('اكتب العنوان بالتفصيل')),
-      );
+      setState(() => _errorText = 'اكتب العنوان بالتفصيل');
       return;
     }
     widget.onSave(
@@ -1655,6 +1653,37 @@ class _DeliverySetupSheetState extends State<DeliverySetupSheet> {
             ),
           ),
           const SizedBox(height: 24),
+          if (_errorText != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
+              child: Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE4141C).withValues(alpha: .08),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                      color: const Color(0xFFE4141C).withValues(alpha: .35)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline,
+                        color: Color(0xFFE4141C), size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _errorText!,
+                        style: const TextStyle(
+                            color: Color(0xFFE4141C),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: SizedBox(
@@ -1781,6 +1810,12 @@ class _CartSheetState extends State<CartSheet> {
   final TextEditingController _couponCtrl = TextEditingController();
   final TextEditingController _note = TextEditingController();
   Coupon? _appliedCoupon;
+  String? _errorText;
+
+  void _fail(String message) {
+    if (!mounted) return;
+    setState(() => _errorText = message);
+  }
 
   @override
   void initState() {
@@ -1856,30 +1891,22 @@ class _CartSheetState extends State<CartSheet> {
       }
     }
     if (found == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('الكود غير صالح أو منتهي')),
-      );
+      _fail('الكود غير صالح أو منتهي');
       return;
     }
     setState(() => _appliedCoupon = found);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تم تطبيق خصم ${found.discountPercent}%')),
-    );
   }
 
   String _chosenSlot() => 'أقرب وقت';
 
   Future<void> _confirmInApp() async {
+    setState(() => _errorText = null);
     if (_address.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('اكتب عنوان التوصيل أولاً')),
-      );
+      _fail('اكتب عنوان التوصيل أولاً');
       return;
     }
     if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('اكتب الاسم ورقم الموبايل للتوصيل')),
-      );
+      _fail('اكتب الاسم ورقم الموبايل للتوصيل');
       return;
     }
     final slot = _chosenSlot();
@@ -1892,10 +1919,7 @@ class _CartSheetState extends State<CartSheet> {
 
     String? serverOrderId;
     if (widget.catalog.deliveryZones.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('إعداد مناطق التوصيل غير مكتمل. لم يتم إرسال الطلب')),
-      );
+      _fail('إعداد مناطق التوصيل غير مكتمل. لم يتم إرسال الطلب');
       return;
     }
     if (widget.catalog.deliveryZones.isNotEmpty) {
@@ -1943,17 +1967,11 @@ class _CartSheetState extends State<CartSheet> {
             throw StateError('server_order_not_confirmed');
           }
         } catch (error) {
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('تعذر إرسال الطلب للخادم: $error')),
-          );
+          _fail('تعذر إرسال الطلب للخادم: $error');
           return;
         }
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('تعذر تحديد منطقة التوصيل. لم يتم إرسال الطلب')),
-        );
+        _fail('تعذر تحديد منطقة التوصيل. لم يتم إرسال الطلب');
         return;
       }
     }
@@ -2341,6 +2359,36 @@ class _CartSheetState extends State<CartSheet> {
             ),
           ),
           if (widget.lines.isNotEmpty) ...[
+            if (_errorText != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE4141C).withValues(alpha: .08),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                      color: const Color(0xFFE4141C).withValues(alpha: .35)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline,
+                        color: Color(0xFFE4141C), size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _errorText!,
+                        style: const TextStyle(
+                            color: Color(0xFFE4141C),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             Container(
               decoration: BoxDecoration(
