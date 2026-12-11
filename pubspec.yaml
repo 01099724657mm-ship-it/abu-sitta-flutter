@@ -1,7 +1,7 @@
 name: abu_sitta
 description: "محل ابو سته للدواجن واللحوم والمصنعات"
 publish_to: "none"
-version: 1.0.0+145
+version: 1.0.0+146
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -23,6 +23,7 @@ dependencies:
   share_plus: ^10.1.4
   video_player: ^2.9.2
   workmanager: ^0.10.10
+  permission_handler: ^12.0.1
 
 dev_dependencies:
   flutter_test:

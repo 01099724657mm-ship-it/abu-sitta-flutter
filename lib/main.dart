@@ -6,6 +6,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:workmanager/workmanager.dart';
 
 import 'notifications_bg.dart';
@@ -145,6 +146,9 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _initNotifications();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _ensureNotificationPermission();
+    });
     _theme = ThemeMode.values.firstWhere(
       (m) => m.name == widget.prefs.getString('theme'),
       orElse: () => ThemeMode.system,
@@ -308,6 +312,17 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
             trimmed.length > 100
                 ? trimmed.sublist(trimmed.length - 100)
                 : trimmed);
+        // Keep the background poller in sync: replies the customer already
+        // saw in-app must not fire a second system notification after the
+        // app is closed.
+        final bgSeen =
+            (widget.prefs.getStringList('bgSeenNotifications') ?? []).toSet();
+        final merged = bgSeen.union(seen).toList();
+        await widget.prefs.setStringList(
+            'bgSeenNotifications',
+            merged.length > 100
+                ? merged.sublist(merged.length - 100)
+                : merged);
       }
     } catch (_) {
       // Offline or signed out: try again on the next tick.
@@ -417,6 +432,102 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
         .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>()
         ?.requestNotificationsPermission();
+  }
+
+  /// Makes sure the app actually holds the Android 13+ notification
+  /// permission. Store notifications are delivered both while the app is
+  /// open and, through the background poller, after it is closed — but both
+  /// fail silently when POST_NOTIFICATIONS was never granted, so the user
+  /// gets one clear system prompt and, if it was permanently denied, a
+  /// shortcut to the system settings.
+  Future<void> _ensureNotificationPermission() async {
+    try {
+      final status = await Permission.notification.status;
+      if (status.isGranted) {
+        _hintBackgroundIfNeeded();
+        return;
+      }
+      if (status.isPermanentlyDenied || status.isRestricted) {
+        _openNotificationSettingsDialog();
+        return;
+      }
+      final result = await Permission.notification.request();
+      if (result.isGranted) {
+        _hintBackgroundIfNeeded();
+      } else if (result.isPermanentlyDenied) {
+        _openNotificationSettingsDialog();
+      }
+    } catch (_) {
+      // The dialog could not be shown on this ROM: the settings entry in
+      // حسابي still lets the user grant it manually.
+    }
+  }
+
+  /// Chinese OEMs (OPPO/ColorOS included) kill background workers of apps
+  /// left in their battery-restricted list. Ask once, through the app's own
+  /// system-settings page, to allow background activity so the closed-app
+  /// poller keeps delivering messages.
+  Future<void> _hintBackgroundIfNeeded() async {
+    if (widget.prefs.getBool('backgroundHintShown') ?? false) return;
+    if (!mounted) return;
+    widget.prefs.setBool('backgroundHintShown', true);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('شغل الإشعارات في الخلفية'),
+          content: const Text(
+            'عشان توصلك رسائل أبو سته وأخبار الطلبات حتى لو التطبيق مقفول، '
+            'افتح إعدادات التطبيق من الزرار وشغّل «السماح للنشاط في الخلفية» '
+            'وقفل «توفير البطارية» للتطبيق.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('لاحقًا'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                openAppSettings();
+              },
+              child: const Text('فتح الإعدادات'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openNotificationSettingsDialog() {
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('الإشعارات مقفولة'),
+          content: const Text(
+            'عشان تعرف رسائل فريق أبو سته وتحديثات طلبك أول بأول، '
+            'افتح إعدادات الهاتف واسمح لتطبيق أبو سته بالإشعارات.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('لاحقًا'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                openAppSettings();
+              },
+              child: const Text('فتح الإعدادات'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   ShopCatalog _loadCachedCatalog() {
