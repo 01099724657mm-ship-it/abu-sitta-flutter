@@ -57,6 +57,7 @@ jobs:
         run: |
           TAG="admin-apk-$(date +%Y%m%d-%H%M%S)"
           gh release create "$TAG" build/app/outputs/flutter-apk/app-release.apk \
+            --repo 01099724657mm-ship-it/abu-sitta-flutter \
             --title "Abu Setta Admin APK $TAG" \
             --notes "Automatic admin build (workflow_dispatch)" \
             --latest
