@@ -19,3 +19,5 @@ android/local.properties
 app-release/
 downloads/
 downloads-new/
+
+*.apk
