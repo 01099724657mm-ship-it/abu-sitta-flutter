@@ -36,6 +36,15 @@ jobs:
           unzip -q /tmp/gradle.zip -d /tmp/gradle
           /tmp/gradle/gradle-9.5.0/bin/gradle wrapper --gradle-version 9.5.0 --distribution-type bin
 
+      - name: Restore signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/abusitta-upload.jks
+            printf 'storeFile=%s/android/abusitta-upload.jks\nstorePassword=%s\nkeyAlias=upload\nkeyPassword=%s\n' "$GITHUB_WORKSPACE" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/keystore.properties
+          fi
       - run: flutter pub get
       - name: Build configured APK
         env:
@@ -47,6 +56,11 @@ jobs:
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
             --dart-define=BASIT_BRANCH_ID="$BASIT_BRANCH_ID"
+          flutter build appbundle --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=BASIT_BRANCH_ID="$BASIT_BRANCH_ID"
+          cp build/app/outputs/bundle/release/app-release.aab build/app/outputs/flutter-apk/app-release.aab
 
       - name: Publish APK as release asset
         env:
@@ -54,6 +68,7 @@ jobs:
         run: |
           TAG="apk-$(date +%Y%m%d-%H%M%S)"
           gh release create "$TAG" build/app/outputs/flutter-apk/app-release.apk \
+            build/app/outputs/flutter-apk/app-release.aab \
             --title "Abu Setta APK $TAG" \
             --notes "Automatic build from ${{ github.ref_name }}" \
             --latest
