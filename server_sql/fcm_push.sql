@@ -8,9 +8,10 @@ create table if not exists public.app_secrets (
 );
 alter table public.app_secrets enable row level security;
 
+-- Must match the PUSH_SECRET GitHub/edge-function secret.
 insert into public.app_secrets(name, value)
-  values ('push_secret', encode(gen_random_bytes(24), 'hex'))
-  on conflict (name) do nothing;
+  values ('push_secret', '4009c16ba7c0a19bd5dabf97d701b662a4c75fad04bf1a1b')
+  on conflict (name) do update set value = excluded.value;
 
 -- Generic sender: posts to the push-send edge function.
 create or replace function public.push_to_users(
