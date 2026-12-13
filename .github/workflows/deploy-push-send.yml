@@ -48,7 +48,7 @@ jobs:
           supabase functions deploy push-send \
             --workdir /tmp/deploy \
             --project-ref onrdqknebxzjteudekti \
-            --use-api --no-verify-jwt
+            --use-api --no-verify-jwt --yes
 
       - name: Set function secrets
         env:
