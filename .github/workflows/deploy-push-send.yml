@@ -59,11 +59,11 @@ jobs:
           if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
             echo "FIREBASE_SERVICE_ACCOUNT_JSON not set yet: deploying function only."
             supabase secrets set PUSH_SECRET="$PUSH_SECRET" \
-              --project-ref onrdqknebxzjteudekti
+              --project-ref onrdqknebxzjteudekti --yes
           else
             echo "$FIREBASE_SERVICE_ACCOUNT_JSON" > /tmp/sa.json
             supabase secrets set PUSH_SECRET="$PUSH_SECRET" \
               FIREBASE_SERVICE_ACCOUNT="$(cat /tmp/sa.json)" \
-              --project-ref onrdqknebxzjteudekti
+              --project-ref onrdqknebxzjteudekti --yes
             rm -f /tmp/sa.json
           fi
