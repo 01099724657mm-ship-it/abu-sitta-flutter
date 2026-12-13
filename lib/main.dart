@@ -18,6 +18,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
 import 'auth.dart';
+import 'fcm.dart';
 import 'backend.dart';
 import 'models.dart';
 import 'pages.dart';
@@ -41,6 +42,12 @@ void main() async {
     frequency: const Duration(minutes: 15),
     constraints: Constraints(networkType: NetworkType.connected),
     existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+  ));
+  // FCM push notifications (in addition to the local poller above).
+  unawaited(PushNotifications.initialize(
+    role: 'customer',
+    apiKey: 'AIzaSyAnhLvUAO9MoErZFHvYKuqTKNZ3A9BZ3cs',
+    appId: '1:483919556951:android:2f3158e587a5aa9f610e12',
   ));
   final prefs = await SharedPreferences.getInstance();
   // Release hardening: unexpected widget/async errors must not show the

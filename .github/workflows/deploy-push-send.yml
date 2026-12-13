@@ -1,0 +1,63 @@
+name: deploy-push-send
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/push-send/**'
+      - 'server_sql/fcm_push.sql'
+      - '.github/workflows/deploy-push-send.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Apply push SQL (triggers + tokens table)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          sql = open('server_sql/fcm_push.sql').read()
+          req = urllib.request.Request(
+            'https://api.supabase.com/v1/projects/onrdqknebxzjteudekti/database/query',
+            data=json.dumps({'query': sql}).encode(),
+            headers={
+              'Authorization': 'Bearer ' + os.environ['SUPABASE_ACCESS_TOKEN'],
+              'Content-Type': 'application/json'})
+          with urllib.request.urlopen(req) as r:
+            print(r.read().decode()[:1000])
+          PY
+
+      - name: Deploy push-send function
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase functions deploy push-send \
+            --project-ref onrdqknebxzjteudekti \
+            --use-api --no-verify-jwt
+
+      - name: Set function secrets
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PUSH_SECRET: ${{ secrets.PUSH_SECRET }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
+            echo "FIREBASE_SERVICE_ACCOUNT_JSON not set yet: deploying function only."
+            supabase secrets set PUSH_SECRET="$PUSH_SECRET" \
+              --project-ref onrdqknebxzjteudekti
+          else
+            echo "$FIREBASE_SERVICE_ACCOUNT_JSON" > /tmp/sa.json
+            supabase secrets set PUSH_SECRET="$PUSH_SECRET" \
+              FIREBASE_SERVICE_ACCOUNT="$(cat /tmp/sa.json)" \
+              --project-ref onrdqknebxzjteudekti
+            rm -f /tmp/sa.json
+          fi
