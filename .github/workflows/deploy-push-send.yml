@@ -40,7 +40,13 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
+          # Isolated workdir: the repo's config.toml contains an unrelated
+          # legacy send-sms hook config that the CLI refuses to validate.
+          mkdir -p /tmp/deploy/supabase/functions
+          cp -r supabase/functions/push-send /tmp/deploy/supabase/functions/
+          printf 'project_id = "onrdqknebxzjteudekti"\n' > /tmp/deploy/supabase/config.toml
           supabase functions deploy push-send \
+            --workdir /tmp/deploy \
             --project-ref onrdqknebxzjteudekti \
             --use-api --no-verify-jwt
 
