@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -56,7 +57,14 @@ void main() async {
     FlutterError.presentError(details);
   };
   ErrorWidget.builder = (details) => _FriendlyErrorScreen(details: details);
-  runApp(AbuSittaApp(prefs: prefs));
+  await SentryFlutter.init(
+    (options) {
+      options.dsn = 'https://d7eda2088de6b20483c1066346d82c3e@o4512597450227712.ingest.us.sentry.io/4512597464907776';
+      options.environment = 'production';
+      options.tracesSampleRate = 0.1;
+    },
+    appRunner: () async => runApp(AbuSittaApp(prefs: prefs)),
+  );
 }
 
 /// Shown instead of the grey error box when a widget fails to build.
