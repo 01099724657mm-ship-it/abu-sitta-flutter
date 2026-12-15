@@ -37,7 +37,7 @@ String orderErrorText(Object error) {
   }
   if (pick('delivery_zone_unavailable').isNotEmpty ||
       pick('delivery_slot_unavailable').isNotEmpty) {
-    return 'إعداد التوصيل من المتجر غير مكتمل حالياً — تواصل معنا واتساب';
+    return 'إعداد التوصيل من المتجر غير مكتمل حالياً — جرب تاني بعد شوية';
   }
   if (pick('backend_not_configured').isNotEmpty) {
     return 'خدمة الطلبات غير مفعّلة في هذه النسخة';
@@ -2126,8 +2126,6 @@ class _CartSheetState extends State<CartSheet> {
       ),
       builder: (_) => OrderSuccessSheet(
         order: order,
-        shopName: widget.catalog.appName,
-        shopPhone: widget.catalog.phone,
       ),
     );
   }
@@ -2583,40 +2581,15 @@ class _PriceRow extends StatelessWidget {
 
 class OrderSuccessSheet extends StatelessWidget {
   final OrderRecord order;
-  final String shopName;
-  final String shopPhone;
 
   const OrderSuccessSheet({
     super.key,
     required this.order,
-    required this.shopName,
-    required this.shopPhone,
   });
-
-  String _whatsappBody() {
-    final b = StringBuffer(
-        'السلام عليكم، طلب جديد من تطبيق $shopName (${order.id}):\n');
-    for (final i in order.items) {
-      b.writeln('• ${i.name} (${i.unit}) × ${i.qty} = ${i.qty * i.price} ج.م');
-    }
-    if (order.discount > 0) b.writeln('الخصم: -${order.discount} ج.م');
-    b.writeln(
-        'التوصيل: ${order.deliveryFee == 0 ? "مجاني" : "${order.deliveryFee} ج.م"}');
-    b.writeln('الإجمالي النهائي: ${order.total} ج.م');
-    if (order.customerName.isNotEmpty)
-      b.writeln('الاسم: ${order.customerName}');
-    if (order.customerPhone.isNotEmpty)
-      b.writeln('الموبايل: ${order.customerPhone}');
-    b.writeln('العنوان: ${order.address}');
-    b.writeln('ميعاد وصول المندوب: ${order.deliverySlot}');
-    if (order.note.isNotEmpty) b.writeln('ملاحظة: ${order.note}');
-    return b.toString();
-  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final digits = shopPhone.replaceAll(RegExp(r'[^0-9]'), '');
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 26),
       child: Column(
@@ -2670,16 +2643,6 @@ class OrderSuccessSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          if (digits.isNotEmpty)
-            FilledButton.icon(
-              onPressed: () {
-                final url =
-                    'https://wa.me/$digits?text=${Uri.encodeComponent(_whatsappBody())}';
-                openExternalLink(url, context, 'تعذر فتح واتساب');
-              },
-              icon: const Icon(Icons.chat_bubble_outline),
-              label: const Text('إرسال تفاصيل الطلب على واتساب المحل'),
-            ),
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: () => Navigator.pop(context),

@@ -2116,7 +2116,7 @@ class _OrdersPageState extends State<OrdersPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-              'مش قادرين نلغي الطلب دلوقتي — يمكن المتجر قبله بالفعل. جرب تاني أو كلمنا واتساب.'),
+              'مش قادرين نلغي الطلب دلوقتي — يمكن المتجر قبله بالفعل. جرب تاني.'),
         ),
       );
     } finally {
@@ -3531,12 +3531,10 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _showWorkWithUs(BuildContext context) {
-    final digits = widget.catalog.phone.replaceAll(RegExp(r'[^0-9]'), '');
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (sheetContext) => _WorkWithUsPage(
           catalog: widget.catalog,
-          phoneDigits: digits,
         ),
       ),
     );
@@ -5188,8 +5186,7 @@ class _ShopAssistantSheetState extends State<_ShopAssistantSheet> {
 
 class _WorkWithUsPage extends StatefulWidget {
   final ShopCatalog catalog;
-  final String phoneDigits;
-  const _WorkWithUsPage({required this.catalog, required this.phoneDigits});
+  const _WorkWithUsPage({required this.catalog});
 
   @override
   State<_WorkWithUsPage> createState() => _WorkWithUsPageState();
@@ -5216,21 +5213,6 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
     _age.dispose();
     _details.dispose();
     super.dispose();
-  }
-
-  String get _message {
-    final parts = <String>[
-      'السلام عليكم — أنا عايز أشتغل مندوب توصيل في أبو ستة.'
-    ];
-    final name = _name.text.trim();
-    final phone = _phone.text.trim();
-    final age = _age.text.trim();
-    final details = _details.text.trim();
-    if (name.isNotEmpty) parts.add('الاسم: $name');
-    if (phone.isNotEmpty) parts.add('رقم الهاتف: $phone');
-    if (age.isNotEmpty) parts.add('السن: $age');
-    if (details.isNotEmpty) parts.add('تفاصيل أكثر: $details');
-    return parts.join('\n');
   }
 
   Future<void> _send() async {
@@ -5264,20 +5246,10 @@ class _WorkWithUsPageState extends State<_WorkWithUsPage> {
       if (mounted) Navigator.pop(context);
     } catch (_) {
       if (!mounted) return;
-      // Offline or not signed in: fall back to WhatsApp so the
-      // application still reaches the store.
-      if (widget.phoneDigits.isNotEmpty) {
-        openExternalLink(
-          'https://wa.me/${widget.phoneDigits}?text=${Uri.encodeComponent(_message)}',
-          context,
-          'تعذر فتح واتساب',
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('تعذر الإرسال. تأكد من النت وحاول تاني.')),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('تعذر الإرسال. تأكد من النت وحاول تاني.')),
+      );
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -7292,6 +7264,11 @@ class _OrderDriverChatPageState extends State<OrderDriverChatPage> {
   String _error = '';
   bool _sending = false;
   bool _uploading = false;
+  String _driverName = '';
+  String _driverAvatar = '';
+  double? _driverAvg;
+  int _driverCount = 0;
+  bool _driverInfoLoaded = false;
 
   @override
   void initState() {
@@ -7324,6 +7301,31 @@ class _OrderDriverChatPageState extends State<OrderDriverChatPage> {
         _loading = false;
         _error = 'تعذر تحميل الشات';
       });
+    }
+    await _loadDriverInfo();
+  }
+
+  /// Loads the assigned driver's identity (avatar, name, rating) once so the
+  /// chat header shows who the customer is talking to.
+  Future<void> _loadDriverInfo() async {
+    if (_driverInfoLoaded) return;
+    try {
+      final rows = await BasitBackend.myOrders();
+      if (!mounted) return;
+      for (final row in rows) {
+        if (row['id']?.toString() != widget.orderId) continue;
+        final o = OrderRecord.fromServerRow(row);
+        setState(() {
+          _driverName = o.driverName;
+          _driverAvatar = o.driverAvatar;
+          _driverAvg = o.driverAvg;
+          _driverCount = o.driverCount;
+          _driverInfoLoaded = true;
+        });
+        break;
+      }
+    } catch (_) {
+      // Header just stays generic until the next refresh.
     }
   }
 
@@ -7417,13 +7419,44 @@ class _OrderDriverChatPageState extends State<OrderDriverChatPage> {
         appBar: AppBar(
           backgroundColor: brandRed,
           foregroundColor: Colors.white,
-          title: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          titleSpacing: 12,
+          title: Row(
             children: [
-              Text('شات المندوب',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-              Text('كل رسالة بتوصل للمندوب فوراً',
-                  style: TextStyle(fontSize: 11, color: Colors.white70)),
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: Colors.white24,
+                backgroundImage: _driverAvatar.isNotEmpty
+                    ? NetworkImage(_driverAvatar)
+                    : null,
+                child: _driverAvatar.isEmpty
+                    ? const Icon(Icons.moped, size: 20, color: Colors.white)
+                    : null,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _driverName.isNotEmpty ? _driverName : 'شات المندوب',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w900, fontSize: 15),
+                    ),
+                    Text(
+                      _driverAvg != null
+                          ? '★ ${_driverAvg!.toStringAsFixed(1)} · $_driverCount توصيلة'
+                          : 'كل رسالة بتوصل للمندوب فوراً',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 11, color: Colors.white70),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
