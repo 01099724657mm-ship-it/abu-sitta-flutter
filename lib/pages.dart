@@ -2393,7 +2393,7 @@ class _OrdersPageState extends State<OrdersPage> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          if (o.step == 3) ...[
+          if (o.step == 3 && o.driverId.isNotEmpty) ...[
             const SizedBox(height: 10),
             _DriverRatingStars(
               order: o,

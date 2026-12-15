@@ -595,6 +595,9 @@ class OrderRecord {
   final String driverLocAt; // ISO timestamp of the last position update, ''.
   // Driver rating for this order, 1..5, set by the customer after delivery.
   final int? driverRating;
+  // The assigned delivery driver's user id, '' when none (e.g. store handed
+  // the order over without the driver app).
+  final String driverId;
 
   const OrderRecord({
     required this.id,
@@ -615,6 +618,7 @@ class OrderRecord {
     this.driverLng,
     this.driverLocAt = '',
     this.driverRating,
+    this.driverId = '',
   });
 
   bool get hasDriverLocation =>
@@ -639,6 +643,7 @@ class OrderRecord {
         driverLng: driverLng,
         driverLocAt: driverLocAt,
         driverRating: driverRating,
+        driverId: driverId,
       );
 
   /// Human status for a raw server status code.
@@ -725,6 +730,7 @@ class OrderRecord {
       driverLng: (row['driverLng'] as num?)?.toDouble(),
       driverLocAt: (row['driverLocAt'] ?? '').toString(),
       driverRating: (row['driverRating'] as num?)?.toInt(),
+      driverId: (row['driverId'] ?? '').toString(),
     );
   }
 
@@ -757,6 +763,7 @@ class OrderRecord {
         if (driverLng != null) 'driverLng': driverLng,
         'driverLocAt': driverLocAt,
         if (driverRating != null) 'driverRating': driverRating,
+        'driverId': driverId,
       };
 
   factory OrderRecord.fromJson(Map<String, dynamic> json) => OrderRecord(
@@ -781,6 +788,7 @@ class OrderRecord {
         driverLng: (json['driverLng'] as num?)?.toDouble(),
         driverLocAt: (json['driverLocAt'] ?? '').toString(),
         driverRating: (json['driverRating'] as num?)?.toInt(),
+        driverId: (json['driverId'] ?? '').toString(),
       );
 }
 
