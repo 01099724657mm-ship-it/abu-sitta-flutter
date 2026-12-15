@@ -487,6 +487,59 @@ class BasitBackend {
         .toList(growable: false);
   }
 
+  /// Customer-driver conversation for one order, oldest first.
+  static Future<List<Map<String, dynamic>>> driverChat(String orderId) async {
+    if (!isConfigured) return const [];
+    final user = client.auth.currentUser;
+    if (user == null) return const [];
+    final result = await client
+        .from('order_chat_messages')
+        .select('id, sender, body, image_url, created_at')
+        .eq('order_id', orderId)
+        .order('created_at', ascending: true)
+        .limit(200)
+        .timeout(const Duration(seconds: 15));
+    return result
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList(growable: false);
+  }
+
+  /// Sends one message to the driver (text and/or a photo URL).
+  static Future<void> sendDriverChat(
+    String orderId,
+    String body, {
+    String? imageUrl,
+  }) async {
+    await client.from('order_chat_messages').insert({
+      'order_id': orderId,
+      'sender': 'customer',
+      'body': body,
+      if (imageUrl != null) 'image_url': imageUrl,
+    }).timeout(const Duration(seconds: 15));
+  }
+
+  /// Uploads a chat photo and returns its public URL.
+  static Future<String> uploadChatImage(String filePath) async {
+    final file = File(filePath);
+    final ext = filePath.contains('.')
+        ? filePath.split('.').last.toLowerCase()
+        : 'jpg';
+    final name =
+        'chat/${client.auth.currentUser!.id}-${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await client.storage
+        .from('support-images')
+        .uploadBinary(
+          name,
+          await file.readAsBytes(),
+          fileOptions: const FileOptions(
+            contentType: 'image/jpeg',
+            upsert: false,
+          ),
+        )
+        .timeout(const Duration(seconds: 30));
+    return client.storage.from('support-images').getPublicUrl(name);
+  }
+
   static Future<void> markNotificationRead(String id) async {
     if (!isConfigured) return;
     await client.from('customer_notifications').update(
