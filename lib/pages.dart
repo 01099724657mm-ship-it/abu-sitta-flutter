@@ -1964,8 +1964,6 @@ class _ProductsPageState extends State<ProductsPage> {
 class OrdersPage extends StatefulWidget {
   final VoidCallback onOpenHome;
   final List<OrderRecord> orders;
-  final String shopName;
-  final String shopPhone;
   final Function(OrderRecord) onReorder;
   final VoidCallback onClear;
   final VoidCallback onBrowse;
@@ -1981,8 +1979,6 @@ class OrdersPage extends StatefulWidget {
     super.key,
     required this.onOpenHome,
     required this.orders,
-    required this.shopName,
-    required this.shopPhone,
     required this.onReorder,
     required this.onClear,
     required this.onBrowse,
@@ -2006,6 +2002,7 @@ class _OrdersPageState extends State<OrdersPage> {
   _OrdersFilter _filter = _OrdersFilter.all;
   Timer? _statusTimer;
   final Set<String> _cancelling = {};
+  final Set<String> _rating = {};
 
   @override
   void initState() {
@@ -2127,6 +2124,37 @@ class _OrdersPageState extends State<OrdersPage> {
     }
   }
 
+  /// Sends the customer's driver rating (1..5) and updates the local copy.
+  Future<void> _rateDriver(BuildContext context, OrderRecord o, int rating) async {
+    setState(() => _rating.add(o.id));
+    try {
+      await BasitBackend.rateDriver(o.id, rating);
+      if (!mounted) return;
+      setState(() {
+        _serverOrders = [
+          for (final s in _serverOrders)
+            if (s.id == o.id) s.copyWith(driverRating: rating) else s
+        ];
+      });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+          content: Text('شكراً لتقييمك للمندوب!'),
+          duration: Duration(seconds: 2),
+        ));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+          content: Text('تعذر إرسال التقييم — تأكد من الإنترنت وجرب تاني'),
+          duration: Duration(seconds: 3),
+        ));
+    } finally {
+      if (mounted) setState(() => _rating.remove(o.id));
+    }
+  }
+
   Future<void> _confirmClear(BuildContext context) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -2147,24 +2175,6 @@ class _OrdersPageState extends State<OrdersPage> {
       ),
     );
     if (ok == true) widget.onClear();
-  }
-
-  void _sendOrderWhatsapp(BuildContext context, OrderRecord o) {
-    final digits = widget.shopPhone.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.isEmpty) return;
-    final b = StringBuffer(
-        'السلام عليكم، بخصوص طلبي في ${widget.shopName} (${o.id}):\n');
-    for (final i in o.items) {
-      b.writeln('• ${i.name} × ${i.qty} = ${i.qty * i.price} ج.م');
-    }
-    b.writeln('الإجمالي: ${o.total} ج.م');
-    b.writeln('العنوان: ${o.address}');
-    b.writeln('ميعاد وصول المندوب: ${o.deliverySlot}');
-    openExternalLink(
-      'https://wa.me/$digits?text=${Uri.encodeComponent(b.toString())}',
-      context,
-      'تعذر فتح واتساب',
-    );
   }
 
   void _openDriverChat(BuildContext context, OrderRecord o) {
@@ -2383,6 +2393,14 @@ class _OrdersPageState extends State<OrdersPage> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
+          if (o.step == 3) ...[
+            const SizedBox(height: 10),
+            _DriverRatingStars(
+              order: o,
+              busy: _rating.contains(o.id),
+              onRate: (r) => _rateDriver(context, o, r),
+            ),
+          ],
           const SizedBox(height: 12),
           Row(
             children: [
@@ -2420,16 +2438,6 @@ class _OrdersPageState extends State<OrdersPage> {
                       style: TextStyle(fontSize: 11)),
                 ),
               if (o.step == 2 || o.step == 3) const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: () => _sendOrderWhatsapp(context, o),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: pal.text,
-                  side: BorderSide(color: pal.strongBorder),
-                ),
-                icon: const Icon(Icons.chat_bubble_outline, size: 15),
-                label: const Text('واتساب', style: TextStyle(fontSize: 11)),
-              ),
-              const SizedBox(width: 8),
               FilledButton.icon(
                 onPressed: () => widget.onReorder(o),
                 style: FilledButton.styleFrom(backgroundColor: brandRed),
@@ -2707,6 +2715,56 @@ class _OrderProgressBar extends StatelessWidget {
             );
           }),
         ),
+      ],
+    );
+  }
+}
+
+/// 5-star driver rating row on delivered order cards. Empty stars invite
+/// the customer to rate; filled stars show the saved rating (still editable).
+class _DriverRatingStars extends StatelessWidget {
+  final OrderRecord order;
+  final bool busy;
+  final void Function(int rating) onRate;
+
+  const _DriverRatingStars({
+    required this.order,
+    required this.busy,
+    required this.onRate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = AppPalette.of(context);
+    final saved = order.driverRating ?? 0;
+    return Row(
+      children: [
+        Text(
+          saved == 0 ? 'قيّم المندوب:' : 'تقييمك للمندوب:',
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+            color: pal.textMuted,
+          ),
+        ),
+        const SizedBox(width: 4),
+        for (var i = 1; i <= 5; i++)
+          GestureDetector(
+            onTap: busy ? null : () => onRate(i),
+            child: Icon(
+              i <= saved ? Icons.star : Icons.star_border_outlined,
+              size: 22,
+              color: brandGold,
+            ),
+          ),
+        if (busy) ...[
+          const SizedBox(width: 6),
+          const SizedBox(
+            width: 12,
+            height: 12,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ],
       ],
     );
   }

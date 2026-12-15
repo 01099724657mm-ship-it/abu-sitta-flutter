@@ -1506,8 +1506,6 @@ class _ShopHomeState extends State<ShopHome> {
               OrdersPage(
                 onOpenHome: () => setState(() => _index = 0),
                 orders: widget.orders,
-                shopName: widget.catalog.appName,
-                shopPhone: widget.catalog.phone,
                 onReorder: reorder,
                 onClear: widget.onClearOrders,
                 onBrowse: _openMenu,

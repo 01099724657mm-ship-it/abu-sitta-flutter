@@ -415,6 +415,20 @@ class BasitBackend {
     );
   }
 
+  /// Rates the delivery driver of a delivered order (1..5 stars).
+  /// Returns the driver's updated average and rating count.
+  static Future<Map<String, dynamic>> rateDriver(
+      String orderId, int rating) async {
+    if (!isConfigured) throw StateError('backend_not_configured');
+    final user = client.auth.currentUser;
+    if (user == null) throw const AuthException('authentication_required');
+    final result = await client.rpc(
+      'rate_driver',
+      params: {'p_order_id': orderId, 'p_rating': rating},
+    );
+    return Map<String, dynamic>.from(result as Map);
+  }
+
   static Future<List<Map<String, dynamic>>> notifications() async {
     if (!isConfigured) return const [];
     final user = client.auth.currentUser;

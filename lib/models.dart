@@ -593,6 +593,8 @@ class OrderRecord {
   final double? driverLat;
   final double? driverLng;
   final String driverLocAt; // ISO timestamp of the last position update, ''.
+  // Driver rating for this order, 1..5, set by the customer after delivery.
+  final int? driverRating;
 
   const OrderRecord({
     required this.id,
@@ -612,12 +614,13 @@ class OrderRecord {
     this.driverLat,
     this.driverLng,
     this.driverLocAt = '',
+    this.driverRating,
   });
 
   bool get hasDriverLocation =>
       driverLat != null && driverLng != null;
 
-  OrderRecord copyWith({int? step, String? id}) => OrderRecord(
+  OrderRecord copyWith({int? step, String? id, int? driverRating}) => OrderRecord(
         id: id ?? this.id,
         date: date,
         items: items,
@@ -635,6 +638,7 @@ class OrderRecord {
         driverLat: driverLat,
         driverLng: driverLng,
         driverLocAt: driverLocAt,
+        driverRating: driverRating,
       );
 
   /// Human status for a raw server status code.
@@ -720,6 +724,7 @@ class OrderRecord {
       driverLat: (row['driverLat'] as num?)?.toDouble(),
       driverLng: (row['driverLng'] as num?)?.toDouble(),
       driverLocAt: (row['driverLocAt'] ?? '').toString(),
+      driverRating: (row['driverRating'] as num?)?.toInt(),
     );
   }
 
@@ -751,6 +756,7 @@ class OrderRecord {
         if (driverLat != null) 'driverLat': driverLat,
         if (driverLng != null) 'driverLng': driverLng,
         'driverLocAt': driverLocAt,
+        if (driverRating != null) 'driverRating': driverRating,
       };
 
   factory OrderRecord.fromJson(Map<String, dynamic> json) => OrderRecord(
@@ -774,6 +780,7 @@ class OrderRecord {
         driverLat: (json['driverLat'] as num?)?.toDouble(),
         driverLng: (json['driverLng'] as num?)?.toDouble(),
         driverLocAt: (json['driverLocAt'] ?? '').toString(),
+        driverRating: (json['driverRating'] as num?)?.toInt(),
       );
 }
 
