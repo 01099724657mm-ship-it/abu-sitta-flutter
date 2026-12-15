@@ -598,6 +598,11 @@ class OrderRecord {
   // The assigned delivery driver's user id, '' when none (e.g. store handed
   // the order over without the driver app).
   final String driverId;
+  // Driver identity + lifetime stats, filled by my_orders for rated cards.
+  final String driverName;
+  final String driverAvatar;
+  final double? driverAvg;
+  final int driverCount;
 
   const OrderRecord({
     required this.id,
@@ -619,6 +624,10 @@ class OrderRecord {
     this.driverLocAt = '',
     this.driverRating,
     this.driverId = '',
+    this.driverName = '',
+    this.driverAvatar = '',
+    this.driverAvg,
+    this.driverCount = 0,
   });
 
   bool get hasDriverLocation =>
@@ -644,6 +653,10 @@ class OrderRecord {
         driverLocAt: driverLocAt,
         driverRating: driverRating,
         driverId: driverId,
+        driverName: driverName,
+        driverAvatar: driverAvatar,
+        driverAvg: driverAvg,
+        driverCount: driverCount,
       );
 
   /// Human status for a raw server status code.
@@ -731,6 +744,10 @@ class OrderRecord {
       driverLocAt: (row['driverLocAt'] ?? '').toString(),
       driverRating: (row['driverRating'] as num?)?.toInt(),
       driverId: (row['driverId'] ?? '').toString(),
+      driverName: (row['driverName'] ?? '').toString(),
+      driverAvatar: (row['driverAvatar'] ?? '').toString(),
+      driverAvg: (row['driverAvg'] as num?)?.toDouble(),
+      driverCount: (row['driverCount'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -764,6 +781,10 @@ class OrderRecord {
         'driverLocAt': driverLocAt,
         if (driverRating != null) 'driverRating': driverRating,
         'driverId': driverId,
+        'driverName': driverName,
+        'driverAvatar': driverAvatar,
+        if (driverAvg != null) 'driverAvg': driverAvg,
+        'driverCount': driverCount,
       };
 
   factory OrderRecord.fromJson(Map<String, dynamic> json) => OrderRecord(
@@ -789,6 +810,10 @@ class OrderRecord {
         driverLocAt: (json['driverLocAt'] ?? '').toString(),
         driverRating: (json['driverRating'] as num?)?.toInt(),
         driverId: (json['driverId'] ?? '').toString(),
+        driverName: (json['driverName'] ?? '').toString(),
+        driverAvatar: (json['driverAvatar'] ?? '').toString(),
+        driverAvg: (json['driverAvg'] as num?)?.toDouble(),
+        driverCount: (json['driverCount'] as num?)?.toInt() ?? 0,
       );
 }
 

@@ -2720,8 +2720,9 @@ class _OrderProgressBar extends StatelessWidget {
   }
 }
 
-/// 5-star driver rating row on delivered order cards. Empty stars invite
-/// the customer to rate; filled stars show the saved rating (still editable).
+/// Driver identity + 5-star rating row on delivered order cards. Shows the
+/// driver's avatar, name, lifetime rating stars and delivered-orders count;
+/// the trailing stars rate this order (still editable after rating).
 class _DriverRatingStars extends StatelessWidget {
   final OrderRecord order;
   final bool busy;
@@ -2739,33 +2740,84 @@ class _DriverRatingStars extends StatelessWidget {
     final saved = order.driverRating ?? 0;
     return Row(
       children: [
-        Text(
-          saved == 0 ? 'قيّم المندوب:' : 'تقييمك للمندوب:',
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w800,
-            color: pal.textMuted,
+        ClipOval(
+          child: SizedBox(
+            width: 38,
+            height: 38,
+            child: order.driverAvatar.isNotEmpty
+                ? Image.network(
+                    order.driverAvatar,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const _DriverAvatarFallback(),
+                  )
+                : const _DriverAvatarFallback(),
           ),
         ),
-        const SizedBox(width: 4),
-        for (var i = 1; i <= 5; i++)
-          GestureDetector(
-            onTap: busy ? null : () => onRate(i),
-            child: Icon(
-              i <= saved ? Icons.star : Icons.star_border_outlined,
-              size: 22,
-              color: brandGold,
-            ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                order.driverName.isNotEmpty
+                    ? order.driverName
+                    : 'مندوب التوصيل',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                  color: pal.text,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Row(
+                children: [
+                  const Icon(Icons.star, size: 13, color: Colors.amber),
+                  const SizedBox(width: 2),
+                  Text(
+                    order.driverAvg == null
+                        ? 'بدون تقييمات بعد'
+                        : '${order.driverAvg!.toStringAsFixed(1)} · ${order.driverCount} توصيلة',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: pal.textMuted,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        if (busy) ...[
-          const SizedBox(width: 6),
+        ),
+        if (busy)
           const SizedBox(
-            width: 12,
-            height: 12,
+            width: 14,
+            height: 14,
             child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ],
+          )
+        else
+          for (var i = 1; i <= 5; i++)
+            GestureDetector(
+              onTap: () => onRate(i),
+              child: Icon(
+                i <= saved ? Icons.star : Icons.star_border_outlined,
+                size: 22,
+                color: brandGold,
+              ),
+            ),
       ],
+    );
+  }
+}
+
+class _DriverAvatarFallback extends StatelessWidget {
+  const _DriverAvatarFallback();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: brandGold.withValues(alpha: .25),
+      child: const Icon(Icons.moped, size: 20, color: Colors.black54),
     );
   }
 }
