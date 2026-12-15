@@ -8,9 +8,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:workmanager/workmanager.dart';
 
-import 'notifications_bg.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,20 +29,9 @@ import 'widgets.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await BasitBackend.initialize();
-  // Background worker: delivers store notifications (chat replies, order
-  // updates) as system notifications even when the app is closed.
-  await Workmanager().initialize(
-    callbackDispatcher,
-    isInDebugMode: false,
-  );
-  unawaited(Workmanager().registerPeriodicTask(
-    'abu_sitta_bg_poll',
-    'abuSittaPoll',
-    frequency: const Duration(minutes: 15),
-    constraints: Constraints(networkType: NetworkType.connected),
-    existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
-  ));
-  // FCM push notifications (in addition to the local poller above).
+  // FCM push notifications are the single notification source: the server
+  // triggers deliver chat replies and order updates instantly, even when
+  // the app is closed, so no local polling notification runs here.
   unawaited(PushNotifications.initialize(
     role: 'customer',
     apiKey: 'AIzaSyAnhLvUAO9MoErZFHvYKuqTKNZ3A9BZ3cs',
@@ -151,7 +138,7 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
   String? _authError;
   int _unreadAnnouncements = 0;
   Timer? _announcementTimer;
-  Timer? _supportReplyTimer;
+
   StreamSubscription<AuthState>? _authSubscription;
   final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
@@ -258,90 +245,6 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
     }
     _announcementTimer = Timer.periodic(
         const Duration(minutes: 1), (_) => _syncCatalog(silent: true));
-    _supportReplyTimer = Timer.periodic(
-        const Duration(seconds: 20), (_) => _pollSupportReplies());
-    unawaited(_pollSupportReplies());
-  }
-
-  /// Shows a system notification for every unseen store notification
-  /// (admin chat replies, order updates) so the customer never has to open
-  /// the chat to discover an answer.
-  Future<void> _pollSupportReplies() async {
-    if (!BasitBackend.isConfigured ||
-        BasitBackend.client.auth.currentUser == null) {
-      return;
-    }
-    try {
-      final rows = await BasitBackend.notifications();
-      final seen =
-          (widget.prefs.getStringList('seenNotifications') ?? []).toSet();
-      var changed = false;
-      Future<void> notify(String id, String title, String body) async {
-        if (id.isEmpty || !seen.add(id)) return;
-        changed = true;
-        await _notifications.show(
-          id.hashCode,
-          title.isEmpty ? 'رد جديد من ${_catalog.appName}' : title,
-          body.isEmpty ? 'افتح التطبيق لقراءة الرسالة' : body,
-          const NotificationDetails(
-            android: AndroidNotificationDetails(
-              'abu_sitta_support',
-              'ردود خدمة العملاء',
-              channelDescription:
-                  'ردود فريق خدمة عملاء أبو سته وتحديثات الطلبات',
-              importance: Importance.max,
-              priority: Priority.high,
-            ),
-          ),
-        );
-      }
-
-      for (final row in rows) {
-        await notify(
-          (row['id'] ?? '').toString(),
-          (row['title'] ?? '').toString().trim(),
-          (row['body'] ?? '').toString().trim(),
-        );
-      }
-
-      // Fallback: admin chat replies land in chat_messages even when the
-      // notify_customer RPC is missing, so poll them too.
-      try {
-        final chat = await BasitBackend.chatHistory();
-        for (final row in chat) {
-          if ((row['sender'] ?? '').toString() != 'admin') continue;
-          final id =
-              'chat:${(row['id'] ?? row['created_at'] ?? '').toString()}';
-          await notify(
-            id,
-            'رد جديد من ${_catalog.appName}',
-            (row['body'] ?? '').toString().trim(),
-          );
-        }
-      } catch (_) {}
-
-      if (changed) {
-        final trimmed = seen.toList();
-        await widget.prefs.setStringList(
-            'seenNotifications',
-            trimmed.length > 100
-                ? trimmed.sublist(trimmed.length - 100)
-                : trimmed);
-        // Keep the background poller in sync: replies the customer already
-        // saw in-app must not fire a second system notification after the
-        // app is closed.
-        final bgSeen =
-            (widget.prefs.getStringList('bgSeenNotifications') ?? []).toSet();
-        final merged = bgSeen.union(seen).toList();
-        await widget.prefs.setStringList(
-            'bgSeenNotifications',
-            merged.length > 100
-                ? merged.sublist(merged.length - 100)
-                : merged);
-      }
-    } catch (_) {
-      // Offline or signed out: try again on the next tick.
-    }
   }
 
   @override
@@ -425,7 +328,6 @@ class _AbuSittaAppState extends State<AbuSittaApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _announcementTimer?.cancel();
-    _supportReplyTimer?.cancel();
     _authSubscription?.cancel();
     super.dispose();
   }
